@@ -50,6 +50,7 @@ A field that has no file sends an empty value.
 | `Disk(name)` | `disk(name)` | The storage disk of the files, such as `"public"`. The default is your application's default disk. |
 | `Multiple()` | `multiple()` | Accepts several files. The value is a list of paths. |
 | `MaxItems(n)` | `max_items(n)` | How many files, with `Multiple`. |
+| `KeepFiles()` | `keep_files()` | Keeps old files on the disk. See below. |
 
 ```go
 larakit.FileUpload("attachments", "Attachments").Accept("pdf", "image/*").Multiple().MaxItems(3)
@@ -85,8 +86,13 @@ place for them.
 A local `storage/` directory belongs to one server, and many hosts erase it on every deploy. In production, keep uploads
 on an S3-compatible disk or in Laravel Cloud Object Storage, and choose it with `Disk` or as the default disk.
 
-Larakit doesn't delete a file when someone removes it from a field, replaces it, or deletes the record. The file stays
-on the disk. If that matters, delete old files with your own code, such as in a scheduled task.
+When someone removes a file from a field, replaces it, or deletes the record, Larakit deletes the old file once the
+change is saved. If the change fails, the file stays. Only files in the field's own directory are deleted, so a path
+that points elsewhere is left alone. Add `KeepFiles()` (Rust: `keep_files()`) to keep old files, for example when
+other records share them.
+
+A file that is uploaded but never saved with a form stays on the disk. Clear those with your own code if they matter,
+such as in a scheduled task.
 
 ## Uploaded files can't run
 

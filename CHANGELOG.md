@@ -4,6 +4,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+- A file that a record lets go of, because it was replaced, removed or the record was deleted, is deleted from the
+  disk once the change is saved. `KeepFiles()` (Rust: `keep_files()`) keeps them.
 - `npx larakit plugin test` works on a plugin inside an application: it finds the application's `go.mod` or
   `Cargo.toml` in a folder above and tests with it, instead of failing.
 - `Money("EUR").Cents()` (Rust: `.money("EUR").cents()`) shows an amount kept in cents: `1999` is €19.99.
