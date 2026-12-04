@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { VERSION } from './install.js';
 
 const template = join(import.meta.dirname, 'template');
 export const languages = (text) => {
@@ -26,8 +27,8 @@ export function create(id, { lang = 'go,rust', module, local }) {
   const install = { go: '```go\nPlugins: []*larakit.Plugin{' + pack + '.Plugin()},\n```', rust: '```rust\npanel.plugin(' + crate + '::plugin())\n```' };
   const words = { ID: id, NAME: id.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' '), PACKAGE: pack,
     MODULE: module, LANGUAGES: langs.map((l) => JSON.stringify(l)).join(', '),
-    GO_LOCAL: local ? `\nreplace github.com/larakitdev/larakit/go => ${JSON.stringify(join(local, 'go'))}\n` : '',
-    RUST_LARAKIT: local ? `{ path = ${JSON.stringify(join(local, 'rust'))} }` : '"0.1.0-beta.1"',
+    GO_LOCAL: local ? `\nreplace github.com/larakitdev/larakit-go => ${JSON.stringify(join(local, 'go'))}\n` : '',
+    RUST_LARAKIT: local ? `{ path = ${JSON.stringify(join(local, 'rust'))} }` : JSON.stringify(VERSION),
     INSTALL: langs.map((l) => install[l]).join('\n\n') };
   const fill = (from, at) => {
     mkdirSync(at, { recursive: true });

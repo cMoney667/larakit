@@ -2,6 +2,13 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.1.0-beta.2 (2026-12-04)
+
+- The Go package moved to `github.com/larakitdev/larakit-go`. Change the import path and run `go mod tidy`; the old
+  path is marked as moved.
+- [larakit-go](https://github.com/larakitdev/larakit-go) and [larakit-rust](https://github.com/larakitdev/larakit-rust)
+  are read-only copies of the `go` and `rust` folders, so each language has a repository of its own.
+
 ## 0.1.0-beta.1 (2026-12-04)
 
 The first beta, for Laravel Go (go.laravel.com v0.2) and Laravel Rust (laravel-rust 0.2).

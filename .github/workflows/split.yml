@@ -1,0 +1,46 @@
+name: Split
+
+# Copies go/ to larakitdev/larakit-go and rust/ to larakitdev/larakit-rust, with the version tags.
+# Those repositories are read-only: changes are made here.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: split
+  cancel-in-progress: false
+
+jobs:
+  split:
+    name: larakit-${{ matrix.dir }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [go, rust]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Push the folder's history
+        env:
+          # A token that may write to larakitdev/larakit-go and larakitdev/larakit-rust.
+          TOKEN: ${{ secrets.SPLIT_TOKEN }}
+          DIR: ${{ matrix.dir }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::Add the SPLIT_TOKEN secret to copy $DIR/ to larakitdev/larakit-$DIR."
+            exit 0
+          fi
+          git subtree split --prefix="$DIR" -b split
+          to="https://x-access-token:${TOKEN}@github.com/larakitdev/larakit-${DIR}.git"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            git tag -f "$GITHUB_REF_NAME" split
+            git push "$to" "refs/tags/$GITHUB_REF_NAME"
+          else
+            git push "$to" split:main
+          fi

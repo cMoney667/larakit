@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
+import { VERSION } from './install.js';
 
 const work = mkdtempSync(join(tmpdir(), 'larakit-install-'));
 after(() => rmSync(work, { recursive: true }));
@@ -115,7 +116,7 @@ test('Rust: install with roles, then again', () => {
   assert.match(panel, /\.roles\(larakit::Roles::logged_in\(\)\.super_admins\(\["1"\]\)\)/);
   assert.match(read(dir, 'src/app.rs'), /Application::configure\(\)\n {8}\.with_providers\(\|providers\| \{\n {12}providers\.add\(crate::admin::panel\(\)\);\n {8}\}\)\n {8}\.with_migrations/);
   assert.match(read(dir, 'src/lib.rs'), /^pub mod admin;$/m);
-  assert.match(read(dir, 'Cargo.toml'), /\[dependencies\]\nlarakit = "0\.1\.0-beta\.1"\nlaravel-rust/);
+  assert.ok(read(dir, 'Cargo.toml').includes(`[dependencies]\nlarakit = "${VERSION}"\nlaravel-rust`));
 
   const files = ['src/admin.rs', 'src/app.rs', 'src/lib.rs', 'Cargo.toml'].map((f) => read(dir, f));
   assert.match(cli(dir, 'install', '--yes').out, /installed already\. Nothing changed/);

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/larakit"><img alt="npm" src="https://img.shields.io/npm/v/larakit?label=npm"></a>
   <a href="https://crates.io/crates/larakit"><img alt="crates.io" src="https://img.shields.io/crates/v/larakit"></a>
-  <a href="https://pkg.go.dev/github.com/larakitdev/larakit/go"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/larakitdev/larakit/go.svg"></a>
+  <a href="https://pkg.go.dev/github.com/larakitdev/larakit-go"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/larakitdev/larakit-go.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
@@ -343,12 +343,16 @@ from it.
 
 | Folder | What it holds |
 |---|---|
-| [`go`](go) | The Go package, `github.com/larakitdev/larakit/go` |
+| [`go`](go) | The Go package, `github.com/larakitdev/larakit-go` |
 | [`rust`](rust) | The Rust crate, `larakit` |
 | [`ui`](ui) | The React UI, built into both packages |
 | [`cli`](cli) | The `larakit` command and the plugin template |
 | [`protocol`](protocol) | The JSON protocol, and the cases every backend must pass |
 | [`plugins`](plugins) | Example plugins |
+
+Larakit is made here. [larakit-go](https://github.com/larakitdev/larakit-go) and
+[larakit-rust](https://github.com/larakitdev/larakit-rust) are read-only copies of `go` and `rust`, updated on every
+push, so that each language has a repository of its own.
 
 Run the tests with `go test ./...` in `go`, `cargo test` in `rust` and `npm test` in `cli`. Set
 `LARAKIT_TEST_DATABASE_URL` to run them on PostgreSQL or MySQL. After changing the UI, `npm run build` in `ui`

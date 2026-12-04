@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline/promises';
 const MADE = 'Created by larakit install.';
 const START = '// larakit:roles', END = '// larakit:roles end';
 // The Rust crate's version that a new panel asks for. Go takes the newest with go mod tidy.
-const VERSION = '0.1.0-beta.1';
+export const VERSION = '0.1.0-beta.2';
 
 const files = {
   go: { panel: 'admin/admin.go', app: 'bootstrap/app.go' },
@@ -62,7 +62,7 @@ function panelCode(lang, path, roles, module) {
 package admin
 
 import (
-\tlarakit "github.com/larakitdev/larakit/go"
+\tlarakit "github.com/larakitdev/larakit-go"
 \t"go.laravel.com/auth"
 \t"go.laravel.com/web"${module === undefined ? '' : `\n\n\t"${module}/models"`}
 )
@@ -185,8 +185,8 @@ function dependency(dir, lang, local) {
   }
   if (lang === 'go') {
     const mod = readFileSync(join(dir, 'go.mod'), 'utf8');
-    if (local === undefined || mod.includes('github.com/larakitdev/larakit/go')) return [];
-    return [{ file: 'go.mod', why: 'use Larakit from ' + local, text: mod.replace(/\n*$/, '\n') + `\nrequire github.com/larakitdev/larakit/go v0.0.0\n\nreplace github.com/larakitdev/larakit/go => ${JSON.stringify(local)}\n` }];
+    if (local === undefined || mod.includes('github.com/larakitdev/larakit-go')) return [];
+    return [{ file: 'go.mod', why: 'use Larakit from ' + local, text: mod.replace(/\n*$/, '\n') + `\nrequire github.com/larakitdev/larakit-go v0.0.0\n\nreplace github.com/larakitdev/larakit-go => ${JSON.stringify(local)}\n` }];
   }
   const cargo = readFileSync(join(dir, 'Cargo.toml'), 'utf8');
   if (/^larakit\s*=/m.test(cargo)) return [];
