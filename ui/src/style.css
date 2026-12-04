@@ -173,6 +173,22 @@
   .bar-row:hover .fill { opacity: 0.8; }
   .grid-line, .cross { fill: none; stroke: var(--lk-border); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .cross { stroke: var(--lk-muted); }
+  .zero-line { fill: none; stroke: var(--lk-muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .column-group:hover .fill, .column-group:focus-visible .fill { opacity: 0.8; }
+  .column-group:focus-visible { outline: 2px solid var(--lk-chart); outline-offset: 2px; border-radius: min(var(--lk-radius), 0.25rem); }
+  .bar-link:hover .bar-label { text-decoration: underline; }
+  .ring-track { fill: none; stroke: color-mix(in srgb, var(--lk-border) 35%, transparent); stroke-width: 14; }
+  .slice { fill: none; stroke: var(--lk-series, var(--lk-chart)); stroke-width: 14; transition: opacity 0.15s, stroke-width 0.15s; }
+  .slice:hover { stroke-width: 17; }
+  .slice.faded { opacity: 0.35; }
+  .slice-other { stroke: color-mix(in srgb, var(--lk-muted) 55%, transparent); }
+  .slice-other-key { background: color-mix(in srgb, var(--lk-muted) 55%, transparent); }
+  .legend-row:hover { background: color-mix(in srgb, var(--lk-border) 18%, transparent); }
+  .widget-link { color: var(--lk-chart); }
+  .widget-link:hover { text-decoration: underline; }
+  .chart-table summary:hover { color: var(--lk-text); }
+  .chart-table[open] summary svg { rotate: 180deg; }
+  @media (forced-colors: active) { .slice { stroke: CanvasText; } }
   .area { fill: var(--lk-chart); opacity: 0.1; }
   .line { fill: none; stroke: var(--lk-series, var(--lk-chart)); stroke-dasharray: var(--lk-dash, none); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .dot { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--lk-series, var(--lk-chart)); border: 2px solid var(--lk-surface); pointer-events: none; }

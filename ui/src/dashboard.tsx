@@ -1,11 +1,16 @@
 import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Cell } from './cell';
+import { Icon } from './icons';
+import { href as record } from './search';
 import { Guard, Slot, widget as component, type Parts } from './plugins';
 import { DateFilter, query, useDates } from './dates';
 import { api, text, fail, type Chart, type ListData, type Panel, type Point, type Series, type Stat, type Widget } from './api';
 
 const full = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 const short = (n: number) => (Math.abs(n) < 10000 ? full(n) : n.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 }));
+
+/** Where a widget links to: a full web address as it is, or an address in the panel. */
+export const to = (href: string) => (/^(https?:|mailto:|\/|#)/i.test(href) ? href : '#/' + href);
 
 const PanelContext = createContext<Panel | null>(null);
 const QueryContext = createContext('');
@@ -70,7 +75,10 @@ function Box({ widget, panel }: { widget: Widget; panel: Panel }) {
   return (
     <section data-lk="widget" data-name={widget.name} data-type={widget.type} aria-labelledby={id} aria-busy={old || (data === undefined && !error)}
       className={'surface min-w-0 border p-5 ' + (widget.wide ? 'lg:col-span-2' : '')}>
-      <h2 id={id} data-lk="title" className="mb-4 font-semibold">{widget.label}</h2>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <h2 id={id} data-lk="title" className="mr-auto font-semibold">{widget.label}</h2>
+        {widget.links?.map((l, i) => <a key={i} data-lk="widget-link" href={to(l.href)} className="widget-link inline-flex items-center gap-1 text-sm font-medium">{l.label}<Icon name="right" className="size-4" /></a>)}
+      </div>
       {error && <p role="alert" data-lk="error" className="danger mb-3 text-sm">{error} <button className="underline" onClick={() => { setError(''); setAgain((n) => n + 1); }}>Try again</button></p>}
       {data === undefined ? !error && <p className="muted text-sm">Loading…</p> : <div className={old ? 'opacity-50' : ''}><Content widget={widget} data={data} panel={panel} /></div>}
     </section>
@@ -79,28 +87,164 @@ function Box({ widget, panel }: { widget: Widget; panel: Panel }) {
 
 function Content({ widget, data, panel }: { widget: Widget; data: unknown; panel: Panel }) {
   if (widget.type === 'stats') return <Stats stats={(data as { stats: Stat[] }).stats} panel={panel} />;
-  if (widget.type === 'list') return <List data={data as ListData} />;
+  if (widget.type === 'list') return <List data={data as ListData} panel={panel} screen={widget.screen} />;
   if (widget.type.includes('/')) {
     const Part = component(widget.type);
     const problem = <p className="danger text-sm">This plugin does not work right now.</p>;
     return Part ? <Guard fallback={problem}><Part data={data as Record<string, unknown>} /></Guard> : problem;
   }
-  const chart = 'points' in (data as object)
-    ? { labels: (data as { points: Point[] }).points.map((p) => p.label), series: [{ label: widget.label, values: (data as { points: Point[] }).points.map((p) => p.value) }] }
+  const points = 'points' in (data as object) ? (data as { points: Point[] }).points : undefined;
+  const chart: Chart = points
+    ? { labels: points.map((p) => p.label), series: [{ label: widget.label, values: points.map((p) => p.value) }], hrefs: points.map((p) => (p.href ? to(p.href) : '')) }
     : (data as Chart);
   if (chart.labels.length === 0 || chart.series.length === 0) return <p className="muted text-sm">No data yet.</p>;
+  if (widget.type === 'doughnut') {
+    const sum = chart.series[0].values.reduce((a, b) => a + b, 0);
+    if (sum <= 0) return <p className="muted text-sm">No data yet.</p>;
+    return <><Doughnut {...chart} total={sum} label={widget.label} /><DataTable chart={chart} share={sum} /></>;
+  }
   return (
     <>
       {chart.series.length > 1 && <ul data-lk="legend" className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {chart.series.map((s, i) => <li key={i} className={'flex items-center gap-2 series-' + i}><Key line={widget.type === 'line'} />{s.label}</li>)}
       </ul>}
-      {widget.type === 'bar' ? <Bars {...chart} /> : <Line {...chart} label={widget.label} />}
-      {widget.type === 'line' && <details className="mt-3 text-sm">
-        <summary className="muted">Show as table</summary>
-        <div className="overflow-x-auto"><table className="mt-2 w-full text-left"><thead><tr className="border-b"><th scope="col" className="py-1">Label</th>{chart.series.map((s, i) => <th key={i} scope="col" className="py-1 pl-4 text-right">{chart.series.length > 1 ? s.label : 'Value'}</th>)}</tr></thead>
-          <tbody>{chart.labels.map((l, i) => <tr key={i}><td className="py-1">{l}</td>{chart.series.map((s, k) => <td key={k} className="py-1 pl-4 text-right tabular-nums">{full(s.values[i])}</td>)}</tr>)}</tbody></table></div>
-      </details>}
+      {widget.type === 'bar' ? <Bars {...chart} /> : widget.type === 'column' ? <Columns {...chart} /> : <Line {...chart} label={widget.label} />}
+      {widget.type !== 'bar' && <DataTable chart={chart} />}
     </>
+  );
+}
+
+/** The numbers behind a chart, for reading them exactly or without seeing the chart. */
+function DataTable({ chart, share }: { chart: Chart; share?: number }) {
+  const many = chart.series.length > 1;
+  // When some values have a fraction, all show two digits, so the column lines up.
+  const cents = chart.series.some((s) => s.values.some((v) => !Number.isInteger(v)));
+  const number = (n: number) => (cents ? n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : full(n));
+  return (
+    <details data-lk="chart-table" className="chart-table mt-4 border-t pt-3 text-sm">
+      <summary className="muted inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium select-none [&::-webkit-details-marker]:hidden">
+        <Icon name="down" className="size-3.5 transition-transform" />Show as table
+      </summary>
+      <div className="mt-2 max-h-64 overflow-auto">
+        <table className="w-full text-left">
+          <thead className="surface sticky top-0"><tr className="border-b">
+            <th scope="col" className="py-2 pr-4"><span className="sr-only">Label</span></th>
+            {chart.series.map((s, i) => <th key={i} scope="col" className="muted py-2 pl-4 text-right text-xs font-medium">{many ? s.label : 'Value'}</th>)}
+            {share !== undefined && <th scope="col" className="muted py-2 pl-4 text-right text-xs font-medium">Share</th>}
+          </tr></thead>
+          <tbody>{chart.labels.map((l, i) => <tr key={i} className="border-b last:border-0">
+            <th scope="row" className="py-2 pr-4 font-normal">{chart.hrefs?.[i] ? <a className="hover:underline" href={chart.hrefs[i]}>{l}</a> : l}</th>
+            {chart.series.map((s, k) => <td key={k} className="py-2 pl-4 text-right font-medium tabular-nums">{number(s.values[i])}</td>)}
+            {share !== undefined && <td className="muted py-2 pl-4 text-right tabular-nums">{percent(chart.series[0].values[i] / share)}</td>}
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
+const percent = (n: number) => n.toLocaleString(undefined, { style: 'percent', maximumFractionDigits: 1 });
+
+/** A ring split by value. Past 4 slices, the smallest are shown together as "Other". */
+function Doughnut({ labels, series, hrefs, total, label }: Chart & { total: number; label: string }) {
+  const [at, setAt] = useState<number>();
+  let slices = labels.map((l, i) => ({ label: l, value: series[0].values[i], href: hrefs?.[i] ?? '', other: false }));
+  if (slices.length > 4) {
+    const big = [...slices].sort((a, b) => b.value - a.value);
+    const kept = new Set(big.slice(0, 3));
+    const rest = big.slice(3).reduce((a, s) => a + s.value, 0);
+    slices = [...slices.filter((s) => kept.has(s)), { label: 'Other', value: rest, href: '', other: true }];
+  }
+  let start = 0;
+  const arcs = slices.map((s) => { const len = (s.value / total) * 100, arc = { start, len }; start += len; return arc; });
+  const gap = slices.filter((s) => s.value > 0).length > 1 ? 0.8 : 0;
+  const shown = at !== undefined ? slices[at] : undefined;
+  return (
+    <div data-lk="doughnut" className="@container"><div className="flex flex-col items-center gap-6 @sm:flex-row">
+      <div className="relative size-40 shrink-0">
+        <svg viewBox="0 0 100 100" className="size-full -rotate-90" role="img" aria-label={`${label}: ` + slices.map((s) => `${s.label} ${full(s.value)}`).join(', ')}>
+          <circle cx="50" cy="50" r="40" className="ring-track" />
+          {slices.map((s, i) => arcs[i].len > 0 && <circle key={i} cx="50" cy="50" r="40" pathLength={100} data-lk="slice"
+            className={'slice ' + (s.other ? 'slice-other' : 'series-' + i) + (at !== undefined && at !== i ? ' faded' : '') + (s.href ? ' cursor-pointer' : '')}
+            strokeDasharray={`${Math.max(arcs[i].len - gap, 0.01)} ${100 - Math.max(arcs[i].len - gap, 0.01)}`} strokeDashoffset={-arcs[i].start}
+            onPointerEnter={() => setAt(i)} onPointerLeave={() => setAt(undefined)} onClick={() => { if (s.href) location.href = s.href; }} />)}
+        </svg>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center" aria-hidden="true">
+          <span className="text-2xl font-semibold tabular-nums">{short(shown ? shown.value : total)}</span>
+          <span className="muted max-w-24 truncate text-xs">{shown ? shown.label : 'Total'}</span>
+        </div>
+      </div>
+      <ul data-lk="legend" className="w-full min-w-0 flex-1 space-y-1 text-sm">
+        {slices.map((s, i) => {
+          const body = <><span className={'fill inline-block size-3 shrink-0 rounded-[min(var(--lk-radius),0.125rem)] ' + (s.other ? 'slice-other-key' : '')} aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">{s.label}</span>
+            <span className="font-semibold tabular-nums">{short(s.value)}</span>
+            <span className="muted w-12 text-right text-xs tabular-nums">{percent(s.value / total)}</span></>;
+          return <li key={i} className={(s.other ? '' : 'series-' + i) + (at !== undefined && at !== i ? ' opacity-60' : '')} onPointerEnter={() => setAt(i)} onPointerLeave={() => setAt(undefined)}>
+            {s.href ? <a href={s.href} className="legend-row flex items-center gap-2 rounded-md px-2 py-1.5">{body}</a> : <span className="flex items-center gap-2 px-2 py-1.5">{body}</span>}
+          </li>;
+        })}
+      </ul>
+    </div></div>
+  );
+}
+
+/** Upright bars, side by side for each label, with a zero line and round axis numbers. */
+function Columns({ labels, series, hrefs }: Chart) {
+  const [at, setAt] = useState<number>();
+  const axis = ticks(series.flatMap((s) => s.values));
+  const low = axis[0], high = axis[axis.length - 1];
+  const y = (v: number) => 100 - ((v - low) / (high - low)) * 100;
+  const every = Math.max(1, Math.ceil(labels.length / 8)), many = series.length > 1;
+  return (
+    <div data-lk="columns" className="flex gap-2 text-xs">
+      <div className="muted relative h-48 w-10 shrink-0 text-right tabular-nums" aria-hidden="true">
+        {axis.map((v) => <span key={v} className="absolute right-0 -translate-y-1/2" style={{ top: y(v) + '%' }}>{short(v)}</span>)}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="relative h-48">
+          <svg className="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {axis.map((v) => <path key={v} className={v === 0 ? 'zero-line' : 'grid-line'} d={`M0 ${y(v)}H100`} />)}
+          </svg>
+          <div className="absolute inset-0 flex">
+            {labels.map((l, i) => {
+              const text = `${l}: ` + series.map((s) => (many ? s.label + ' ' : '') + full(s.values[i])).join(', ');
+              const bars = series.map((s, k) => {
+                const v = s.values[i], top = Math.min(y(v), y(0)), height = Math.abs(y(v) - y(0));
+                return <span key={k} className={'relative h-full max-w-10 flex-1 series-' + k}>
+                  <span data-lk="column" className={'fill absolute inset-x-0 ' + (v < 0 ? 'rounded-b-[min(var(--lk-radius),0.25rem)]' : 'rounded-t-[min(var(--lk-radius),0.25rem)]')} style={{ top: top + '%', height: height + '%' }} />
+                </span>;
+              });
+              const box = 'column-group relative flex h-full min-w-0 flex-1 justify-center gap-0.5 px-1 sm:px-2';
+              const hover = { onPointerEnter: () => setAt(i), onPointerLeave: () => setAt(undefined) };
+              return hrefs?.[i]
+                ? <a key={i} href={hrefs[i]} aria-label={text} className={box} {...hover} onFocus={() => setAt(i)} onBlur={() => setAt(undefined)}>{bars}</a>
+                : <div key={i} className={box} aria-hidden="true" {...hover}>{bars}</div>;
+            })}
+          </div>
+          {at !== undefined && at < labels.length && <div data-lk="tooltip" className="surface pointer-events-none absolute top-0 z-10 border px-2 py-1 whitespace-nowrap shadow"
+            style={(at + 0.5) / labels.length > 0.5 ? { right: `calc(${100 - ((at + 0.5) / labels.length) * 100}% + 12px)` } : { left: `calc(${((at + 0.5) / labels.length) * 100}% + 12px)` }}>
+            {!many && <p className="text-sm font-semibold">{full(series[0].values[at])}</p>}<p className="muted">{labels[at]}</p>
+            {many && series.map((s, k) => <p key={k} className={'flex items-center gap-2 series-' + k}><Key line={false} />{s.label}<span className="ml-auto pl-2 font-semibold tabular-nums">{full(s.values[at])}</span></p>)}
+          </div>}
+        </div>
+        <div className="muted mt-2 flex" aria-hidden="true">
+          {labels.map((l, i) => <span key={i} className="min-w-0 flex-1 truncate text-center">{(labels.length - 1 - i) % every === 0 ? l : ''}</span>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A small line of how a number changed, without axes. */
+function Spark({ values, color }: { values: number[]; color?: string }) {
+  const low = Math.min(...values), span = Math.max(...values) - low || 1;
+  const points = values.map((v, i) => `${(i / (values.length - 1)) * 100} ${95 - ((v - low) / span) * 85}`).join('L');
+  return (
+    <svg data-lk="spark" className={'mt-3 h-10 w-full tone-text-' + (color || 'primary')} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d={`M${points}L100 100L0 100Z`} fill="currentColor" opacity="0.1" />
+      <path d={'M' + points} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }
 
@@ -115,11 +259,12 @@ function Stats({ stats, panel }: { stats: Stat[]; panel: Panel }) {
     <dl className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
       {stats.map((s, i) => {
         const value = typeof s.value === 'number' ? <span title={full(s.value)}>{short(s.value)}</span> : text(s.value);
-        const linked = panel.resources.some((r) => r.name === s.screen);
-        return <div data-lk="stat" key={i}>
-          <dt className="muted text-sm">{s.label}</dt>
-          <dd className="text-3xl font-semibold">{linked ? <a className="hover:underline" href={'#/' + s.screen}>{value}</a> : value}</dd>
-          {s.note && <dd className="muted text-sm">{s.note}</dd>}
+        const link = s.href ? to(s.href) : panel.resources.some((r) => r.name === s.screen) ? '#/' + s.screen : '';
+        return <div data-lk="stat" key={i} className="min-w-0">
+          <dt className="muted flex items-center gap-1.5 text-sm">{s.icon && <Icon name={s.icon} className="size-4 shrink-0" />}<span className="truncate">{s.label}</span></dt>
+          <dd className="text-3xl font-semibold">{link ? <a className="hover:underline" href={link}>{value}</a> : value}</dd>
+          {s.note && <dd className={'text-sm ' + (s.color ? 'tone-text-' + s.color : 'muted')}>{s.note}</dd>}
+          {(s.chart?.length ?? 0) > 1 && <dd><Spark values={s.chart!} color={s.color} /></dd>}
         </div>;
       })}
     </dl>
@@ -127,7 +272,7 @@ function Stats({ stats, panel }: { stats: Stat[]; panel: Panel }) {
 }
 
 // Every bar carries its label and value as text, so nothing is hidden behind hovering.
-function Bars({ labels, series }: Chart) {
+function Bars({ labels, series, hrefs }: Chart) {
   const all = series.flatMap((s) => s.values);
   const low = Math.min(0, ...all), high = Math.max(0, ...all);
   const span = high - low || 1, zero = (-low / span) * 100, many = series.length > 1;
@@ -135,12 +280,14 @@ function Bars({ labels, series }: Chart) {
     const width = (Math.abs(v) / span) * 100, down = v < 0;
     return <span className={'track relative block ' + height}><span data-lk="bar" className={'fill absolute inset-y-0 ' + (down ? 'rounded-l-[min(var(--lk-radius),0.25rem)]' : 'rounded-r-[min(var(--lk-radius),0.25rem)]')} style={{ width: width + '%', left: (down ? zero - width : zero) + '%' }} /></span>;
   };
-  const line = (label: string, v: number) => <span className="mb-1 flex justify-between gap-3"><span className="min-w-0 truncate" title={label}>{label}</span><span className="font-semibold tabular-nums" title={full(v)}>{short(v)}</span></span>;
+  const line = (label: string, v: number) => <span className="mb-1 flex justify-between gap-3"><span className="bar-label min-w-0 truncate" title={label}>{label}</span><span className="font-semibold tabular-nums" title={full(v)}>{short(v)}</span></span>;
   return (
     <ul data-lk="bars" className={(many ? 'space-y-5' : 'space-y-3') + ' text-sm'}>
       {labels.map((label, i) => many
         ? <li key={i}><p className="mb-1 truncate font-semibold" title={label}>{label}</p><ul className="space-y-1">{series.map((s, k) => <li key={k} className={'bar-row series-' + k}>{line(s.label, s.values[i])}{bar(s.values[i], 'h-2')}</li>)}</ul></li>
-        : <li key={i} className="bar-row">{line(label, series[0].values[i])}{bar(series[0].values[i], 'h-4')}</li>)}
+        : <li key={i} className="bar-row">{hrefs?.[i]
+          ? <a href={hrefs[i]} className="bar-link block">{line(label, series[0].values[i])}{bar(series[0].values[i], 'h-4')}</a>
+          : <>{line(label, series[0].values[i])}{bar(series[0].values[i], 'h-4')}</>}</li>)}
     </ul>
   );
 }
@@ -210,12 +357,21 @@ function Line({ labels, series, label }: Chart & { label: string }) {
 
 const side = (c: { look?: { align?: string } }) => (c.look?.align === 'end' ? ' text-right' : c.look?.align === 'center' ? ' text-center' : '');
 
-function List({ data }: { data: ListData }) {
+function List({ data, panel, screen }: { data: ListData; panel: Panel; screen?: string }) {
   if (data.rows.length === 0) return <p className="muted text-sm">Nothing found.</p>;
+  // Rows open their records when the screen is one this visitor may see.
+  const opens = !!screen && panel.resources.some((r) => r.name === screen);
+  const click = (e: React.MouseEvent, id: string) => {
+    if (!opens || (e.target as Element).closest('a, button') || getSelection()?.toString()) return;
+    location.hash = record(panel, screen, id);
+  };
   return (
-    <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-      <thead><tr className="border-b">{data.columns.map((c) => <th key={c.key} scope="col" className={'muted py-2 pr-4 font-medium last:pr-0' + side(c)}>{c.label}</th>)}</tr></thead>
-      <tbody>{data.rows.map((row) => <tr key={row.id} className="border-b last:border-0">{data.columns.map((c) => <td key={c.key} className={'py-2.5 pr-4 last:pr-0' + side(c)}><Cell column={c} row={row.cells} /></td>)}</tr>)}</tbody>
+    <div className="-mx-2 overflow-x-auto"><table className="w-full text-left text-sm">
+      <thead><tr className="border-b">{data.columns.map((c) => <th key={c.key} scope="col" className={'muted px-2 py-2 font-medium' + side(c)}>{c.label}</th>)}{opens && <th scope="col" className="w-8"><span className="sr-only">Open</span></th>}</tr></thead>
+      <tbody>{data.rows.map((row) => <tr key={row.id} data-opens={opens ? '' : undefined} className="table-row border-b last:border-0" onClick={(e) => click(e, row.id)}>
+        {data.columns.map((c) => <td key={c.key} className={'px-2 py-2.5' + side(c)}><Cell column={c} row={row.cells} /></td>)}
+        {opens && <td className="px-2 text-right"><a href={record(panel, screen, row.id)} data-lk="open" aria-label="Open" className="muted inline-flex rounded-md p-1 hover:text-[var(--lk-text)]"><Icon name="right" className="size-4" /></a></td>}
+      </tr>)}</tbody>
     </table></div>
   );
 }

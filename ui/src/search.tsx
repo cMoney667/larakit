@@ -76,8 +76,8 @@ export function Search({ panel, wide }: { panel: Panel; wide?: boolean }) {
   </>;
 }
 
-/** Where a found record opens: its view when the screen has one, its form otherwise. */
-function href(panel: Panel, screen: string, id: string) {
+/** Where a record opens: its view when the screen has one, its form otherwise. */
+export function href(panel: Panel, screen: string, id: string) {
   const r = panel.resources.find((x) => x.name === screen);
   return `#/${screen}/${encodeURIComponent(id)}${r?.view ? '' : '/edit'}`;
 }

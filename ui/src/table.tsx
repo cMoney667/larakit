@@ -171,10 +171,22 @@ function useHidden(resource: Resource) {
 
 type Query = { page: number; search: string; sort: string; perPage: number; filters: Chosen };
 
-export function Table({ resource, form, open }: { resource: Resource; form: Layout['form']; open?: { id: string; edit: boolean } }) {
+/** What a table starts with: its defaults, then what its address chose, such as ?search=ada&sort=-total&filter.status=pending. */
+function chosen(resource: Resource, given = ''): Query {
+  const asked = new URLSearchParams(given), filters = start(resource.filters);
+  for (const f of resource.filters ?? []) if (asked.has('filter.' + f.key)) filters[f.key] = asked.getAll('filter.' + f.key);
+  const sort = asked.get('sort') ?? '';
+  return {
+    page: 1, perPage: resource.perPage ?? 25, filters,
+    search: resource.columns.some((c) => c.searchable) ? asked.get('search') ?? '' : '',
+    sort: resource.columns.some((c) => c.sortable && c.key === sort.replace(/^-/, '')) ? sort : '',
+  };
+}
+
+export function Table({ resource, form, open, given }: { resource: Resource; form: Layout['form']; open?: { id: string; edit: boolean }; given?: string }) {
   const [page, setPage] = useState<Page>();
-  const [query, setQuery] = useState<Query>({ page: 1, search: '', sort: '', perPage: resource.perPage ?? 25, filters: start(resource.filters) });
-  const [typed, setTyped] = useState('');
+  const [query, setQuery] = useState<Query>(() => chosen(resource, given));
+  const [typed, setTyped] = useState(query.search);
   const [version, setVersion] = useState(0);
   const [editing, openEditing] = useState<string | null>();
   const [viewing, openViewing] = useState<string>();

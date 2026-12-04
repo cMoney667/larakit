@@ -209,12 +209,20 @@ An unknown widget answers 404, one the visitor may not see 403. `panel`, `dashbo
 
 | Type | Answer |
 |---|---|
-| `stats` | `{stats: [{label, value, note, screen}]}`. `value` is a number or text. `note` and `screen` may be empty |
-| `bar`, `line` | `{points: [{label, value}]}`. `value` is a finite number |
-| `bar`, `line` with series | `{labels: [...], series: [{label, values: [...]}]}`. At most 4 series, each with one finite number per label |
+| `stats` | `{stats: [{label, value, note, screen, href, icon, color, chart}]}`. `value` is a number or text. `color` is a tone or empty and colors `note` and `chart`, a list of finite numbers drawn as a small line. The text may be empty |
+| `bar`, `line`, `column`, `doughnut` | `{points: [{label, value, href}]}`. `value` is a finite number, for `doughnut` not below zero. `href` may be empty |
+| `bar`, `line`, `column` with series | `{labels: [...], series: [{label, values: [...]}]}`. At most 4 series, each with one finite number per label |
 | `list` | `{columns: [{key, label, type}], rows: [{id, cells}]}` |
 
-A list loads its relationships up front (rule 9) and never has more rows than its limit.
+A list loads its relationships up front (rule 9) and never has more rows than its limit. A `doughnut` past 4 slices
+shows the smallest together as "Other"; its table shows each one.
+
+A widget in the panel definition also has `screen` and `links`. With a `screen` that the visitor may see, a list's rows
+open their records there. `links` are `[{label, href}]` at the widget's top corner, such as "View all".
+
+An `href` is an address in the panel, such as `orders/12`, or one starting with `http:`, `https:`, `mailto:`, `/` or `#`.
+A screen's address can choose what its table starts with: `orders?search=ada&sort=-total&filter.status=pending`. Filters
+take `filter.{key}` as in the table's request, repeated for many values; unknown keys and sorts are ignored.
 
 ## Plugins
 

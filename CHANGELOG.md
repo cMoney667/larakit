@@ -28,6 +28,12 @@ The first beta, for Laravel Go (go.laravel.com v0.2) and Laravel Rust (laravel-r
   for a row's View and Edit (Rust: `.color`, `.icon_only`, `.in_menu`, `.outside`, `.view_button`, `.edit_button`).
 - Global search: a box at the top, with ⌘K, finds records of screens marked `GloballySearchable()` (Rust: `.globally_searchable()`).
 - Menu groups that fold away: `Layout{Groups: "collapsible"}` (Rust: `groups: "collapsible"`).
+- More dashboard widgets: `ColumnChart` and `ColumnSeries` for upright bars, and `DoughnutChart` (Rust: `column_chart`,
+  `column_series`, `doughnut_chart`). Stats take `Icon`, `Color`, `Chart` for a small line, and `Href`.
+- Widgets link onward: a bar or slice with `Href`, a list's rows with `.Screen("orders")`, and `.Link("View all", "orders")`
+  at a widget's corner (Rust: `.href`, `.screen`, `.link`).
+- An address can open a table searched, sorted and filtered: `#/orders?filter.status=cancelled&sort=-total`.
+- "Show as table" under a chart is easier to read: aligned numbers, row lines, and a share column for doughnuts.
 - In a dialog or a drawer too, `#/orders/7` opens the record.
 - A user menu with "Log out": `Logout: auth.Logout` in Go, `.logout::<User>()` in Rust. `larakit install` sets it up.
 - `larakit install`, `larakit roles install` and `larakit roles remove`.

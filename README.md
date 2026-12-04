@@ -56,7 +56,7 @@ Add it to the panel's `Screens` in Go, or with `.screen(...)` in Rust.
   visitor whose session ended signs in again without losing what they typed.
 - **Actions:** for one record, for many, or above the table, with a confirmation or a small form of their own.
 - **Global search:** a box at the top (⌘K) finds records of every screen you mark with `GloballySearchable()` (Rust: `.globally_searchable()`).
-- **Dashboards:** stats, charts and lists, with a date filter.
+- **Dashboards:** stats with small charts, bar, line, column and doughnut charts, and lists, with a date filter. Bars, slices and rows link to the records behind them.
 - **Looks:** themes, light and dark, layouts, your own CSS and icons.
 - **Permissions:** who may enter, view rules for screens and records, permissions by name, and optional roles
   kept in the database (`larakit roles install`). Roles have no screen yet: give them in code, such as a seeder.
