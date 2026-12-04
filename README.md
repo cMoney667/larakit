@@ -1,15 +1,24 @@
-# Larakit
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img alt="Larakit" src="docs/images/logo.svg" width="320">
+  </picture>
+</h1>
 
-**Admin panels for [Laravel Go](https://laravel.com/go) and [Laravel Rust](https://laravel.com/rust).**
+<p align="center">
+  <b>Admin panels for <a href="https://laravel.com/go">Laravel Go</a> and <a href="https://laravel.com/rust">Laravel Rust</a>.</b>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/larakit"><img alt="npm" src="https://img.shields.io/npm/v/larakit?label=npm"></a>
+  <a href="https://crates.io/crates/larakit"><img alt="crates.io" src="https://img.shields.io/crates/v/larakit"></a>
+  <a href="https://pkg.go.dev/github.com/larakitdev/larakit/go"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/larakitdev/larakit/go.svg"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
 
 Describe your screens in Go or Rust: tables, forms, actions and dashboards. Larakit serves them with a
 polished React UI that is built into the package, so your project needs no Node and no build step.
 Both languages speak one JSON protocol, so they get the same UI, the same themes and the same plugins.
-
-[![npm](https://img.shields.io/npm/v/larakit?label=npm)](https://www.npmjs.com/package/larakit)
-[![crates.io](https://img.shields.io/crates/v/larakit)](https://crates.io/crates/larakit)
-[![Go Reference](https://pkg.go.dev/badge/github.com/larakitdev/larakit/go.svg)](https://pkg.go.dev/github.com/larakitdev/larakit/go)
-[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">

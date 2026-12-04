@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/larakitdev/larakit/main/docs/images/icon.svg" alt="" width="64">
+
 # larakit
 
 The command for [Larakit](https://github.com/larakitdev/larakit): admin panels for Laravel Go and Laravel Rust,
