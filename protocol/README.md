@@ -53,7 +53,11 @@ A form that has changes asks before it closes.
 
 ## Actions
 
-`actions` of a resource are buttons of a row, `headerActions` buttons above the table. Each is `{name, label, confirm, danger, icon, form}`.
+`actions` of a resource are buttons of a row, `headerActions` buttons above the table. Each is `{name, label, confirm, danger, icon, form}`,
+and when they are set `color` (`gray`, `primary`, `info`, `success`, `warning` or `danger`, for the icon and the text), `iconOnly`
+(the label is the tooltip; it needs an icon) and, for a row's action, `place`: `menu` puts it in the row's ⋮ menu, `row` keeps it out.
+Without `place`, a row with more than one such action puts them in the menu. An action without an icon shows its label only.
+Go: `.Color`, `.IconOnly`, `.InMenu`, `.Outside`. Rust: `.color`, `.icon_only`, `.in_menu`, `.outside`. Bulk actions have `color` and `iconOnly` too.
 With `form`, a list of fields as in Forms, the UI asks for them first and sends them as the body. Invalid input answers 422.
 The fields of such a form are not remote, don't create options and are not hidden. A header action's permission is
 `{screen}.action.{name}` too, so its name differs from those of the row's actions. `headerActions` lists only those this visitor may run.
@@ -80,6 +84,8 @@ An empty value is no filter. An unknown filter or value answers 422. Filters, se
 
 `perPages` are the sizes a page may have and `perPage` the first one. `sort` is the order without a choice.
 `table` has `striped`, `poll` (seconds), `empty` and `emptyDescription`, `iconActions` (icons only) and `textButtons` (written out filter and column buttons), each only when it is set.
+`viewButton` and `editButton` change a row's View and Edit buttons: `{label, icon, color, iconOnly, noIcon, inMenu}`, each only when
+it is set. Go: `ViewButton(larakit.Button{IconOnly: true})`. Rust: `.view_button(Button { icon_only: true, ..Default::default() })`.
 
 `bulk` are actions for several records, with the keys of `actions`. `can.bulk` of a row says which of them may run on it.
 The request is `{ids: [text]}` with at most 500, or `{all: true}` for every record that the address's search and filters find, at most 5000.
@@ -284,7 +290,7 @@ If the component breaks, `Default` is shown.
 |---|---|
 | `nav` | `{name, items: [{name, label, href, current, icon, group}], layout, mode, onMode, rail, logo, logoDark}`. Larakit has its own theme button. A replaced menu is never narrowed (`rail`). Without `onMode` the mode is fixed |
 | `topbar` | `{start, Tools}`. `start` is the menu or its button, `<Tools />` everything at the end |
-| `table` | `{resource, columns, rows, loading, actions, sort, onSort(key), onEdit(id), onView(id), onAction(id, name), Cell, selected, onSelect(ids), empty, striped}`. `onView` is there only with `view`. Use `<Cell column row>`. `row.can` says which buttons to show |
+| `table` | `{resource, columns, rows, loading, actions, sort, onSort(key), onEdit(id), onView(id), onAction(id, name), Cell, selected, onSelect(ids), empty, striped, iconActions, viewButton, editButton}`. `onView` is there only with `view`. Use `<Cell column row>`. `row.can` says which buttons to show |
 | `form` | `{resource, id, fields, Field, layout}`. Use `<Field name>`. `id` is null for a new record |
 | `dashboard` | `{widgets, Widget}`. Use `<Widget name>` |
 

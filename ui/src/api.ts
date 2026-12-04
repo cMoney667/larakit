@@ -10,11 +10,13 @@ export type FieldLook = { helper?: string; hint?: string; placeholder?: string; 
 export type Place = { field: string } | Group;
 export type Group = { type: 'section' | 'fieldset' | 'grid' | 'tabs' | 'tab'; heading?: string; description?: string; columns?: number; span?: number; collapsible?: boolean; collapsed?: boolean; aside?: boolean; compact?: boolean; visibleWhen?: Condition[]; items: Place[] };
 export type FormLayout = { columns?: number; width?: 'sm' | 'md' | 'lg' | 'xl' | 'full'; items: Place[] };
-export type Action = { name: string; label: string; confirm: string; danger: boolean; icon?: string; form?: Field[] };
+export type Action = { name: string; label: string; confirm: string; danger: boolean; icon?: string; form?: Field[]; color?: string; iconOnly?: boolean; place?: 'menu' | 'row' };
+/** How a row's View or Edit button looks. */
+export type Button = { label?: string; icon?: string; color?: string; iconOnly?: boolean; noIcon?: boolean; inMenu?: boolean };
 export type Link = { label: string; href: string; icon: string; post: boolean };
 export type Notification = { id: string; title: string; body: string; icon: string; color: string; href: string; at: string; read: boolean };
 export type Resource = { name: string; label: string; icon?: string; group?: string; columns: Column[]; fields: Field[]; actions: Action[]; canCreate: boolean; form?: FormLayout; view?: boolean; headerActions?: Action[];
-  filters?: Field[]; bulk?: Action[]; sort?: string; perPage?: number; perPages?: number[]; table?: { striped?: boolean; iconActions?: boolean; textButtons?: boolean; poll?: number; empty?: string; emptyDescription?: string } };
+  filters?: Field[]; bulk?: Action[]; sort?: string; perPage?: number; perPages?: number[]; table?: { striped?: boolean; iconActions?: boolean; viewButton?: Button; editButton?: Button; textButtons?: boolean; poll?: number; empty?: string; emptyDescription?: string } };
 export type Tokens = Record<string, string>;
 export type Theme = { preset: string; mode: 'system' | 'light' | 'dark'; tokens: Tokens; light: Tokens; dark: Tokens; stylesheets: string[] };
 export type Layout = { nav: 'side' | 'top'; topbar?: 'on' | 'off'; width: 'full' | 'narrow'; form: 'dialog' | 'drawer' | 'page' };

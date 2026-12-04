@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, ApiError, fail, root, type Action, type Layout, type Page, type Resource, type Row } from './api';
-import { Cell, withLabels } from './cell';
+import { api, ApiError, fail, root, type Action, type Button, type Layout, type Page, type Resource, type Row } from './api';
+import { Cell, tone, withLabels } from './cell';
 import { fileUrl } from './field';
 import { Ask } from './create';
 import { ask, Chips, Filters, Menu, start, type Chosen } from './filters';
@@ -65,18 +65,34 @@ function TableCell({ column, row }: { column: string; row: Row }) {
   return <Cell column={withLabels(resource, found)} row={cells} />;
 }
 
-function RowButton({ name, label, icon, danger, only, onClick }: { name: string; label: string; icon?: string; danger?: boolean; only?: boolean; onClick: () => void }) {
+/** One button of a row, outside its menu or in it. */
+type Item = { name: string; label: string; icon?: string; color?: string; danger?: boolean; only?: boolean; menu: boolean; run: () => void };
+
+function RowButton({ name, label, icon, color, danger, only, run }: Item) {
   const bare = only && icon;
-  return <button type="button" data-lk={name} title={bare ? label : undefined} aria-label={bare ? label : undefined} className={'row-btn ' + (danger ? 'danger' : '')} onClick={onClick}>{icon && <Icon name={icon} className="size-4.5" />}{!bare && label}</button>;
+  return <button type="button" data-lk={name} title={bare ? label : undefined} aria-label={bare ? label : undefined} className={'row-btn' + tone(color, danger)} onClick={run}>{icon && <Icon name={icon} className="size-4.5" />}{!bare && label}</button>;
 }
 
-function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, onAction, Cell, selected, onSelect, empty, striped, iconActions }: Parts['table']) {
+/** A View or Edit button as the screen set it up. */
+function builtIn(name: string, label: string, icon: string, b: Button = {}, icons = false, run: () => void): Item {
+  return { name, label: b.label || label, icon: b.noIcon ? undefined : b.icon || icon, color: b.color, only: b.iconOnly || icons, menu: !!b.inMenu, run };
+}
+
+function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, onAction, Cell, selected, onSelect, empty, striped, iconActions, viewButton, editButton }: Parts['table']) {
   const free = rows.filter((r) => r.can.bulk?.length).map((r) => r.id), chosen = new Set(selected);
   const all = free.length > 0 && free.every((id) => chosen.has(id)), some = free.some((id) => chosen.has(id));
   const bulk = rows.some((r) => r.can.bulk !== undefined) && (free.length > 0 || selected.length > 0);
   const side = (c: { align?: string }) => (c.align === 'end' ? ' text-right' : c.align === 'center' ? ' text-center' : '');
-  // Two actions or more go in a menu, so the row stays narrow.
-  const folded = actions.length > 1;
+  // Two actions or more go in a menu, so the row stays narrow, unless an action says where it goes.
+  const folded = actions.filter((a) => !a.place).length > 1;
+  const items = (row: Row): Item[] => [
+    ...(onView ? [builtIn('view', 'View', 'eye', viewButton, iconActions, () => onView(row.id))] : []),
+    ...(row.can.update ? [builtIn('edit', 'Edit', 'edit', editButton, iconActions, () => onEdit(row.id))] : []),
+    ...actions.filter((a) => row.can.actions.includes(a.name)).map((a) => ({ name: 'action-' + a.name, label: a.label, icon: a.icon, color: a.color, danger: a.danger,
+      only: a.iconOnly || iconActions, menu: a.place ? a.place === 'menu' : folded, run: () => onAction(row.id, a.name) })),
+  ];
+  // Every row keeps a place for the menu when any row has one, so the columns stay in line.
+  const menu = rows.some((r) => items(r).some((i) => i.menu));
   const open = (row: Row) => (onView ? () => onView(row.id) : row.can.update ? () => onEdit(row.id) : undefined);
   // A click on the row opens the record, unless it was on something of its own or chose text.
   const click = (e: React.MouseEvent, row: Row) => {
@@ -104,10 +120,8 @@ function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, o
                   onChange={() => onSelect(chosen.has(row.id) ? selected.filter((id) => id !== row.id) : [...selected, row.id])} /></td>}
                 {columns.map((c) => <td data-lk="cell" data-name={c.key} data-label={c.label} key={c.key} className={'px-4 py-3' + side(c) + (c.noWrap ? ' whitespace-nowrap' : '')}><Cell column={c.key} row={row} /></td>)}
                 <td className="px-4 py-2 whitespace-nowrap"><div className={'flex items-center justify-end ' + (iconActions ? 'gap-2' : 'gap-4')}>
-                  {onView && <RowButton name="view" label="View" icon="eye" only={iconActions} onClick={() => onView(row.id)} />}
-                  {row.can.update && <RowButton name="edit" label="Edit" icon="edit" only={iconActions} onClick={() => onEdit(row.id)} />}
-                  {!folded && actions.filter((a) => row.can.actions.includes(a.name)).map((a) => <RowButton key={a.name} name={'action-' + a.name} label={a.label} icon={a.icon} danger={a.danger} only={iconActions} onClick={() => onAction(row.id, a.name)} />)}
-                  {folded && <More id={row.id} actions={actions.filter((a) => row.can.actions.includes(a.name))} onAction={(name) => onAction(row.id, name)} />}
+                  {items(row).filter((i) => !i.menu).map((i) => <RowButton key={i.name} {...i} />)}
+                  {menu && <More id={row.id} items={items(row).filter((i) => i.menu)} />}
                 </div></td>
               </tr>
             ))}
@@ -120,13 +134,13 @@ function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, o
 }
 
 /** A row's actions behind one button. A row without any keeps the place, so the columns stay in line. */
-function More({ id, actions, onAction }: { id: string; actions: Action[]; onAction: (name: string) => void }) {
-  if (!actions.length) return <span aria-hidden="true" className="inline-block size-8" />;
+function More({ id, items }: { id: string; items: Item[] }) {
+  if (!items.length) return <span aria-hidden="true" className="inline-block size-8" />;
   const name = 'row-' + id.replace(/[^\w-]/g, '_');
   return <Menu name={name} title="More actions" width={220} pad="p-1.5" button="tool" label={<Icon name="dots" className="size-5" />}>
-    <ul>{actions.map((a) => <li key={a.name}><button type="button" data-lk={'action-' + a.name} className={'menu-item ' + (a.danger ? 'danger' : '')} onClick={() => {
+    <ul>{items.map((a) => <li key={a.name}><button type="button" data-lk={a.name} className={'menu-item' + tone(a.color, a.danger)} onClick={() => {
       document.getElementById('menu-' + name)?.hidePopover();
-      onAction(a.name);
+      a.run();
     }}>{a.icon ? <Icon name={a.icon} className="size-4.5" /> : <span className="size-4.5" />}{a.label}</button></li>)}</ul>
   </Menu>;
 }
@@ -234,7 +248,7 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
     <>
       <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3">
         <h1 data-lk="title" className="mr-auto text-2xl font-bold">{resource.label}</h1>
-        {resource.headerActions?.map((a) => <button key={a.name} data-lk={'header-' + a.name} className={'btn flex items-center gap-2 ' + (a.danger ? 'danger' : '')} onClick={() => run(null, a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{a.label}</button>)}
+        {resource.headerActions?.map((a) => <button key={a.name} data-lk={'header-' + a.name} title={a.iconOnly ? a.label : undefined} aria-label={a.iconOnly ? a.label : undefined} className={'btn flex items-center gap-2' + tone(a.color, a.danger)} onClick={() => run(null, a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{!a.iconOnly && a.label}</button>)}
         {resource.canCreate && <button data-lk="new" className="btn primary flex items-center gap-2" onClick={() => setEditing(null)}><Icon name="plus" className="size-4" />New</button>}
       </div>
       <div data-lk="table-card" className="surface overflow-hidden border shadow-sm" aria-busy={!page}>
@@ -249,12 +263,12 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
         <span role="status" className="font-medium">{every ? `All ${page?.total ?? ''} records selected` : `${selected.length} selected`}</span>
         {whole && !every && page.total > selected.length && <button data-lk="select-all" className="underline" onClick={() => setEvery(true)}>Select all {page.total}</button>}
         <button data-lk="select-none" className="mr-auto underline" onClick={none}>Clear</button>
-        {resource.bulk?.map((a) => <button key={a.name} data-lk={'bulk-' + a.name} disabled={busy} className={'btn flex items-center gap-2 ' + (a.danger ? 'danger' : '')} onClick={() => runBulk(a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{a.label}</button>)}
+        {resource.bulk?.map((a) => <button key={a.name} data-lk={'bulk-' + a.name} disabled={busy} title={a.iconOnly ? a.label : undefined} aria-label={a.iconOnly ? a.label : undefined} className={'btn flex items-center gap-2' + tone(a.color, a.danger)} onClick={() => runBulk(a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{!a.iconOnly && a.label}</button>)}
       </div>}
       <ResourceContext value={resource}><Slot part="table" own={Rows} props={{ resource: resource.name,
         columns: columns.map(({ key, label, type, sortable, look }) => ({ key, label, type, sortable, align: look?.align, noWrap: look?.noWrap })), rows: page?.data ?? [], loading: !page, actions: resource.actions,
         sort: query.sort || (resource.sort ?? ''), onSort: sort, onEdit: setEditing, onView: resource.view ? setViewing : undefined, onAction: run, Cell: TableCell,
-        selected, onSelect: (ids) => { setEvery(false); setSelected(ids); }, empty: { heading: look.empty ?? 'Nothing found.', description: look.emptyDescription ?? '' }, striped: !!look.striped, iconActions: !!look.iconActions }} /></ResourceContext>
+        selected, onSelect: (ids) => { setEvery(false); setSelected(ids); }, empty: { heading: look.empty ?? 'Nothing found.', description: look.emptyDescription ?? '' }, striped: !!look.striped, iconActions: !!look.iconActions, viewButton: look.viewButton, editButton: look.editButton }} /></ResourceContext>
       {page && page.total > 0 && <div data-lk="pages" className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
         <span className="muted">Showing {first.toLocaleString()} to {(first + page.data.length - 1).toLocaleString()} of {page.total.toLocaleString()}</span>
         {sizes.length > 1 && <label className="flex items-center gap-2"><span className="muted">Per page</span><select data-lk="per-page" className="input w-auto py-1.5" value={query.perPage} onChange={(e) => setQuery((q) => ({ ...q, page: 1, perPage: Number(e.target.value) }))}>{sizes.map((n) => <option key={n}>{n}</option>)}</select></label>}

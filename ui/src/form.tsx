@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { tone } from './cell';
 import { api, ApiError, fail, list, loginOf, type Layout, type Place, type RecordData, type Resource } from './api';
 import { Entry, one, titleOf } from './entry';
 import { Icon } from './icons';
@@ -154,7 +155,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
           <h1 id="form-title" className="mr-auto text-2xl font-bold break-words">{heading}</h1>
           {values && <div data-lk="page-actions" className="flex flex-wrap items-center gap-2">
             {!view && show && <button type="button" data-lk="view" className="btn flex items-center gap-2" onClick={show}><Icon name="eye" className="size-4" />View</button>}
-            {run && actions.map((a) => <button key={a.name} type="button" data-lk={'action-' + a.name} className={'btn flex items-center gap-2 ' + (a.danger ? 'danger' : '')} onClick={() => run(a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{a.label}</button>)}
+            {run && actions.map((a) => <button key={a.name} type="button" data-lk={'action-' + a.name} title={a.iconOnly ? a.label : undefined} aria-label={a.iconOnly ? a.label : undefined} className={'btn flex items-center gap-2' + tone(a.color, a.danger)} onClick={() => run(a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{!a.iconOnly && a.label}</button>)}
             {view && editable && edit && <button type="button" data-lk="edit" className="btn primary flex items-center gap-2" onClick={edit}><Icon name="edit" className="size-4" />Edit</button>}
           </div>}
         </div>

@@ -24,6 +24,8 @@ The first beta, for Laravel Go (go.laravel.com v0.2) and Laravel Rust (laravel-r
 - A calendar for date and date-time fields and filters, instead of the browser's own; a drop zone for files.
 - On a phone, tables show each record as a card. Dates of this year leave the year out.
 - `Labels` (Go) and `labels` (Rust) set a badge's text; a badge of a field with options shows their labels.
+- Buttons as you want them: `.Color`, `.IconOnly`, `.InMenu` and `.Outside` for actions, and `ViewButton` and `EditButton`
+  for a row's View and Edit (Rust: `.color`, `.icon_only`, `.in_menu`, `.outside`, `.view_button`, `.edit_button`).
 - A user menu with "Log out": `Logout: auth.Logout` in Go, `.logout::<User>()` in Rust. `larakit install` sets it up.
 - `larakit install`, `larakit roles install` and `larakit roles remove`.
 

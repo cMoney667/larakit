@@ -93,7 +93,11 @@
   .striped tbody tr:nth-child(even) { background: color-mix(in srgb, var(--lk-border) 18%, transparent); }
   tr[data-selected] { background: color-mix(in srgb, var(--lk-accent) 35%, transparent); }
   .striped tbody tr[data-selected] { background: color-mix(in srgb, var(--lk-accent) 35%, transparent); }
+  .tone-text-gray { color: var(--lk-muted); }
+  .tone-text-primary { color: var(--lk-chart); }
+  .tone-text-info { color: light-dark(#1d4ed8, #60a5fa); }
   .tone-text-success { color: light-dark(#15803d, #4ade80); }
+  .tone-text-warning { color: light-dark(#b45309, #fbbf24); }
   .tone-text-danger { color: var(--lk-danger); }
   .navlink { border-radius: var(--lk-radius); }
   .navlink:hover, .tool:hover, .menu-item:hover, .menu-line:is(a, button):hover { background: color-mix(in srgb, var(--lk-border) 35%, transparent); }

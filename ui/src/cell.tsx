@@ -11,6 +11,9 @@ function since(at: number) {
 }
 
 /** The value as a person reads it. One that does not fit its format is shown as it is. */
+/** The class that colors a button's icon and text. */
+export const tone = (color?: string, danger?: boolean) => (color ? ' tone-text-' + color : danger ? ' danger' : '');
+
 export function shown(value: unknown, look: Look = {}): string {
   const raw = text(value);
   if (raw === '') return '';

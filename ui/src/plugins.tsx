@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { api as request, type Action, type Layout, type Place, type Panel, type Row } from './api';
+import { api as request, type Action, type Button, type Layout, type Place, type Panel, type Row } from './api';
 
 export type Props = Record<string, unknown>;
 export type ColumnProps = { value: unknown; row: Record<string, unknown>; props: Props };
@@ -18,7 +18,9 @@ export type Parts = {
   table: { resource: string; columns: { key: string; label: string; type: string; sortable: boolean; align?: 'center' | 'end'; noWrap?: boolean }[]; rows: Row[]; loading: boolean; actions: Action[]; sort: string;
     onSort: (key: string) => void; onEdit: (id: string) => void; onView?: (id: string) => void; onAction: (id: string, action: string) => void; Cell: React.ComponentType<{ column: string; row: Row }>;
     /** The chosen ids. `row.can.bulk` says whether a row can be chosen. Without bulk actions nothing can. */
-    selected: string[]; onSelect: (ids: string[]) => void; empty: { heading: string; description: string }; striped: boolean; iconActions?: boolean };
+    selected: string[]; onSelect: (ids: string[]) => void; empty: { heading: string; description: string }; striped: boolean; iconActions?: boolean;
+    /** How the View and Edit buttons look. */
+    viewButton?: Button; editButton?: Button };
   form: { resource: string; id: string | null; fields: { key: string; label: string; type: string }[]; Field: React.ComponentType<{ name: string }>;
     /** Where the fields are: `{field}` or a group with `items`. Only what is shown. `wrong` are the fields with an error. */
     layout: { columns: number; items: Place[]; spans: Record<string, number>; wrong: string[] } };
