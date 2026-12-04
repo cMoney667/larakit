@@ -18,7 +18,9 @@ npx larakit install
 
 `pnpm dlx larakit install` and `bunx larakit install` work too. The command asks for the panel's address and
 whether to keep roles in the database, shows the files it will change and asks before changing them.
-It writes the panel to `admin/admin.go` or `src/admin.rs` and registers it with one line.
+It writes the panel to `admin/admin.go` or `src/admin.rs` and registers it with one line. The panel lets in people who
+are logged in, and its user menu shows who they are and has "Log out" (`Logout: auth.Logout` in Go, `.logout::<User>()`
+in Rust).
 
 ## A screen
 

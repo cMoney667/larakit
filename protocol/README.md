@@ -295,7 +295,7 @@ From left to right: the menu button, plugins' `bars`, `links`, the bell, the use
 | Key | Meaning |
 |---|---|
 | `user` | `{name, detail, avatar}` or null. Then there is no user menu, and the theme has a button of its own |
-| `userMenu`, `links` | `{label, href, icon, post}`. `href` starts with `/`, `#/` or `https://`. `post` sends a POST with the CSRF token, then follows a redirect, shows `message` or loads the page again |
+| `userMenu`, `links` | `{label, href, icon, post}`. `href` starts with `/`, `#/` or `https://`. `post` sends a POST with the CSRF token, then follows a redirect, shows `message` or loads the page again. A panel that signs people out ends `userMenu` with `Log out`, a POST to `{path}/logout` |
 | `notifications` | `{poll}` in seconds, or null for no bell |
 | `logo`, `logoDark`, `icons` | Paths on this site. Own icons: a name and an SVG path, 24 by 24 |
 

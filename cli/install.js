@@ -39,15 +39,32 @@ function rolesCode(lang, ids) {
     `        .roles(larakit::Roles::logged_in().super_admins([${ids.map((i) => JSON.stringify(i)).join(', ')}]))\n`;
 }
 
-function panelCode(lang, path, roles) {
+/** Whether the project has the User model of a new application, with a name and an email. */
+function hasUser(dir, lang) {
+  const read = (f) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : '');
+  if (lang === 'go') return /type User struct \{[^}]*\bName\s+string[^}]*\bEmail\s+string/.test(read('models/user.go'));
+  return /pub struct User \{[^}]*\bpub name: String[^}]*\bpub email: String/.test(read('src/models/user.rs')) && /\bUser\b/.test(read('src/models/mod.rs'));
+}
+
+function panelCode(lang, path, roles, module) {
   if (lang === 'go') {
+    const user = module === undefined ? '' : `\t\t// The user menu shows who is logged in, and lets them log out.
+\t\tUser: func(r *web.Request) *larakit.Visitor {
+\t\t\tuser := auth.User[models.User](r)
+\t\t\tif user == nil {
+\t\t\t\treturn nil
+\t\t\t}
+\t\t\treturn &larakit.Visitor{Name: user.Name, Detail: user.Email}
+\t\t},
+\t\tLogout: auth.Logout,
+`;
     return `// Package admin is the admin panel. ${MADE}
 package admin
 
 import (
 \tlarakit "github.com/larakitdev/larakit/go"
 \t"go.laravel.com/auth"
-\t"go.laravel.com/web"
+\t"go.laravel.com/web"${module === undefined ? '' : `\n\n\t"${module}/models"`}
 )
 
 // Panel is the admin panel at ${path}. Add your screens to Screens.
@@ -58,20 +75,31 @@ func Panel() *larakit.Panel {
 \t\t// Only people who are logged in may enter.
 \t\tAccess:  func(r *web.Request) bool { return auth.Check(r) },
 \t\tScreens: []larakit.Screen{},
-\t\t${START}
+${user}\t\t${START}
 ${roles ?? ''}\t\t${END}
 \t}
 }
 `;
   }
+  const user = module === undefined ? '' : `        // The user menu shows who is logged in, and lets them log out.
+        .user(|request| async move {
+            let user: Option<User> = request.user().await?;
+            Ok(user.map(|u| Visitor {
+                name: u.name,
+                detail: u.email,
+                avatar: String::new(),
+            }))
+        })
+        .logout::<User>()
+`;
   return `//! The admin panel. ${MADE}
-use larakit::Panel;
-
+use larakit::${module === undefined ? 'Panel' : '{Panel, Visitor}'};
+${module === undefined ? '' : '\nuse crate::models::User;\n'}
 /// The admin panel at ${path}. Add your screens with \`.screen(...)\`.
 pub fn panel() -> Panel {
     // Only people who are logged in may enter.
     Panel::new("Admin", ${JSON.stringify(path)}, |request| larakit::user_id(request).is_some())
-        ${START}
+${user}        ${START}
 ${roles ?? ''}        ${END}
 }
 `;
@@ -128,7 +156,7 @@ export function planInstall(dir, { lang, path = '/admin', roles = false, superAd
   if (existsSync(panelPath)) {
     if (!readFileSync(panelPath, 'utf8').includes(MADE)) throw new Error(`${f.panel} exists already and larakit install did not make it. Move it away first.`);
   } else {
-    changes.push({ file: f.panel, why: 'the panel', text: panelCode(lang, path, roles ? rolesCode(lang, superAdmins) : undefined) });
+    changes.push({ file: f.panel, why: 'the panel', text: panelCode(lang, path, roles ? rolesCode(lang, superAdmins) : undefined, !hasUser(dir, lang) ? undefined : lang === 'go' ? goModule(dir) : 'crate') });
   }
   const appPath = join(dir, f.app);
   const app = existsSync(appPath) ? readFileSync(appPath, 'utf8') : undefined;

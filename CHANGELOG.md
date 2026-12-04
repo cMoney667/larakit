@@ -20,6 +20,7 @@ The first beta, for Laravel Go (go.laravel.com v0.2) and Laravel Rust (laravel-r
 - Plugins: columns, fields, widgets, pages, themes and routes, tested with `larakit plugin test`.
 - Permissions: view rules for screens and records, `Can` by name, and roles kept in the database. Roles have no screen yet.
 - A demo shop in `go/demo`, started with `./demo-run.sh`.
+- A user menu with "Log out": `Logout: auth.Logout` in Go, `.logout::<User>()` in Rust. `larakit install` sets it up.
 - `larakit install`, `larakit roles install` and `larakit roles remove`.
 
 Known limits: roles have no screen yet; searching and sorting by a related column read every row; replaced and deleted files stay
