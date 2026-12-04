@@ -6,7 +6,7 @@
 </h1>
 
 <p align="center">
-  <b>Admin panels for <a href="https://laravel.com/go">Laravel Go</a> and <a href="https://laravel.com/rust">Laravel Rust</a>.</b>
+  <b>Admin panels for Laravel.</b>
 </p>
 
 <p align="center">
@@ -16,9 +16,10 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
-Describe your screens in Go or Rust: tables, forms, actions and dashboards. Larakit serves them with a
-polished React UI that is built into the package, so your project needs no Node and no build step.
-Both languages speak one JSON protocol, so they get the same UI, the same themes and the same plugins.
+Describe your screens in your project's language: tables, forms, actions and dashboards. Larakit serves them
+with a polished React UI that is built into the package, so your project needs no Node and no build step.
+Every language speaks one JSON protocol, so each gets the same UI, the same themes and the same plugins.
+Today that is [Laravel Go](https://laravel.com/go) and [Laravel Rust](https://laravel.com/rust).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
@@ -303,7 +304,7 @@ Every check runs on the server, for every address. The UI only hides what the se
 
 ## Plugins
 
-A plugin brings columns, fields, widgets, pages, themes and routes, in one package for both Go and Rust.
+A plugin brings columns, fields, widgets, pages, themes and routes, in one package for every language.
 
 ```bash
 npx larakit plugin new acme-rating

@@ -2,8 +2,8 @@
 
 # larakit
 
-The command for [Larakit](https://github.com/larakitdev/larakit): admin panels for Laravel Go and Laravel Rust,
-with a polished React UI built in.
+The command for [Larakit](https://github.com/larakitdev/larakit): admin panels for Laravel, with a polished React UI
+built in.
 
 ![A Larakit dashboard](https://raw.githubusercontent.com/larakitdev/larakit/main/docs/images/dashboard.png)
 
