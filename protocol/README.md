@@ -11,7 +11,7 @@ Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel
 | `GET {p}/api/{resource}?page&perPage&search&sort&filter.{name}` | `{data: [{id, cells, can}], total, page, lastPage}`, see Tables |
 | `GET {p}/api/{resource}/filters/{filter}` | `{options, more}`, as for Selects |
 | `POST {p}/api/{resource}/bulk/{action}` | 200 `{message, done, skipped}`, see Tables |
-| `GET {p}/api/{resource}/{id}` | `{id, version, values, can}` |
+| `GET {p}/api/{resource}/{id}` | `{id, version, values, cells, can}`; `cells` are as a table row shows them |
 | `GET {p}/api/{resource}/options/{field}` | `{options, more}`, see Selects |
 | `POST {p}/api/{resource}/options/{field}` | 201 `{option}`, see Selects |
 | `GET {p}/api/notifications` | `{data, unread}`, see Topbar |
@@ -62,8 +62,10 @@ The fields of such a form are not remote, don't create options and are not hidde
 `AllowDelete` decides which records may go. Go removes the links of `SelectMany` fields with the record, in one transaction;
 in Rust, `delete` does that, such as a function that calls `sync` and then `delete`.
 
-A resource with `view` true has a View button on every row. It shows the record in its form, which can't be changed,
-and an Edit button when the visitor may update it. A new record's form also has "Save and create another".
+A resource with `view` true has a View button on every row. It shows each field's value as text, with the column of the
+same name's look, such as money or a colored badge, and an Edit button when the visitor may update it. Clicking a row opens
+its view, or its edit form when there is no view. A row with more than one action shows them in a menu. A new record's form
+also has "Create & create another".
 
 ## Tables
 
@@ -96,6 +98,7 @@ A column's `look` holds how it shows a value. Every key is optional:
 | `description` | Small text below, in the cell `{key}:description` |
 | `toggleable`, `hidden` | People may hide it; it starts hidden |
 | `colors` | For a badge: value to `gray`, `primary`, `info`, `success`, `warning` or `danger` |
+| `labels` | For a badge: value to the text it shows. Without it, a badge of a field with options shows their labels |
 | `size`, `round` | For a picture |
 
 Column types are `text`, `badge`, `boolean`, `image`, `color` and a plugin's own.

@@ -112,7 +112,7 @@ const Key = ({ line }: { line: boolean }) => line
 function Stats({ stats, panel }: { stats: Stat[]; panel: Panel }) {
   if (stats.length === 0) return <p className="muted text-sm">No data yet.</p>;
   return (
-    <dl className="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+    <dl className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
       {stats.map((s, i) => {
         const value = typeof s.value === 'number' ? <span title={full(s.value)}>{short(s.value)}</span> : text(s.value);
         const linked = panel.resources.some((r) => r.name === s.screen);
@@ -201,19 +201,21 @@ function Line({ labels, series, label }: Chart & { label: string }) {
           </div>}
         </div>
         <div className="muted relative mt-2 h-4" aria-hidden="true">
-          {labels.map((l, i) => (labels.length - 1 - i) % every === 0 && <span key={i} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: x(i) + '%' }}>{l}</span>)}
+          {labels.map((l, i) => (labels.length - 1 - i) % every === 0 && <span key={i} className={'absolute -translate-x-1/2 whitespace-nowrap' + ((labels.length - 1 - i) / every % 2 ? ' max-sm:hidden' : '')} style={{ left: x(i) + '%' }}>{l}</span>)}
         </div>
       </div>
     </div>
   );
 }
 
+const side = (c: { look?: { align?: string } }) => (c.look?.align === 'end' ? ' text-right' : c.look?.align === 'center' ? ' text-center' : '');
+
 function List({ data }: { data: ListData }) {
   if (data.rows.length === 0) return <p className="muted text-sm">Nothing found.</p>;
   return (
     <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-      <thead><tr className="border-b">{data.columns.map((c) => <th key={c.key} scope="col" className="py-2 pr-4">{c.label}</th>)}</tr></thead>
-      <tbody>{data.rows.map((row) => <tr key={row.id} className="border-b last:border-0">{data.columns.map((c) => <td key={c.key} className="py-2 pr-4"><Cell column={c} row={row.cells} /></td>)}</tr>)}</tbody>
+      <thead><tr className="border-b">{data.columns.map((c) => <th key={c.key} scope="col" className={'muted py-2 pr-4 font-medium last:pr-0' + side(c)}>{c.label}</th>)}</tr></thead>
+      <tbody>{data.rows.map((row) => <tr key={row.id} className="border-b last:border-0">{data.columns.map((c) => <td key={c.key} className={'py-2.5 pr-4 last:pr-0' + side(c)}><Cell column={c} row={row.cells} /></td>)}</tr>)}</tbody>
     </table></div>
   );
 }

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { api, ApiError, fail, root, type Action, type Layout, type Page, type Resource, type Row } from './api';
-import { Cell } from './cell';
+import { Cell, withLabels } from './cell';
 import { fileUrl } from './field';
 import { Ask } from './create';
 import { ask, Chips, Filters, Menu, start, type Chosen } from './filters';
@@ -11,21 +11,49 @@ import { Slot, type Parts } from './plugins';
 
 const ResourceContext = createContext<Resource | null>(null);
 
+/** Runs a record's actions, or the screen's, asking first when they say so. `done` follows each one that ran. */
+function useActions(resource: Resource, done: (id: string | null, name: string) => void) {
+  const [asking, setAsking] = useState<{ action: Action; url: string; id: string | null }>(); // an action's form
+  const run = async (id: string | null, name: string) => {
+    const a = (id === null ? resource.headerActions : resource.actions)?.find((x) => x.name === name);
+    if (!a || (a.confirm && !(await sure(a.confirm, a.label, a.danger)))) return;
+    const url = `/${resource.name}` + (id === null ? '' : '/' + encodeURIComponent(id)) + `/actions/${a.name}`;
+    if (a.form?.length) return setAsking({ action: a, url, id });
+    try {
+      const r = await api<{ message: string }>(url, 'POST', {});
+      say(r.message);
+    } catch (e) { complain(fail(e)); }
+    done(id, name);
+  };
+  const form = asking && <Ask url={asking.url} fields={asking.action.form ?? []} title={asking.action.label} button={asking.action.label} danger={asking.action.danger} close={(answer) => {
+    setAsking(undefined);
+    if (answer) { say((answer as { message?: string }).message ?? ''); done(asking.id, asking.action.name); }
+  }} />;
+  return [run, form] as const;
+}
+
 /** A record's own page, when forms have pages: `new`, `{id}` or `{id}/edit`. */
 export function RecordPage({ resource, path }: { resource: Resource; path: string[] }) {
   const [round, setRound] = useState(0);
   const create = path[0] === 'new', id = create ? null : path[0];
   const view = !create && path[1] !== 'edit' && !!resource.view;
   const go = (to: string) => { location.hash = `#/${resource.name}${to}`; };
-  return <Form key={path.join('/') + round} resource={resource} layout="page" id={id} view={view} saved={create ? () => {} : undefined}
-    edit={id === null ? undefined : () => go(`/${encodeURIComponent(id)}/edit`)}
-    close={(saved, made) => {
-      if (!saved) return go('');
-      say('Saved.');
-      // A new record opens for editing, as its own page. An edited one stays, with what was saved.
-      if (create) go(made ? `/${encodeURIComponent(made)}/edit` : '');
-      else setRound((n) => n + 1);
-    }} />;
+  // After an action the page shows what it changed. A deleted record is gone, so its list is shown.
+  const [run, asked] = useActions(resource, (_, name) => (name === 'delete' ? go('') : setRound((n) => n + 1)));
+  return <>
+    <Form key={path.join('/') + round} resource={resource} layout="page" id={id} view={view} saved={create ? () => {} : undefined}
+      edit={id === null ? undefined : () => go(`/${encodeURIComponent(id)}/edit`)}
+      show={id === null || !resource.view ? undefined : () => go(`/${encodeURIComponent(id)}`)}
+      run={id === null ? undefined : (name) => void run(id, name)}
+      close={(saved, made) => {
+        if (!saved) return go('');
+        say(create ? 'Created.' : 'Saved.');
+        // A new record opens for editing, as its own page. An edited one stays, with what was saved.
+        if (create) go(made ? `/${encodeURIComponent(made)}/edit` : '');
+        else setRound((n) => n + 1);
+      }} />
+    {asked}
+  </>;
 }
 
 function TableCell({ column, row }: { column: string; row: Row }) {
@@ -34,7 +62,7 @@ function TableCell({ column, row }: { column: string; row: Row }) {
   // A picture that a file field uploaded is a path on a disk, which the panel serves.
   const v = row.cells[column], stored = found.type === 'image' && typeof v === 'string' && v !== '' && !/^([a-z][a-z\d+.-]*:|\/)/i.test(v);
   const cells = stored && resource.fields.some((f) => f.key === column && f.type === 'file') ? { ...row.cells, [column]: fileUrl(resource.name, column, v) } : row.cells;
-  return <Cell column={found} row={cells} />;
+  return <Cell column={withLabels(resource, found)} row={cells} />;
 }
 
 function RowButton({ name, label, icon, danger, only, onClick }: { name: string; label: string; icon?: string; danger?: boolean; only?: boolean; onClick: () => void }) {
@@ -47,6 +75,15 @@ function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, o
   const all = free.length > 0 && free.every((id) => chosen.has(id)), some = free.some((id) => chosen.has(id));
   const bulk = rows.some((r) => r.can.bulk !== undefined) && (free.length > 0 || selected.length > 0);
   const side = (c: { align?: string }) => (c.align === 'end' ? ' text-right' : c.align === 'center' ? ' text-center' : '');
+  // Two actions or more go in a menu, so the row stays narrow.
+  const folded = actions.length > 1;
+  const open = (row: Row) => (onView ? () => onView(row.id) : row.can.update ? () => onEdit(row.id) : undefined);
+  // A click on the row opens the record, unless it was on something of its own or chose text.
+  const click = (e: React.MouseEvent, row: Row) => {
+    const go = open(row);
+    if (!go || (e.target as Element).closest('a, button, input, label, select, textarea, [data-lk="copy"]') || getSelection()?.toString()) return;
+    go();
+  };
   return (
       <div className="relative overflow-x-auto">
         <table data-lk="table" className={'w-full text-left text-sm ' + (striped ? 'striped' : '')}>
@@ -62,14 +99,15 @@ function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, o
           </tr></thead>
           <tbody>
             {rows.map((row) => (
-              <tr data-lk="row" key={row.id} data-selected={chosen.has(row.id) || undefined} className="table-row border-b last:border-0">
+              <tr data-lk="row" key={row.id} data-selected={chosen.has(row.id) || undefined} data-opens={open(row) ? '' : undefined} className="table-row border-b last:border-0" onClick={(e) => click(e, row)}>
                 {bulk && <td className="w-px py-3 pl-4"><input type="checkbox" data-lk="select-row" className="check" aria-label={`Select record ${row.id}`} disabled={!row.can.bulk?.length} checked={chosen.has(row.id)}
                   onChange={() => onSelect(chosen.has(row.id) ? selected.filter((id) => id !== row.id) : [...selected, row.id])} /></td>}
-                {columns.map((c) => <td data-lk="cell" data-name={c.key} key={c.key} className={'px-4 py-3' + side(c) + (c.noWrap ? ' whitespace-nowrap' : '')}><Cell column={c.key} row={row} /></td>)}
+                {columns.map((c) => <td data-lk="cell" data-name={c.key} data-label={c.label} key={c.key} className={'px-4 py-3' + side(c) + (c.noWrap ? ' whitespace-nowrap' : '')}><Cell column={c.key} row={row} /></td>)}
                 <td className="px-4 py-2 whitespace-nowrap"><div className={'flex items-center justify-end ' + (iconActions ? 'gap-2' : 'gap-4')}>
                   {onView && <RowButton name="view" label="View" icon="eye" only={iconActions} onClick={() => onView(row.id)} />}
                   {row.can.update && <RowButton name="edit" label="Edit" icon="edit" only={iconActions} onClick={() => onEdit(row.id)} />}
-                  {actions.filter((a) => row.can.actions.includes(a.name)).map((a) => <RowButton key={a.name} name={'action-' + a.name} label={a.label} icon={a.icon} danger={a.danger} only={iconActions} onClick={() => onAction(row.id, a.name)} />)}
+                  {!folded && actions.filter((a) => row.can.actions.includes(a.name)).map((a) => <RowButton key={a.name} name={'action-' + a.name} label={a.label} icon={a.icon} danger={a.danger} only={iconActions} onClick={() => onAction(row.id, a.name)} />)}
+                  {folded && <More id={row.id} actions={actions.filter((a) => row.can.actions.includes(a.name))} onAction={(name) => onAction(row.id, name)} />}
                 </div></td>
               </tr>
             ))}
@@ -79,6 +117,18 @@ function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, o
         </table>
       </div>
   );
+}
+
+/** A row's actions behind one button. A row without any keeps the place, so the columns stay in line. */
+function More({ id, actions, onAction }: { id: string; actions: Action[]; onAction: (name: string) => void }) {
+  if (!actions.length) return <span aria-hidden="true" className="inline-block size-8" />;
+  const name = 'row-' + id.replace(/[^\w-]/g, '_');
+  return <Menu name={name} title="More actions" width={220} pad="p-1.5" button="tool" label={<Icon name="dots" className="size-5" />}>
+    <ul>{actions.map((a) => <li key={a.name}><button type="button" data-lk={'action-' + a.name} className={'menu-item ' + (a.danger ? 'danger' : '')} onClick={() => {
+      document.getElementById('menu-' + name)?.hidePopover();
+      onAction(a.name);
+    }}>{a.icon ? <Icon name={a.icon} className="size-4.5" /> : <span className="size-4.5" />}{a.label}</button></li>)}</ul>
+  </Menu>;
 }
 
 /** The pages to choose from, such as 1 … 4 5 6 … 20. 0 is a gap. */
@@ -118,7 +168,6 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
   const at = (id: string) => `#/${resource.name}/${encodeURIComponent(id)}`;
   const setEditing = (id: string | null | undefined) => form === 'page' && id !== undefined ? void (location.hash = id === null ? `#/${resource.name}/new` : at(id) + '/edit') : openEditing(id);
   const setViewing = (id: string | undefined) => form === 'page' && id !== undefined ? void (location.hash = at(id)) : openViewing(id);
-  const [asking, setAsking] = useState<{ action: Action; url: string }>(); // an action's form
   const [selected, setSelected] = useState<string[]>([]);
   const [every, setEvery] = useState(false); // all records that the search and filters find, on every page
   const [busy, setBusy] = useState(false);
@@ -160,18 +209,7 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
     const now = q.sort || resource.sort;
     return { ...q, page: 1, sort: now === key ? '-' + key : now === '-' + key && resource.sort !== now ? '' : key };
   });
-  const run = async (id: string | null, name: string) => {
-    const a = (id === null ? resource.headerActions : resource.actions)?.find((x) => x.name === name);
-    if (!a || (a.confirm && !(await sure(a.confirm, a.label, a.danger)))) return;
-    const url = `/${resource.name}` + (id === null ? '' : '/' + encodeURIComponent(id)) + `/actions/${a.name}`;
-    if (a.form?.length) return setAsking({ action: a, url });
-    try {
-      const r = await api<{ message: string }>(url, 'POST', {});
-      say(r.message);
-      setSelected((s) => s.filter((x) => x !== id));
-    } catch (e) { complain(fail(e)); }
-    setVersion((v) => v + 1);
-  };
+  const [run, asked] = useActions(resource, (id) => { setSelected((s) => s.filter((x) => x !== id)); setVersion((v) => v + 1); });
   const runBulk = async (name: string) => {
     const a = resource.bulk?.find((x) => x.name === name);
     if (!a || busy || (a.confirm && !(await sure(a.confirm, a.label, a.danger)))) return;
@@ -231,10 +269,7 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
         setEditing(undefined);
         if (saved) { say('Saved.'); setVersion((v) => v + 1); }
       }} />}
-      {asking && <Ask url={asking.url} fields={asking.action.form ?? []} title={asking.action.label} button={asking.action.label} danger={asking.action.danger} close={(answer) => {
-        setAsking(undefined);
-        if (answer) { say((answer as { message?: string }).message ?? ''); setVersion((v) => v + 1); }
-      }} />}
+      {asked}
       {viewing !== undefined && <Form key={'view' + viewing} view resource={resource} layout={form} id={viewing} close={() => setViewing(undefined)} edit={() => { setViewing(undefined); setEditing(viewing); }} />}
     </>
   );

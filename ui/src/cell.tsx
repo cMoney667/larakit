@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { text, type Look } from './api';
+import { text, type Look, type Resource } from './api';
 import { column, Guard } from './plugins';
 
 const day = /^\d{4}-\d{2}-\d{2}$/;
@@ -27,8 +27,11 @@ export function shown(value: unknown, look: Look = {}): string {
       if (Number.isNaN(at.getTime())) return wrap(raw);
       if (look.format === 'since') return wrap(since(at.getTime()));
       // A day without a time is the same day everywhere.
-      const zone = day.test(raw) ? { timeZone: 'UTC' } : {};
-      return wrap(at.toLocaleString(undefined, { ...zone, ...(look.format !== 'time' ? { dateStyle: 'medium' } : {}), ...(look.format !== 'date' ? { timeStyle: 'short' } : {}) }));
+      const utc = day.test(raw), zone = utc ? { timeZone: 'UTC' } : {};
+      // This year's dates leave the year out, as people write them.
+      const year = (utc ? at.getUTCFullYear() : at.getFullYear()) === new Date().getFullYear() ? {} : { year: 'numeric' as const };
+      return wrap(at.toLocaleString(undefined, { ...zone, ...(look.format !== 'time' ? { ...year, month: 'short' as const, day: 'numeric' as const } : {}),
+        ...(look.format !== 'date' ? { hour: 'numeric' as const, minute: '2-digit' as const } : {}) }));
     }
   } catch { return wrap(raw); }
   return wrap(raw);
@@ -59,7 +62,7 @@ function Inner({ type, value, look }: { type: string; value: unknown; look: Look
     return <img src={text(value)} alt="" loading="lazy" style={{ height: size, width: look.round ? size : undefined }} className={'picture max-w-none object-cover ' + (look.round ? 'rounded-full' : '')} />;
   }
   if (type === 'color') return <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="swatch size-5 border" style={{ backgroundColor: text(value) }} />{text(value)}</span>;
-  const whole = shown(value, look), cut = look.limit && [...whole].length > look.limit ? [...whole].slice(0, look.limit).join('') + '…' : whole;
+  const whole = look.labels?.[text(value)] ?? shown(value, look), cut = look.limit && [...whole].length > look.limit ? [...whole].slice(0, look.limit).join('') + '…' : whole;
   const tone = look.colors?.[text(value)];
   const title = look.tooltip ?? (cut !== whole ? whole : undefined);
   return type === 'badge' ? <span data-lk="badge" data-value={text(value)} title={title} className={'badge px-2 py-1 text-xs whitespace-nowrap ' + (tone ? 'tone-' + tone : '')}>{cut}</span> : <span title={title}>{cut}</span>;
@@ -77,3 +80,11 @@ export function Cell({ column: c, row }: { column: Shown; row: Record<string, un
   const below = look.description ? text(row[c.key + ':description']) : '';
   return below ? <>{main}<span data-lk="description" className="muted block text-xs">{below}</span></> : main;
 }
+
+/** A badge shows what the form's options call a value, such as Pending for pending. */
+export function withLabels<C extends { key: string; type: string; look?: Look }>(resource: Resource, c: C): C {
+  if (c.type !== 'badge' || c.look?.labels) return c;
+  const options = [...resource.fields, ...(resource.filters ?? [])].find((f) => f.key === c.key && f.options?.length)?.options;
+  return options ? { ...c, look: { ...c.look, labels: Object.fromEntries(options.map((o) => [String(o.value), o.label])) } } : c;
+}
+

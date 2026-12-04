@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { root } from './api';
+import { DatePicker } from './picker';
 import { Select } from './select';
 
 export type Choice = { kind: string; from: string; to: string };
@@ -50,8 +51,8 @@ export function DateFilter({ days, choice, onChange }: { days: number; choice: C
         if (kind === 'own') { setFrom(first); setTo(last); } else onChange({ kind, from: '', to: '' });
       }} />
       {own && <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (!wrong) onChange({ kind: 'own', from, to }); }}>
-        <input type="date" aria-label="First day" className="input w-auto" min="1970-01-01" max="9000-12-31" required value={from} onChange={(e) => setFrom(e.target.value)} />
-        <input type="date" aria-label="Last day" className="input w-auto" min={from || '1970-01-01'} max="9000-12-31" required value={to} onChange={(e) => setTo(e.target.value)} />
+        <DatePicker label="First day" className="w-44" required value={from} max={to || undefined} onChange={setFrom} />
+        <DatePicker label="Last day" className="w-44" required value={to} min={from || undefined} onChange={setTo} />
         <button data-lk="apply-dates" className="btn" disabled={wrong}>Show</button>
       </form>}
     </div>

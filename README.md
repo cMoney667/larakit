@@ -51,7 +51,7 @@ Add it to the panel's `Screens` in Go, or with `.screen(...)` in Rust.
 
 - **Tables:** search, sorting, filters, columns people may hide, bulk actions, pages of records, a view page and delete.
 - **Forms:** text, searchable selects with many-to-many and "create new", checkboxes, toggles, dates, file and image uploads,
-  sections, tabs, conditions, "save and create another". Forms open in a dialog, in a drawer, or on pages of their own
+  sections, tabs, conditions, "create & create another". Forms open in a dialog, in a drawer, or on pages of their own
   with addresses you can share (`Layout{Form: "page"}`, `form: "page"`). Two people editing one record never overwrite each other, and a
   visitor whose session ended signs in again without losing what they typed.
 - **Actions:** for one record, for many, or above the table, with a confirmation or a small form of their own.

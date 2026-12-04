@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { list, type Choice, type Field, type Resource } from './api';
+import { shown } from './cell';
 import { Icon } from './icons';
+import { DatePicker } from './picker';
 import { FieldSelect, Labels } from './select';
 
 export type Chosen = Record<string, string[]>;
@@ -23,7 +25,8 @@ function Control({ resource, field: f, chosen, onChange }: Props & { field: Fiel
   const set = (v: string[]) => { const { [f.key]: _, ...rest } = chosen; onChange(on(v) ? { ...rest, [f.key]: v } : rest); };
   if (f.type === 'toggle') return <label className="flex cursor-pointer items-center gap-2 text-sm font-medium"><input type="checkbox" id={id} className="check" checked={on(values)} onChange={(e) => set(e.target.checked ? ['on'] : [])} />{f.label}</label>;
   if (f.type === 'dates') return <fieldset><legend className="mb-1 text-sm font-medium">{f.label}</legend><div className="grid grid-cols-2 gap-2">
-    {['From', 'Until'].map((name, i) => <label key={name} className="text-xs">{name}<input type="date" className="input mt-1" value={values[i] ?? ''} max="9000-12-31" onChange={(e) => set(i ? [values[0] ?? '', e.target.value] : [e.target.value, values[1] ?? ''])} /></label>)}
+    {['From', 'Until'].map((name, i) => <div key={name} className="text-xs"><span className="mb-1 block">{name}</span><DatePicker label={`${f.label}: ${name.toLowerCase()}`} placeholder={name} className="text-sm" value={values[i] ?? ''} min={i ? values[0] || undefined : undefined} max={i ? undefined : values[1] || undefined}
+      onChange={(v) => set(i ? [values[0] ?? '', v] : [v, values[1] ?? ''])} /></div>)}
   </div></fieldset>;
   return <div><label htmlFor={id} className="mb-1 block text-sm font-medium">{f.label}</label>
     <FieldSelect id={id} url={`/${resource.name}/filters/${f.key}`} options={f.options} settings={{ placeholder: 'All', ...f.select }} value={values} invalid={false} onKnown={() => {}} onChange={set} /></div>;
@@ -54,6 +57,8 @@ export function Menu({ name, label, children, title, button: look = 'btn', width
   return <>
     <button ref={button} type="button" data-lk={name} className={look} title={title} aria-label={title} aria-expanded={open} aria-controls={'menu-' + name} popoverTarget={'menu-' + name}>{label}</button>
     <div ref={panel} id={'menu-' + name} popover="auto" data-lk={name + '-menu'} className={'surface menu border shadow-lg ' + pad} onToggle={(e) => {
+      // A popover inside, such as a calendar, says it opened or closed too.
+      if (e.target !== e.currentTarget) return;
       setOpen(e.newState === 'open');
       if (e.newState === 'open') onOpen?.();
       // What had the focus is gone with the panel.
@@ -74,7 +79,7 @@ export function Filters(props: Props & { words?: boolean }) {
 
 function Text({ resource, field: f, values }: { resource: Resource; field: Field; values: string[] }) {
   if (f.type === 'toggle') return <>{f.label}</>;
-  if (f.type === 'dates') return <>{f.label}: {values[0] && `from ${values[0]} `}{values[1] && `until ${values[1]}`}</>;
+  if (f.type === 'dates') return <>{f.label}: {values[0] && `from ${shown(values[0], { format: 'date' })} `}{values[1] && `until ${shown(values[1], { format: 'date' })}`}</>;
   return <>{f.label}: <Labels url={`/${resource.name}/filters/${f.key}`} options={f.options as Choice[]} settings={f.select} value={values} /></>;
 }
 

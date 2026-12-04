@@ -52,7 +52,7 @@ function Card({ group: g, ...all }: All & { group: Group }) {
   if (g.type === 'fieldset') return <fieldset data-lk="fieldset" className="surface min-w-0 border p-4"><legend className="px-1 text-sm font-medium">{g.heading}</legend>{inner}</fieldset>;
   const head: ReactNode = <><h3 id={id} data-lk="heading" className="font-semibold">{g.heading}</h3>{g.description && <p className="muted text-sm">{g.description}</p>}</>;
   const pad = g.compact ? 'p-3' : 'p-4';
-  if (g.collapsible) return <details data-lk="section" className={'section surface border ' + pad} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+  if (g.collapsible) return <details data-lk="section" className={'section surface border ' + pad} open={open} onToggle={(e) => { if (e.target === e.currentTarget) setOpen(e.currentTarget.open); }}>
     <summary className="flex items-center gap-3"><span className="min-w-0 flex-1">{head}</span><svg className="arrow muted size-4 shrink-0 transition-[rotate] motion-reduce:transition-none" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="M4 6.5l4 4 4-4" /></svg></summary>
     <div className={g.compact ? 'mt-3' : 'mt-4'}>{inner}</div>
   </details>;

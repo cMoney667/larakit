@@ -37,7 +37,9 @@ export function useTheme(theme?: Theme): ['light' | 'dark', (choice: 'light' | '
     const own = { ...theme.tokens, ...theme[mode] };
     // A new primary color also needs readable text on it, unless the theme says which.
     if (own.primary && !own['on-primary']) own['on-primary'] = readable(own.primary) ?? own['on-primary'];
-    for (const name of new Set(['on-primary', ...Object.keys(theme.tokens), ...Object.keys(theme.light), ...Object.keys(theme.dark)])) {
+    // Charts follow a new primary color too.
+    if (own.primary && !own.chart) own.chart = own.primary;
+    for (const name of new Set(['on-primary', 'chart', ...Object.keys(theme.tokens), ...Object.keys(theme.light), ...Object.keys(theme.dark)])) {
       if (own[name] === undefined) el.style.removeProperty('--lk-' + name);
       else el.style.setProperty('--lk-' + name, own[name]);
     }

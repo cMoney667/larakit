@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError, base, fail, list, text, type Choice, type Condition, type Field } from './api';
 import { field as fieldPart, Guard } from './plugins';
+import { DatePicker } from './picker';
+import { Icon as Glyph } from './icons';
 import { FieldSelect, useLabels } from './select';
 
 /** What a field holds in the browser: text, or several texts. */
@@ -156,7 +158,7 @@ const bytes = (n: number) => (n >= 1048576 ? `${+(n / 1048576).toFixed(1)} MB` :
 /** Uploads files at once, so the form only sends their paths. */
 function FileBox({ id, url, field: f, value, set, invalid, describedBy, required }: Props) {
   const s = f.file ?? { maxSize: 10240 }, chosen = list(value), many = !!s.multiple;
-  const [busy, setBusy] = useState(0), [problem, setProblem] = useState(''), [names, setNames] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(0), [problem, setProblem] = useState(''), [names, setNames] = useState<Record<string, string>>({}), [over, setOver] = useState(false);
   const [, resource, key] = url.match(/^\/([^/]+)\/options\/([^/]+)$/) ?? [];
   const room = many ? (s.maxFiles ? s.maxFiles - chosen.length : Infinity) : 1;
   // A kind such as "pdf" is an extension to the browser.
@@ -193,17 +195,28 @@ function FileBox({ id, url, field: f, value, set, invalid, describedBy, required
         <button type="button" data-lk="remove-file" className="row-btn danger" onClick={() => drop(p)}>Remove</button>
       </li>)}
     </ul>}
-    {room > 0 && <input id={id} type="file" className="input" accept={accept} multiple={many} aria-invalid={invalid} aria-describedby={describedBy} aria-required={required && !chosen.length || undefined}
-      onChange={(e) => { add(e.target.files); e.target.value = ''; }} />}
+    {room > 0 && <label data-lk="dropzone" data-over={over || undefined} className="dropzone frame flex cursor-pointer flex-col items-center gap-1 px-4 py-6 text-center text-sm"
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
+      <Glyph name="upload" className="muted mb-1 size-6" />
+      <span><span className="font-semibold underline-offset-2 hover:underline">Choose {many ? 'files' : 'a file'}</span> or drag {many ? 'them' : 'it'} here</span>
+      <span className="muted text-xs">{many && s.maxFiles ? `Up to ${s.maxFiles} files, ` : ''}{bytes(s.maxSize * 1024)} at most{chosen.length && !many ? '. A new file replaces this one.' : '.'}</span>
+      <input id={id} type="file" className="sr-only" accept={accept} multiple={many} aria-invalid={invalid} aria-describedby={describedBy} aria-required={required && !chosen.length || undefined}
+        onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
+    </label>}
     {!!busy && <p role="status" className="muted text-sm">Uploading…</p>}
     {problem && <p role="alert" data-lk="file-error" className="danger text-sm">{problem}</p>}
-    <p className="muted text-xs">{many && s.maxFiles ? `Up to ${s.maxFiles} files, ` : ''}{bytes(s.maxSize * 1024)} at most{chosen.length && !many ? '. A new file replaces this one.' : '.'}</p>
   </div>;
 }
 
 function Control(p: Props) {
   const { id, url, field: f, value, set, invalid, describedBy, required } = p, l = f.look ?? {};
   if (f.type === 'file') return <FileBox {...p} />;
+  if (f.type === 'date' || f.type === 'datetime') {
+    // A moment's limits are in UTC, the picker is in this person's time.
+    const limit = (v: unknown) => (v === undefined || v === null ? undefined : f.type === 'datetime' ? local(String(v)) : String(v));
+    return <DatePicker id={id} value={String(value)} time={f.type === 'datetime'} seconds={l.seconds} min={limit(l.min)} max={limit(l.max)} invalid={invalid} describedBy={describedBy}
+      required={required} labelledBy={p.labelledBy} placeholder={l.placeholder} disabled={l.readOnly} onChange={(v) => set(v)} />;
+  }
   if (f.type === 'select') return <FieldSelect id={id} url={url} options={f.options} settings={f.select} value={list(value)} invalid={invalid} describedBy={describedBy} onKnown={p.onKnown} onChange={(v) => set(f.select?.multiple ? v : v[0] ?? '')} />;
   if (options(f)) return <Choices {...p} />;
   if (check(f)) return <input id={id} type="checkbox" role={f.type === 'toggle' ? 'switch' : undefined} checked={value === 'true'} aria-invalid={invalid} aria-describedby={describedBy} aria-required={required || undefined} onChange={(e) => set(e.target.checked ? 'true' : 'false')}
