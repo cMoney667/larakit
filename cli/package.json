@@ -1,0 +1,45 @@
+{
+  "name": "larakit",
+  "version": "0.1.0-beta.1",
+  "description": "Install Larakit panels and roles, and create and test plugins.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/larakitdev/larakit.git",
+    "directory": "cli"
+  },
+  "homepage": "https://github.com/larakitdev/larakit",
+  "keywords": [
+    "laravel",
+    "admin",
+    "panel",
+    "go",
+    "rust",
+    "react"
+  ],
+  "bin": {
+    "larakit": "larakit.js"
+  },
+  "files": [
+    "larakit.js",
+    "create.js",
+    "install.js",
+    "check.js",
+    "script.js",
+    "browser.js",
+    "chrome.js",
+    "page.js",
+    "ui",
+    "react.cjs",
+    "template",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

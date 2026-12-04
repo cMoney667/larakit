@@ -1,0 +1,9 @@
+.demo/
+.demo-rust/
+node_modules/
+target/
+.DS_Store
+.claude/
+.env
+.env.*
+*.log

@@ -1,0 +1,13 @@
+[package]
+name = "larakit-@@ID@@"
+version = "0.0.1"
+edition = "2024"
+
+[dependencies]
+larakit = @@RUST_LARAKIT@@
+laravel-rust = { version = "0.2", default-features = false, features = ["database"] }
+serde_json = "1"
+
+# Laravel only builds with a database driver. The application brings its own, this one is for tests.
+[dev-dependencies]
+laravel-rust = { version = "0.2", default-features = false, features = ["database-sqlite"] }

@@ -1,0 +1,107 @@
+import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { api, ApiError, fail, list, type Layout, type Place, type RecordData, type Resource } from './api';
+import { Slot } from './plugins';
+import { FieldView, holds, toForm, toSend, type Known, type Val, type Vals } from './field';
+import { Fields } from './layout';
+import { Labels } from './select';
+
+const same = (a?: Val, b?: Val) => JSON.stringify(a) === JSON.stringify(b);
+
+const FieldContext = createContext<(name: string) => ReactNode>(() => null);
+const FormField = ({ name }: { name: string }) => useContext(FieldContext)(name);
+
+export function Form({ resource, layout, id, close }: { resource: Resource; layout: Layout['form']; id: string | null; close: (saved: boolean) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [values, setValues] = useState<Vals>();
+  const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [version, setVersion] = useState<string>();
+  const [was, setWas] = useState<Record<string, Val>>({}); // what the server held when we last looked
+  const [theirs, setTheirs] = useState<Record<string, Val>>({}); // fields both people changed
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const url = `/${resource.name}` + (id === null ? '' : '/' + encodeURIComponent(id));
+  useEffect(() => {
+    dialog.current?.showModal();
+    const start = (v: Record<string, unknown>) => { const s = strings(v); setValues(s); setWas(s); };
+    if (id === null) start({});
+    else api<RecordData>(url).then((r) => { start(r.values); setVersion(r.version); }).catch((e) => setProblem(fail(e)));
+  }, []);
+  // Values are text here. What the server sent goes back as it came, such as a number.
+  const raw = useRef<Record<string, Known>>({});
+  const know = (field: string, shown: string, own: unknown) => { (raw.current[field] ??= {})[shown] = own; };
+  const mode = id === null ? 'create' : 'edit', fields = resource.fields.filter((f) => !f.hiddenOn?.includes(mode));
+  const strings = (v: Record<string, unknown>): Vals => Object.fromEntries(fields.map((f) => {
+    const sent = v[f.key] !== undefined;
+    return [f.key, toForm(f, sent ? v[f.key] : id === null ? f.default : undefined, (shown, own) => { if (sent || !Array.isArray(f.default) && typeof f.default !== 'string') know(f.key, shown, own); })];
+  }));
+  const body = () => Object.fromEntries(fields.map((f) => [f.key, toSend(f, values![f.key], raw.current[f.key])]));
+  // Someone else saved first. Keep what this person changed, take the rest from the server,
+  // and show the other value where both changed a field. Nothing is saved until Save is pressed again.
+  const merge = (now: RecordData) => {
+    const next = strings(now.values), mine = { ...values }, both: Record<string, Val> = {};
+    for (const k of Object.keys(next)) {
+      if (same(mine[k], was[k])) mine[k] = next[k];
+      else if (!same(next[k], was[k]) && !same(next[k], mine[k])) both[k] = next[k];
+    }
+    // A field that is still in question from an earlier conflict stays so.
+    for (const k of Object.keys(theirs)) if (!(k in both) && !same(mine[k], next[k])) both[k] = next[k];
+    setValues(mine); setWas(next); setTheirs(both); setVersion(now.version);
+    setProblem('Someone else changed this record while you were editing. ' + (Object.keys(both).length ? 'Check the marked fields, then save again.' : 'Their changes are now in the form. Check it, then save again.'));
+  };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setErrors({}); setProblem('');
+    try { await api(url, id === null ? 'POST' : 'PUT', body(), undefined, version); close(true); }
+    catch (err) {
+      if (err instanceof ApiError && err.status === 422) setErrors(err.errors);
+      else if (err instanceof ApiError && err.status === 409) merge(err.data as RecordData);
+      else setProblem(fail(err));
+      setBusy(false);
+    }
+  };
+  const shown = values ? fields.filter((f) => f.type !== 'hidden' && (holds(f.visibleWhen, values) || theirs[f.key] !== undefined)) : [];
+  const places = (list: Place[]): Place[] => list.flatMap((p): Place[] => {
+    if ('field' in p) return shown.some((f) => f.key === p.field) ? [p] : [];
+    // A group that is hidden keeps the fields that are still in question.
+    const items = places(p.items).filter((x) => holds(p.visibleWhen, values!) || 'items' in x || theirs[x.field] !== undefined);
+    return items.length ? [{ ...p, items }] : [];
+  });
+  const within = (list: Place[]): string[] => list.flatMap((p) => ('field' in p ? [p.field] : within(p.items)));
+  const tree = values ? places(resource.form?.items ?? resource.fields.map((f) => ({ field: f.key }))) : [];
+  const drawn = within(tree);
+  // A replaced form may leave a field out. Its errors must still be seen.
+  const [unseen, setUnseen] = useState<string[]>([]);
+  useEffect(() => setUnseen(Object.keys(errors).filter((k) => !document.getElementById('e-' + k))), [errors]);
+  const draw = (name: string) => {
+    const f = shown.find((x) => x.key === name);
+    if (!values || !f) return null;
+    return <FieldView id={'f-' + f.key} errorId={'e-' + f.key} url={`/${resource.name}/options/${f.key}`} field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={f.disabledOn?.includes(mode)}
+      set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} onKnown={(c) => c.forEach((o) => know(f.key, String(o.value), o.value))}>
+      {theirs[f.key] !== undefined && <p data-lk="conflict" className="danger mt-1 text-sm">They saved: {list(theirs[f.key]).length ? f.type === 'checkbox' || f.type === 'toggle' ? (theirs[f.key] === 'true' ? 'Yes' : 'No') : <Labels url={`/${resource.name}/options/${f.key}`} options={f.options} settings={f.select} value={list(theirs[f.key])} /> : '(empty)'} <button type="button" className="underline" onClick={() => {
+        setValues({ ...values, [f.key]: theirs[f.key] });
+        setTheirs(({ [f.key]: _, ...rest }) => rest);
+      }}>Use theirs</button></p>}
+    </FieldView>;
+  };
+  const ready = !!values, first = fields.find((f) => f.look?.autofocus)?.key;
+  useEffect(() => { if (ready && first) document.getElementById('f-' + first)?.focus(); }, [ready]);
+  const several = (list: Place[]): boolean => list.some((p) => 'items' in p && ((p.columns ?? 1) > 1 || p.aside || several(p.items)));
+  const wide = resource.form?.width ?? ((resource.form?.columns ?? 1) > 1 || several(resource.form?.items ?? []) ? 'lg' : 'md');
+  const size = { sm: 'max-w-sm', md: layout === 'drawer' ? 'max-w-md' : 'max-w-lg', lg: 'max-w-3xl', xl: 'max-w-5xl', full: 'max-w-none' }[wide];
+  return (
+    <dialog data-lk="form" ref={dialog} onClose={() => close(false)} aria-labelledby="form-title" data-layout={layout} className={(layout === 'drawer' ? 'my-0 mr-0 ml-auto h-dvh max-h-none ' : 'm-auto ') + size + ' w-full surface p-6 backdrop:bg-black/50'}>
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <h2 id="form-title" data-lk="title" className="text-xl font-bold">{id === null ? 'New' : 'Edit'}</h2>
+        {problem && <p role="alert" data-lk="error" className="danger">{problem}</p>}
+        {unseen.length > 0 && <div role="alert" data-lk="error" className="danger text-sm">{unseen.map((k) => <p key={k}>{errors[k].join(' ')}</p>)}</div>}
+        {values && <FieldContext value={draw}><Slot part="form" own={Fields} props={{ resource: resource.name, id, fields: shown.filter((f) => drawn.includes(f.key)).map(({ key, label, type }) => ({ key, label, type })), Field: FormField,
+          layout: { columns: resource.form?.columns ?? 1, items: tree, spans: Object.fromEntries(shown.map((f) => [f.key, f.look?.span ?? 1])), wrong: Object.keys(errors) } }} /></FieldContext>}
+        <div className="flex justify-end gap-2">
+          <button type="button" data-lk="cancel" className="btn" onClick={() => close(false)}>Cancel</button>
+          <button data-lk="save" className="btn primary" disabled={busy || !values}>Save</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+

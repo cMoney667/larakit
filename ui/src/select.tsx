@@ -1,0 +1,228 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { NewOption } from './create';
+import { api, fail, type Choice, type Choosing } from './api';
+
+type Answer = { options: Choice[]; more: boolean };
+type Load = (query: string, signal: AbortSignal) => Promise<Answer>;
+type Props = {
+  id?: string; label?: string; value: string[]; onChange: (value: string[]) => void;
+  options: Choice[]; settings?: Choosing; chosen: (value: string) => string; load?: Load; create?: (typed: string) => void;
+  invalid?: boolean; describedBy?: string; className?: string;
+};
+
+const key = (c: Choice) => String(c.value);
+// The four kinds of i count as one letter, as on the server.
+const fold = (s: string) => s.replace(/[Iİı]/g, 'i').toLowerCase().replace(/̇/g, '');
+const SHOWN = 200;
+
+const Icon = ({ d }: { d: string }) => <svg className="size-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+const DOWN = 'M4 6.5l4 4 4-4', CHECK = 'M3.5 8.5l3 3 6-7', CROSS = 'M4.5 4.5l7 7m0-7l-7 7', PLUS = 'M8 3.5v9m-4.5-4.5h9';
+const NEW = '\0new';
+
+/** A select with search, groups and several values. */
+export function Select({ id, label, value, onChange, options, settings = {}, chosen, load, create, invalid, describedBy, className = '' }: Props) {
+  const { multiple, searchable, clearable, maxItems, placeholder = 'Select an option' } = settings;
+  const own = useId(), list = own + 'list';
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [at, setAt] = useState<string>(); // the value that the arrow keys are on
+  const [found, setFound] = useState<Answer>();
+  const [problem, setProblem] = useState('');
+  const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), input = useRef<HTMLInputElement>(null), popup = useRef<HTMLDivElement>(null);
+  const typed = useRef({ text: '', time: 0 });
+
+  useEffect(() => {
+    if (!open || !load) return;
+    const stop = new AbortController();
+    setFound(undefined); setProblem('');
+    const timer = setTimeout(() => load(query.trim(), stop.signal).then(setFound).catch((e) => stop.signal.aborted || setProblem(fail(e))), query ? 250 : 0);
+    return () => { clearTimeout(timer); stop.abort(); };
+  }, [open, query]);
+
+  const words = fold(query.trim());
+  const matches = load ? found?.options ?? [] : words ? options.filter((o) => fold([o.label, o.description, o.group].join(' ')).includes(words)) : options;
+  const shown = matches.slice(0, SHOWN);
+  const more = load ? !!found?.more : matches.length > SHOWN;
+  const full = !!multiple && !!maxItems && value.length >= maxItems;
+  const off = (o: Choice) => !!o.disabled || (full && !value.includes(key(o)));
+  // The last row adds an option. It is there with the others, so the arrow keys reach it.
+  const adding: Choice | undefined = create && !full && (!load || found || problem) ? { value: NEW, label: query.trim() ? `New “${query.trim()}”` : 'New' } : undefined;
+  const usable = [...shown.filter((o) => !off(o)), ...(adding ? [adding] : [])];
+  const active = usable.find((o) => key(o) === at) ?? (searchable ? usable[0] : undefined);
+  const optionId = (o: Choice) => own + 'o' + (o === adding ? 'new' : shown.indexOf(o));
+
+  const show = (start = '') => {
+    if (open) return;
+    setQuery(start); setAt(value[0]); setOpen(true);
+  };
+  const hide = (focus = true) => { setOpen(false); setQuery(''); if (focus) button.current?.focus(); };
+  const pick = (o: Choice) => {
+    if (off(o)) return;
+    if (o === adding) { const typed = query.trim(); hide(); return create!(typed); }
+    const v = key(o);
+    if (!multiple) { onChange([v]); return hide(); }
+    onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+    setAt(v);
+  };
+
+  // The popup is in the browser's top layer, so a dialog can't cut it off.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const pop = popup.current!, near = box.current!;
+    pop.showPopover();
+    const place = () => {
+      const r = near.getBoundingClientRect(), view = window.visualViewport, height = view?.height ?? innerHeight, top = view?.offsetTop ?? 0;
+      const below = top + height - r.bottom - 12, above = r.top - top - 12, up = below < 220 && above > below;
+      const width = Math.min(Math.max(r.width, 176), innerWidth - 16);
+      pop.style.width = width + 'px';
+      pop.style.left = Math.max(8, Math.min(r.left, innerWidth - width - 8)) + 'px';
+      pop.style.maxHeight = Math.max(120, Math.min(340, up ? above : below)) + 'px';
+      pop.style.top = up ? 'auto' : r.bottom + 4 + 'px';
+      pop.style.bottom = up ? innerHeight - r.top + 4 + 'px' : 'auto';
+    };
+    place();
+    if (searchable) input.current?.focus();
+    const away = (e: Event) => { const t = e.target as Node; if (!near.contains(t) && !pop.contains(t)) { setOpen(false); setQuery(''); } };
+    const size = new ResizeObserver(place);
+    size.observe(near);
+    document.addEventListener('pointerdown', away, true);
+    addEventListener('scroll', place, true); addEventListener('resize', place); window.visualViewport?.addEventListener('resize', place);
+    return () => {
+      size.disconnect();
+      document.removeEventListener('pointerdown', away, true);
+      removeEventListener('scroll', place, true); removeEventListener('resize', place); window.visualViewport?.removeEventListener('resize', place);
+    };
+  }, [open]);
+  useEffect(() => { if (open && active) document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' }); }, [open, active && key(active), shown.length]);
+
+  const move = (to: number) => { if (usable.length) setAt(key(usable[Math.max(0, Math.min(usable.length - 1, to))])); };
+  const keys = (e: KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
+    const on = active ? usable.indexOf(active) : -1, typing = e.target === input.current;
+    const letter = e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey;
+    if (e.key === 'Escape') { if (!open) return; e.preventDefault(); e.stopPropagation(); return hide(); }
+    // With several values there are buttons below the list, and Tab goes to them.
+    if (e.key === 'Tab') { if (open && !multiple) hide(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && (e.target as Element).closest('[data-lk=options] button, [data-lk=clear]')) return;
+    if (e.key === 'Backspace' && multiple && value.length && (!typing || !query)) { e.preventDefault(); return onChange(value.slice(0, -1)); }
+    if (e.key === 'Delete' && clearable && !typing && value.length) return onChange([]);
+    if (!open) {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); show(); }
+      else if (letter && searchable) { e.preventDefault(); show(e.key); }
+      else if (letter) { show(); jump(e.key); }
+      return;
+    }
+    if (e.key === 'ArrowDown') { e.preventDefault(); move(on + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); move(on < 0 ? usable.length - 1 : on - 1); }
+    else if (e.key === 'PageDown') { e.preventDefault(); move(on + 8); }
+    else if (e.key === 'PageUp') { e.preventDefault(); move(on - 8); }
+    else if (!typing && e.key === 'Home') { e.preventDefault(); move(0); }
+    else if (!typing && e.key === 'End') { e.preventDefault(); move(usable.length - 1); }
+    else if (e.key === 'Enter' || (!typing && e.key === ' ')) { e.preventDefault(); if (active) pick(active); }
+    else if (!typing && letter) jump(e.key);
+  };
+  // Typing the start of a label goes to it.
+  const jump = (letter: string) => {
+    const t = typed.current, now = Date.now();
+    t.text = now - t.time > 700 ? letter : t.text + letter; t.time = now;
+    const hit = usable.find((o) => fold(o.label).startsWith(fold(t.text)));
+    if (hit) setAt(key(hit));
+  };
+  const control = { role: 'combobox', 'aria-haspopup': 'listbox' as const, 'aria-expanded': open, 'aria-controls': open ? list : undefined, 'aria-activedescendant': open && active ? optionId(active) : undefined };
+  const empty = value.length === 0;
+  const note = problem ? <p role="alert" className="danger px-3 py-2 text-sm">{problem}</p>
+    : load && !found ? <p role="status" className="muted px-3 py-2 text-sm">Loading…</p>
+    : shown.length === 0 ? <p role="status" className="muted px-3 py-2 text-sm">{words ? 'Nothing found.' : 'No options.'}</p> : null;
+  const groups = [...new Set(shown.map((o) => o.group ?? ''))];
+  const row = (o: Choice) => {
+    const on = value.includes(key(o));
+    return <div key={key(o)} id={optionId(o)} role="option" aria-selected={on} aria-disabled={off(o) || undefined} data-lk="option" data-active={o === active || undefined}
+      className="option flex items-start gap-2 px-3 py-2 text-sm" onPointerMove={() => off(o) || setAt(key(o))} onClick={() => pick(o)}>
+      <span className="min-w-0 flex-1"><span className="block break-words">{o.label}</span>{o.description && <span className="block text-xs opacity-70">{o.description}</span>}</span>
+      <span className={'mt-0.5 ' + (on ? '' : 'invisible')}><Icon d={CHECK} /></span>
+    </div>;
+  };
+  return (
+    <div ref={box} data-lk="select" data-open={open || undefined} aria-invalid={invalid || undefined} className={'input flex items-center gap-1 !p-0 ' + className} onKeyDown={keys}>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1 self-stretch">
+        {multiple && value.map((v) => <span key={v} data-lk="chip" className="badge ml-1 flex max-w-full items-center gap-1 py-0.5 pr-1 pl-2 text-sm first:ml-2"><span className="truncate">{chosen(v)}</span>
+          <button type="button" tabIndex={-1} aria-label={'Remove ' + chosen(v)} className="chip-remove" onClick={() => { onChange(value.filter((x) => x !== v)); button.current?.focus(); }}><Icon d={CROSS} /></button></span>)}
+        <button ref={button} type="button" id={id} {...(searchable ? { role: 'combobox', 'aria-haspopup': 'dialog' as const, 'aria-expanded': open, 'aria-controls': open ? own + 'pop' : undefined } : control)} aria-label={label} aria-invalid={invalid || undefined} aria-describedby={describedBy}
+          className={'min-h-10 min-w-12 flex-1 truncate py-2 text-left focus-visible:outline-none ' + (multiple && !empty ? 'pl-1' : 'pl-3')} onClick={() => (open ? hide() : show())}>
+          {multiple ? (empty ? <span className="muted">{placeholder}</span> : <span className="sr-only">{value.map(chosen).join(', ')}</span>) : empty ? <span className="muted">{placeholder}</span> : chosen(value[0])}
+        </button>
+      </div>
+      {clearable && !empty && <button type="button" data-lk="clear" aria-label="Clear" className="icon-btn" onClick={() => { onChange([]); button.current?.focus(); }}><Icon d={CROSS} /></button>}
+      <span className={'muted mr-3 transition-transform motion-reduce:transition-none ' + (open ? 'rotate-180' : '')} onClick={() => (open ? hide() : show())}><Icon d={DOWN} /></span>
+      {open && <div ref={popup} id={own + 'pop'} role={searchable ? 'dialog' : undefined} aria-label={searchable ? label ?? placeholder : undefined} popover="manual" data-lk="options" className="popup surface border shadow-lg" onBlur={(e) => { const to = e.relatedTarget as Node | null; if (to && !popup.current?.contains(to) && !box.current?.contains(to)) hide(false); }}>
+        {searchable && <div className="border-b"><input ref={input} {...control} aria-label="Search" aria-autocomplete="list" autoComplete="off" className="search w-full px-3 py-2.5 text-sm" placeholder="Search" value={query} onChange={(e) => { setQuery(e.target.value); setAt(undefined); }} /></div>}
+        <div id={list} role="listbox" aria-label={label ?? 'Options'} aria-multiselectable={multiple || undefined} className="min-h-0 flex-1 overflow-y-auto p-1" onPointerDown={(e) => e.preventDefault()}>
+          {groups.map((g) => {
+            const rows: ReactNode = shown.filter((o) => (o.group ?? '') === g).map(row);
+            return g ? <div key={g} role="group" aria-label={g}><p aria-hidden="true" data-lk="group" className="muted px-3 pt-2 pb-1 text-xs font-semibold">{g}</p>{rows}</div> : <div key="" role="presentation">{rows}</div>;
+          })}
+          {adding && <div role="presentation" className="sticky -bottom-1 surface-fill"><div id={optionId(adding)} role="option" aria-selected={false} data-lk="new-option" data-active={adding === active || undefined} className="option flex items-center gap-2 px-3 py-2 text-sm"
+            onPointerMove={() => setAt(NEW)} onClick={() => pick(adding)}><Icon d={PLUS} /><span className="min-w-0 break-words">{adding.label}</span></div></div>}
+        </div>
+        {note}
+        {more && <p className="muted border-t px-3 py-2 text-xs">Type to find more.</p>}
+        {multiple && <div className="flex items-center gap-3 border-t px-3 py-2 text-xs">
+          <span role="status" className="muted mr-auto">{value.length}{maxItems ? ' / ' + maxItems : ''} chosen</span>
+          {!load && !maxItems && <button type="button" data-lk="all" className="underline" onClick={() => onChange([...new Set([...value, ...matches.filter((o) => !o.disabled).map(key)])])}>All</button>}
+          {!empty && <button type="button" data-lk="none" className="underline" onClick={() => onChange([])}>None</button>}
+        </div>}
+      </div>}
+    </div>
+  );
+}
+
+/** The select of a form field: the options come with the field or from the server. */
+export function FieldSelect({ url, options = [], settings = {}, value, onKnown, ...rest }: Omit<Props, 'options' | 'chosen' | 'load'> & { url: string; options?: Choice[]; onKnown: (c: Choice[]) => void }) {
+  const [known, learn] = useLabels(url, options, settings, value, onKnown);
+  const chosen = (v: string) => known[v] ?? v;
+  const [typed, setTyped] = useState<string>();
+  if (settings.native) return (
+    <select id={rest.id} className="input" aria-invalid={rest.invalid} aria-describedby={rest.describedBy} value={value[0] ?? ''} onChange={(e) => rest.onChange(e.target.value ? [e.target.value] : [])}>
+      {(settings.clearable || !value.length) && <option value="">{settings.placeholder ?? 'Select an option'}</option>}
+      {!!value.length && !options.some((o) => key(o) === value[0]) && <option>{value[0]}</option>}
+      {[...new Set(options.map((o) => o.group ?? ''))].map((g) => {
+        const rows = options.filter((o) => (o.group ?? '') === g).map((o) => <option key={key(o)} value={key(o)} disabled={o.disabled}>{o.label}</option>);
+        return g ? <optgroup key={g} label={g}>{rows}</optgroup> : rows;
+      })}
+    </select>
+  );
+  const load: Load | undefined = settings.remote ? async (query, signal) => {
+    const answer = await api<Answer>(`${url}?${new URLSearchParams({ search: query })}`, 'GET', undefined, signal);
+    learn(answer.options);
+    return answer;
+  } : undefined;
+  return <>
+    <Select {...rest} value={value} options={options} settings={settings} chosen={chosen} load={load} create={settings.create && setTyped} />
+    {settings.create && typed !== undefined && <NewOption url={url} fields={settings.create.fields} typed={typed} close={(made) => {
+      setTyped(undefined);
+      if (made) { learn([made]); rest.onChange(settings.multiple ? [...value, key(made)] : [key(made)]); }
+    }} />}
+  </>;
+}
+
+/** Labels for values, also for ones that no search has brought yet. */
+export function useLabels(url: string, options: Choice[], settings: Choosing, value: string[], onKnown?: (c: Choice[]) => void) {
+  const [extra, setExtra] = useState<Record<string, string>>({});
+  const known = { ...extra, ...Object.fromEntries(options.map((o) => [key(o), o.label])) };
+  const learn = (list: Choice[]) => { onKnown?.(list); setExtra((old) => ({ ...old, ...Object.fromEntries(list.map((o) => [key(o), o.label])) })); };
+  const missing = settings.remote ? value.filter((v) => !(v in known)) : [];
+  useEffect(() => {
+    if (!missing.length) return;
+    const stop = new AbortController();
+    const query = new URLSearchParams(missing.slice(0, SHOWN).map((v) => ['value', v]));
+    // Without an answer the value itself is shown.
+    api<Answer>(`${url}?${query}`, 'GET', undefined, stop.signal).then((a) => learn(a.options)).catch(() => {});
+    return () => stop.abort();
+  }, [missing.join('\n')]);
+  return [known, learn] as const;
+}
+
+export function Labels({ url, options = [], settings = {}, value }: { url: string; options?: Choice[]; settings?: Choosing; value: string[] }) {
+  const [known] = useLabels(url, options, settings, value);
+  return <>{value.map((v) => known[v] ?? v).join(', ')}</>;
+}

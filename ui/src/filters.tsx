@@ -1,0 +1,90 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { list, type Choice, type Field, type Resource } from './api';
+import { Icon } from './icons';
+import { FieldSelect, Labels } from './select';
+
+export type Chosen = Record<string, string[]>;
+
+/** What the filters are when the table opens. */
+export const start = (filters: Field[] = []): Chosen => Object.fromEntries(filters.filter((f) => f.default !== undefined).map((f) => [f.key, list(f.default)]));
+
+/** Adds the chosen filters to a query. */
+export function ask(q: URLSearchParams, chosen: Chosen) {
+  for (const [name, values] of Object.entries(chosen)) for (const v of values) q.append('filter.' + name, v);
+}
+
+const on = (values?: string[]) => !!values?.some((v) => v !== '');
+export const count = (chosen: Chosen) => Object.values(chosen).filter(on).length;
+
+type Props = { resource: Resource; chosen: Chosen; onChange: (chosen: Chosen) => void };
+
+function Control({ resource, field: f, chosen, onChange }: Props & { field: Field }) {
+  const id = 'filter-' + f.key, values = chosen[f.key] ?? [];
+  const set = (v: string[]) => { const { [f.key]: _, ...rest } = chosen; onChange(on(v) ? { ...rest, [f.key]: v } : rest); };
+  if (f.type === 'toggle') return <label className="flex cursor-pointer items-center gap-2 text-sm font-medium"><input type="checkbox" id={id} className="check" checked={on(values)} onChange={(e) => set(e.target.checked ? ['on'] : [])} />{f.label}</label>;
+  if (f.type === 'dates') return <fieldset><legend className="mb-1 text-sm font-medium">{f.label}</legend><div className="grid grid-cols-2 gap-2">
+    {['From', 'Until'].map((name, i) => <label key={name} className="text-xs">{name}<input type="date" className="input mt-1" value={values[i] ?? ''} max="9000-12-31" onChange={(e) => set(i ? [values[0] ?? '', e.target.value] : [e.target.value, values[1] ?? ''])} /></label>)}
+  </div></fieldset>;
+  return <div><label htmlFor={id} className="mb-1 block text-sm font-medium">{f.label}</label>
+    <FieldSelect id={id} url={`/${resource.name}/filters/${f.key}`} options={f.options} settings={{ placeholder: 'All', ...f.select }} value={values} invalid={false} onKnown={() => {}} onChange={set} /></div>;
+}
+
+type MenuProps = { name: string; label: ReactNode; children: ReactNode; title?: string; button?: string; width?: number; pad?: string; onOpen?: () => void };
+
+/** A button that opens a panel below itself, or above when there is more room. */
+export function Menu({ name, label, children, title, button: look = 'btn', width: wanted = 340, pad = 'p-4', onOpen }: MenuProps) {
+  const button = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const place = () => {
+    const at = button.current?.getBoundingClientRect();
+    if (!at || !panel.current) return;
+    const width = Math.min(wanted, innerWidth - 32), below = innerHeight - at.bottom, up = below < 300 && at.top > below;
+    const left = at.left < innerWidth / 3 ? at.left : at.right - width;
+    Object.assign(panel.current.style, { top: up ? 'auto' : at.bottom + 6 + 'px', bottom: up ? innerHeight - at.top + 6 + 'px' : 'auto', left: Math.max(16, Math.min(left, innerWidth - width - 16)) + 'px', width: width + 'px', maxHeight: Math.max(160, (up ? at.top : below) - 22) + 'px' });
+  };
+  // It moves with its button. Closing it would take it away when a phone's keyboard opens.
+  useEffect(() => {
+    if (!open) return;
+    const move = (e: Event) => { if (!(e.target instanceof Node && panel.current?.contains(e.target))) place(); };
+    const seen = new ResizeObserver(place), shut = () => panel.current?.hidePopover();
+    if (button.current) seen.observe(button.current);
+    addEventListener('scroll', move, true); addEventListener('resize', place); addEventListener('hashchange', shut);
+    return () => { seen.disconnect(); removeEventListener('scroll', move, true); removeEventListener('resize', place); removeEventListener('hashchange', shut); };
+  }, [open]);
+  return <>
+    <button ref={button} type="button" data-lk={name} className={look} title={title} aria-label={title} aria-expanded={open} aria-controls={'menu-' + name} popoverTarget={'menu-' + name}>{label}</button>
+    <div ref={panel} id={'menu-' + name} popover="auto" data-lk={name + '-menu'} className={'surface menu border shadow-lg ' + pad} onToggle={(e) => {
+      setOpen(e.newState === 'open');
+      if (e.newState === 'open') onOpen?.();
+      // What had the focus is gone with the panel.
+      if (e.newState === 'closed' && (document.activeElement === document.body || panel.current?.contains(document.activeElement))) button.current?.focus();
+    }} onBeforeToggle={(e) => { if (e.newState === 'open') place(); }}>{open && children}</div>
+  </>;
+}
+
+export function Filters(props: Props & { words?: boolean }) {
+  const { resource, chosen, onChange, words } = props, filters = resource.filters ?? [], n = count(chosen);
+  if (!filters.length) return null;
+  return <Menu name="filters" title={words ? undefined : n ? `Filters, ${n} on` : 'Filters'} button={words ? 'btn flex items-center gap-2' : 'tool relative'}
+    label={words ? <><Icon name="filter" className="size-4" />Filters{n > 0 && <span className="badge px-1.5 text-xs">{n}</span>}</> : <><Icon name="filter" />{n > 0 && <span className="count">{n}</span>}</>}>
+    <div className="mb-4 flex items-center"><p className="mr-auto font-semibold">Filters</p><button type="button" data-lk="filters-reset" className="danger text-sm font-medium disabled:opacity-40" disabled={!n} onClick={() => onChange({})}>Reset</button></div>
+    <div className="space-y-4">{filters.map((f) => <Control key={f.key} {...props} field={f} />)}</div>
+  </Menu>;
+}
+
+function Text({ resource, field: f, values }: { resource: Resource; field: Field; values: string[] }) {
+  if (f.type === 'toggle') return <>{f.label}</>;
+  if (f.type === 'dates') return <>{f.label}: {values[0] && `from ${values[0]} `}{values[1] && `until ${values[1]}`}</>;
+  return <>{f.label}: <Labels url={`/${resource.name}/filters/${f.key}`} options={f.options as Choice[]} settings={f.select} value={values} /></>;
+}
+
+/** The filters that are on, each with a button that removes it. */
+export function Chips({ resource, chosen, onChange }: Props) {
+  const active = (resource.filters ?? []).filter((f) => on(chosen[f.key]));
+  if (!active.length) return null;
+  return <ul data-lk="filter-chips" aria-label="Active filters" className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+    {active.map((f) => <li key={f.key} className="badge flex items-center gap-1 px-2 py-1 text-xs"><span><Text resource={resource} field={f} values={chosen[f.key]} /></span>
+      <button type="button" className="chip-remove px-1" aria-label={`Remove filter ${f.label}`} onClick={() => { const { [f.key]: _, ...rest } = chosen; onChange(rest); }}>✕</button></li>)}
+    {active.length > 1 && <li><button type="button" className="text-xs underline" onClick={() => onChange({})}>Remove all</button></li>}
+  </ul>;
+}

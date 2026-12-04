@@ -1,0 +1,9 @@
+package @@PACKAGE@@
+
+import "testing"
+
+func TestPanelAcceptsPlugin(t *testing.T) {
+	if err := Plugin().Check(); err != nil {
+		t.Fatal(err)
+	}
+}

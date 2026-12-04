@@ -1,0 +1,64 @@
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { api, fail, root, type Panel } from './api';
+import { Dashboard } from './dashboard';
+import { Icon, IconContext } from './icons';
+import { Notices } from './notice';
+import { PluginPage } from './page';
+import { load } from './plugins';
+import { Shell } from './shell';
+import { Table } from './table';
+import { useTheme } from './theme';
+import './style.css';
+
+function App() {
+  const [panel, setPanel] = useState<Panel>();
+  const [error, setError] = useState('');
+  const [broken, setBroken] = useState<string[]>([]);
+  const [name, setName] = useState(location.hash.slice(2));
+  useEffect(() => {
+    api<Panel>('/panel').then(async (p) => {
+      if (p.protocol !== 1) return setError(`This UI can't read protocol ${p.protocol}.`);
+      setBroken(await load(p));
+      setPanel(p);
+    }).catch((e) => setError(fail(e)));
+    const go = () => setName(location.hash.slice(2));
+    addEventListener('hashchange', go);
+    return () => removeEventListener('hashchange', go);
+  }, []);
+  const theme = useTheme(panel?.theme);
+  if (error) return <p role="alert" className="p-8">{error}</p>;
+  if (!panel) return <p role="status" className="p-8">Loading…</p>;
+  const asked = panel.pages.find((p) => name === p.type || name.startsWith(p.type + '/'));
+  const resource = asked ? undefined : panel.resources.find((r) => r.name === name) ?? (panel.dashboard.length ? undefined : panel.resources[0]);
+  const page = asked ?? (resource || panel.dashboard.length ? undefined : panel.pages[0]);
+  // A screen this visitor may not see is not in the panel, so its address finds nothing.
+  const missing = name !== '' && !asked && !panel.resources.some((r) => r.name === name);
+  const items = [...(panel.dashboard.length ? [{ name: 'dashboard', label: 'Dashboard', href: '#/', current: !resource && !page && !missing, icon: 'home', group: '' }] : []),
+    ...panel.resources.map((r) => ({ name: r.name, label: r.label, href: '#/' + r.name, current: r === resource, icon: r.icon, group: r.group })),
+    ...panel.pages.map((p) => ({ name: p.type, label: p.label, href: '#/' + p.type, current: p === page, icon: p.icon, group: p.group }))];
+  const title = missing ? 'Page not found' : items.find((i) => i.current)?.label;
+  return (
+    <IconContext value={panel.icons ?? {}}>
+      <title>{title ? `${title} · ${panel.name}` : panel.name}</title>
+      <Shell panel={panel} theme={theme} items={items} name={resource?.name ?? page?.type ?? 'dashboard'}>
+        {broken.length > 0 && <p role="alert" data-lk="plugin-problem" className="danger mb-4 text-sm">Could not load: {broken.join(', ')}.</p>}
+        {missing ? <Missing /> : resource ? <Table key={resource.name} resource={resource} form={panel.layout.form} /> : page ? <PluginPage key={page.type} page={page} path={asked ? name.slice(page.type.length + 1) : ''} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : <p>No resources yet.</p>}
+      </Shell>
+      <Notices />
+    </IconContext>
+  );
+}
+
+function Missing() {
+  return (
+    <div role="alert" data-lk="missing" className="surface mx-auto mt-16 max-w-md border p-8 text-center">
+      <span className="tone-gray mx-auto mb-3 grid size-12 place-items-center rounded-full"><Icon name="search" className="size-6" /></span>
+      <h1 className="text-lg font-semibold">Page not found</h1>
+      <p className="muted mt-1 text-sm">This page does not exist, or you may not open it.</p>
+      <a href="#/" className="btn primary mt-5 inline-flex">Go to the start</a>
+    </div>
+  );
+}
+
+createRoot(root).render(<App />);

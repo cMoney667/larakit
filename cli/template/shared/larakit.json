@@ -1,0 +1,14 @@
+{
+  "id": "@@ID@@",
+  "name": "@@NAME@@",
+  "version": "0.0.1",
+  "protocol": 1,
+  "languages": [@@LANGUAGES@@],
+  "script": "plugin.js",
+  "style": "plugin.css",
+  "columns": ["color"],
+  "fields": ["color"],
+  "widgets": ["hello"],
+  "pages": ["hello"],
+  "permissions": []
+}

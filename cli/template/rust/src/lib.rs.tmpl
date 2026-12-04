@@ -1,0 +1,32 @@
+//! A Larakit plugin.
+use larakit::{Page, Plugin, custom_widget};
+use laravel::http::Json;
+use serde_json::json;
+
+/// Creates the plugin.
+pub fn plugin() -> Plugin {
+    Plugin::new(include_str!("../larakit.json"))
+        .files(laravel::embed!("assets"))
+        .widget(custom_widget(
+            "@@ID@@/hello",
+            "@@ID@@-hello",
+            "@@NAME@@",
+            || async { Ok(json!({ "text": "Hello" })) },
+        ))
+        .page(Page::new("hello", "@@NAME@@", || async {
+            Ok(json!({ "text": "Hello" }))
+        }))
+        .routes(|route, prefix| {
+            route.get(&format!("{prefix}/hello"), || async {
+                Json(json!({ "text": "Hello" }))
+            });
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn panel_accepts_plugin() {
+        assert_eq!(super::plugin().check(), Ok(()));
+    }
+}
