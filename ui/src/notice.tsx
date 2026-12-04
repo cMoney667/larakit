@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useT } from './i18n';
 import { Icon } from './icons';
 
 type Toast = { id: number; text: string; bad: boolean };
@@ -12,6 +13,7 @@ export const complain = (text: string) => show({ id: next++, text, bad: true });
 export const sure = (text: string, button: string, danger: boolean) => new Promise<boolean>((answer) => put({ text, button, danger, answer }));
 
 function Line({ toast, close }: { toast: Toast; close: () => void }) {
+  const t = useT();
   const [held, hold] = useState(false);
   useEffect(() => {
     if (held) return;
@@ -21,18 +23,19 @@ function Line({ toast, close }: { toast: Toast; close: () => void }) {
   return <div data-lk="notice" data-bad={toast.bad || undefined} className="surface toast flex items-start gap-3 border p-4 text-sm shadow-lg" onMouseEnter={() => hold(true)} onMouseLeave={() => hold(false)} onFocus={() => hold(true)} onBlur={() => hold(false)}>
     <Icon name={toast.bad ? 'warning' : 'check'} className={'size-5 ' + (toast.bad ? 'tone-text-danger' : 'tone-text-success')} />
     <p className="min-w-0 flex-1 font-medium break-words">{toast.text}</p>
-    <button type="button" className="icon-btn -m-1" aria-label="Close message" onClick={close}><Icon name="x" className="size-4" /></button>
+    <button type="button" className="icon-btn -m-1" aria-label={t('form.closeMessage')} onClick={close}><Icon name="x" className="size-4" /></button>
   </div>;
 }
 
 function Ask({ q, done }: { q: Question; done: () => void }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null), yes = useRef(false);
   useEffect(() => dialog.current?.showModal(), []);
   return <dialog ref={dialog} data-lk="confirm" aria-labelledby="confirm-text" className="surface m-auto w-full max-w-md border p-6 text-center shadow-lg backdrop:bg-black/50" onClose={() => { q.answer(yes.current); done(); }}>
     <span className={'mx-auto mb-4 grid size-12 place-items-center rounded-full ' + (q.danger ? 'tone-danger' : 'tone-info')}><Icon name={q.danger ? 'warning' : 'help'} className="size-6" /></span>
     <p id="confirm-text" className="mb-6 text-lg font-semibold break-words">{q.text}</p>
     <div className="grid grid-cols-2 gap-3">
-      <button type="button" data-lk="confirm-no" className="btn" onClick={() => dialog.current?.close()}>Cancel</button>
+      <button type="button" data-lk="confirm-no" className="btn" onClick={() => dialog.current?.close()}>{t('form.cancel')}</button>
       <button type="button" data-lk="confirm-yes" className={'btn ' + (q.danger ? 'primary-danger' : 'primary')} onClick={() => { yes.current = true; dialog.current?.close(); }}>{q.button}</button>
     </div>
   </dialog>;

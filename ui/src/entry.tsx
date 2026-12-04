@@ -1,13 +1,16 @@
 import { list, text, type Field, type Resource } from './api';
 import { Cell, shown, withLabels } from './cell';
 import { fileUrl, type Val } from './field';
+import { useT } from './i18n';
 import { Icon } from './icons';
+import { RichView } from './rich';
 import { Labels } from './select';
 
 const choosing = (f: Field) => ['select', 'radio', 'checkboxes', 'buttons'].includes(f.type);
 
 /** A field of a record that is only shown: its label, and its value as a person reads it. */
 export function Entry({ resource, field: f, value, cells }: { resource: Resource; field: Field; value: Val; cells?: Record<string, unknown> }) {
+  const t = useT();
   const l = f.look ?? {}, all = list(value), url = `/${resource.name}/options/${f.key}`;
   // A column of the same name knows how the value looks, such as money or a colored badge.
   const column = cells && resource.columns.find((c) => c.key === f.key && c.type !== 'image' && !c.props);
@@ -15,7 +18,7 @@ export function Entry({ resource, field: f, value, cells }: { resource: Resource
   if (f.type === 'checkbox' || f.type === 'toggle') {
     const on = value === 'true';
     body = <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={'grid size-5 place-items-center rounded-full ' + (on ? 'tone-success' : 'tone-gray')}>
-      <Icon name={on ? 'check' : 'x'} className="size-3" strokeWidth={2.5} /></span>{on ? 'Yes' : 'No'}</span>;
+      <Icon name={on ? 'check' : 'x'} className="size-3" strokeWidth={2.5} /></span>{on ? t('table.yes') : t('table.no')}</span>;
   } else if (!all.length) {
     body = <span data-lk="placeholder" className="muted">—</span>;
   } else if (f.type === 'file') {
@@ -30,8 +33,12 @@ export function Entry({ resource, field: f, value, cells }: { resource: Resource
       : <Labels url={url} options={f.options} settings={f.select} value={all} />;
   } else if (f.type === 'date' || f.type === 'datetime' || f.type === 'time') {
     body = shown(f.type === 'time' ? `1970-01-01T${text(value)}` : text(value), { format: f.type });
+  } else if (f.type === 'rich') {
+    body = <RichView html={text(value)} />;
   } else if (f.type === 'textarea') {
     body = <p className="whitespace-pre-wrap">{text(value)}</p>;
+  } else if (l.input === 'color') {
+    body = <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="swatch size-5 border" style={{ backgroundColor: text(value) }} /><code>{text(value)}</code></span>;
   } else if (l.input === 'password') {
     body = '••••••••';
   } else {

@@ -2,16 +2,19 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom';
 import { api, ApiError, fail, loginOf, type Choice, type Field } from './api';
 import { FieldView, holds, toForm, toSend, type Vals } from './field';
+import { useT } from './i18n';
 
 /** A small form over the form, that adds an option to a select. */
 export function NewOption({ url, fields, typed, close }: { url: string; fields: Field[]; typed: string; close: (made?: Choice) => void }) {
+  const t = useT();
   // What was searched for is most likely the name of the new option.
   const first = fields.find((f) => f.type === 'text')?.key;
-  return <Ask url={url} fields={fields} title="New option" button="Add" start={first && typed ? { [first]: typed } : {}} close={(answer) => close((answer as { option?: Choice } | undefined)?.option)} />;
+  return <Ask url={url} fields={fields} title={t('form.newOption')} button={t('form.add')} start={first && typed ? { [first]: typed } : {}} close={(answer) => close((answer as { option?: Choice } | undefined)?.option)} />;
 }
 
 /** A form in a dialog that posts what was typed to `url`, such as an action's. */
 export function Ask({ url, fields, title, button, danger, start = {}, close }: { url: string; fields: Field[]; title: string; button: string; danger?: boolean; start?: Vals; close: (answer?: unknown) => void }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null), own = useId();
   const [values, setValues] = useState<Vals>(() => Object.fromEntries(fields.map((f) => [f.key, start[f.key] ?? toForm(f, f.default, () => {})])));
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -40,12 +43,12 @@ export function Ask({ url, fields, title, button, danger, start = {}, close }: {
       className="m-auto w-full max-w-md surface p-6 backdrop:bg-black/50">
       <form onSubmit={submit} noValidate className="space-y-4">
         <h2 id={own} data-lk="title" className="text-lg font-bold">{title}</h2>
-        {problem && login && <p role="alert" data-lk="signed-out" className="sign-in px-3 py-2 text-sm">{problem} <a href={login} target="_blank" rel="noopener" className="font-semibold underline">Sign in</a></p>}
+        {problem && login && <p role="alert" data-lk="signed-out" className="sign-in px-3 py-2 text-sm">{problem} <a href={login} target="_blank" rel="noopener" className="font-semibold underline">{t('page.signIn')}</a></p>}
         {problem && !login && <p role="alert" data-lk="error" className="danger">{problem}</p>}
         {rest.length > 0 && <div role="alert" data-lk="error" className="danger text-sm">{rest.map((k) => <p key={k}>{errors[k].join(' ')}</p>)}</div>}
         {shown.map((f) => <FieldView key={f.key} id={own + f.key} errorId={own + f.key + 'e'} url="" field={f} value={values[f.key]} values={values} errors={errors[f.key]} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />)}
         <div className="flex justify-end gap-2">
-          <button type="button" data-lk="cancel" className="btn" onClick={() => close()}>Cancel</button>
+          <button type="button" data-lk="cancel" className="btn" onClick={() => close()}>{t('form.cancel')}</button>
           <button data-lk="create" className={'btn ' + (danger ? 'primary-danger' : 'primary')} disabled={busy}>{button}</button>
         </div>
       </form>

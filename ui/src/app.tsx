@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api, changed, fail, root, type Panel } from './api';
+import { api, changed, fail, root, setLoadingDelay, type Panel } from './api';
 import { Dashboard, PanelPage } from './dashboard';
+import { I18nProvider, setI18n, useT } from './i18n';
 import { Icon, IconContext } from './icons';
+import { PanelSkeleton, useDelayed } from './loading';
 import { Notices } from './notice';
 import { PluginPage } from './page';
 import { load } from './plugins';
@@ -19,6 +21,8 @@ function App() {
   useEffect(() => {
     api<Panel>('/panel').then(async (p) => {
       if (p.protocol !== 1) return setError(`This UI can't read protocol ${p.protocol}.`);
+      setI18n(p.locale ?? 'en', p.dir, p.messages ?? {});
+      setLoadingDelay(p.layout.loadingDelay ?? 150);
       setBroken(await load(p));
       setPanel(p);
     }).catch((e) => setError(fail(e)));
@@ -39,8 +43,10 @@ function App() {
     return () => { removeEventListener('hashchange', read); removeEventListener(changed, read); };
   }, [counted]);
   const theme = useTheme(panel?.theme);
+  const t = useT();
+  const wait = useDelayed(!panel && !error);
   if (error) return <p role="alert" className="p-8">{error}</p>;
-  if (!panel) return <p role="status" className="p-8">Loading…</p>;
+  if (!panel) return wait ? <PanelSkeleton /> : null;
   // An address can choose a table's search, sort and filters: #/orders?filter.status=pending
   const q = name.indexOf('?'), path = q < 0 ? name : name.slice(0, q), given = q < 0 ? '' : name.slice(q + 1);
   const asked = panel.pages.find((p) => (p.type ? path === p.type || path.startsWith(p.type + '/') : path === p.name));
@@ -57,30 +63,33 @@ function App() {
   const page = asked ?? (resource || sub || panel.dashboard.length ? undefined : panel.pages[0]);
   // A screen this visitor may not see is not in the panel, so its address finds nothing.
   const missing = path !== '' && !asked && !resource && !sub;
-  const items = [...(panel.dashboard.length ? [{ name: 'dashboard', label: 'Dashboard', href: '#/', current: !resource && !page && !sub && !missing, icon: 'home', group: '' }] : []),
+  const items = [...(panel.dashboard.length ? [{ name: 'dashboard', label: t('nav.dashboard'), href: '#/', current: !resource && !page && !sub && !missing, icon: 'home', group: '' }] : []),
     ...panel.resources.map((r) => ({ name: r.name, label: r.label, href: '#/' + r.name, current: r === resource || (!!sub && r === own), icon: r.icon, group: r.group, badge: badges[r.name] })),
     ...panel.pages.map((p) => ({ name: p.type ?? p.name ?? '', label: p.label, href: '#/' + (p.type ?? p.name), current: p === page, icon: p.icon, group: p.group }))];
-  const title = missing ? 'Page not found' : sub ? sub.label : items.find((i) => i.current)?.label;
+  const title = missing ? t('page.notFound') : sub ? sub.label : items.find((i) => i.current)?.label;
   return (
-    <IconContext value={panel.icons ?? {}}>
-      <title>{title ? `${title} · ${panel.name}` : panel.name}</title>
-      <Shell panel={panel} theme={theme} items={items} name={resource?.name ?? (sub && own?.name) ?? page?.type ?? page?.name ?? 'dashboard'}>
-        {broken.length > 0 && <p role="alert" data-lk="plugin-problem" className="danger mb-4 text-sm">Could not load: {broken.join(', ')}.</p>}
-        {missing ? <Missing /> : sub && own ? <PanelPage key={path} page={sub} panel={panel} at={`${own.name}/${encodeURIComponent(rest[0])}/pages/${sub.name}`} back={{ href: '#/' + own.name, label: own.label }} /> : resource ? record ? <RecordPage key={path} resource={resource} path={rest} /> : <Table key={resource.name + '?' + given} resource={resource} form={panel.layout.form} open={opened} given={given} /> : page ? page.type ? <PluginPage key={page.type} page={{ ...page, type: page.type }} path={asked ? name.slice(page.type.length + 1) : ''} /> : <PanelPage key={page.name} page={page} panel={panel} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">Choose a screen from the menu.</p>
-          : <div data-lk="nothing-yet" className="card mx-auto mt-10 max-w-md p-6 text-center"><h2 className="font-semibold">Nothing here for you yet</h2><p className="muted mt-2 text-sm">You can sign in, but no screen is open to you. Ask an administrator for access.</p></div>}
-      </Shell>
-      <Notices />
-    </IconContext>
+    <I18nProvider locale={panel.locale} dir={panel.dir} messages={panel.messages}>
+      <IconContext value={panel.icons ?? {}}>
+        <title>{title ? `${title} · ${panel.name}` : panel.name}</title>
+        <Shell panel={panel} theme={theme} items={items} name={resource?.name ?? (sub && own?.name) ?? page?.type ?? page?.name ?? 'dashboard'}>
+          {broken.length > 0 && <p role="alert" data-lk="plugin-problem" className="danger mb-4 text-sm">{t('page.couldNotLoad', { names: broken.join(', ') })}</p>}
+          {missing ? <Missing /> : sub && own ? <PanelPage key={path} page={sub} panel={panel} at={`${own.name}/${encodeURIComponent(rest[0])}/pages/${sub.name}`} back={{ href: '#/' + own.name, label: own.label }} /> : resource ? record ? <RecordPage key={path} resource={resource} path={rest} /> : <Table key={resource.name + '?' + given} resource={resource} form={panel.layout.form} open={opened} given={given} /> : page ? page.type ? <PluginPage key={page.type} page={{ ...page, type: page.type }} path={asked ? name.slice(page.type.length + 1) : ''} /> : <PanelPage key={page.name} page={page} panel={panel} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">{t('page.chooseScreen')}</p>
+            : <div data-lk="nothing-yet" className="card mx-auto mt-10 max-w-md p-6 text-center"><h2 className="font-semibold">{t('page.nothingYet')}</h2><p className="muted mt-2 text-sm">{t('page.nothingYetHint')}</p></div>}
+        </Shell>
+        <Notices />
+      </IconContext>
+    </I18nProvider>
   );
 }
 
 function Missing() {
+  const t = useT();
   return (
     <div role="alert" data-lk="missing" className="surface mx-auto mt-16 max-w-md border p-8 text-center">
       <span className="tone-gray mx-auto mb-3 grid size-12 place-items-center rounded-full"><Icon name="search" className="size-6" /></span>
-      <h1 className="text-lg font-semibold">Page not found</h1>
-      <p className="muted mt-1 text-sm">This page does not exist, or you may not open it.</p>
-      <a href="#/" className="btn primary mt-5 inline-flex">Go to the start</a>
+      <h1 className="text-lg font-semibold">{t('page.notFound')}</h1>
+      <p className="muted mt-1 text-sm">{t('page.notFoundBody')}</p>
+      <a href="#/" className="btn primary mt-5 inline-flex">{t('page.goHome')}</a>
     </div>
   );
 }

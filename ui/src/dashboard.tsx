@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Cell } from './cell';
+import { intlLocale, useT } from './i18n';
 import { Icon } from './icons';
+import { Loading, useDelayed } from './loading';
 import { href as record } from './search';
 import { Guard, Slot, widget as component, type Parts } from './plugins';
 import { DateFilter, query, useDates } from './dates';
@@ -9,8 +11,8 @@ import { useActions } from './table';
 import { PageForm } from './pageform';
 import { api, text, fail, type Chart, type ListData, type MenuPage, type Panel, type Point, type Series, type Stat, type Widget } from './api';
 
-const full = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
-const short = (n: number) => (Math.abs(n) < 10000 ? full(n) : n.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 }));
+const full = (n: number) => n.toLocaleString(intlLocale(), { maximumFractionDigits: 2 });
+const short = (n: number) => (Math.abs(n) < 10000 ? full(n) : n.toLocaleString(intlLocale(), { notation: 'compact', maximumFractionDigits: 1 }));
 
 /** Where a widget links to: a full web address as it is, or an address in the panel. */
 export const to = (href: string) => (/^(https?:|mailto:|\/|#)/i.test(href) ? href : '#/' + href);
@@ -30,12 +32,13 @@ function Widgets({ widgets, Widget }: Parts['dashboard']) {
 }
 
 export function Dashboard({ panel }: { panel: Panel }) {
+  const t = useT();
   const [choice, choose] = useDates(panel.dates);
   const widgets = panel.dashboard.map(({ name, label, type, wide }) => ({ name, label, type, wide }));
   return (
     <PanelContext value={panel}><QueryContext value={panel.dates ? query(choice) : ''}>
       <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 data-lk="title" className="mr-auto text-2xl font-semibold tracking-[-0.025em]">Dashboard</h1>
+        <h1 data-lk="title" className="mr-auto text-2xl font-semibold tracking-[-0.025em]">{t('nav.dashboard')}</h1>
         {panel.dates > 0 && <DateFilter days={panel.dates} choice={choice} onChange={choose} />}
       </div>
       <Slot part="dashboard" own={Widgets} props={{ widgets, Widget: WidgetBox }} />
@@ -50,7 +53,7 @@ export function PanelPage({ page, panel, at = page.name ?? '', back }: { page: M
   const [run, asked] = useActions({ name: at, headerActions: page.actions }, () => setRound((n) => n + 1));
   return (
     <PanelContext value={panel}><BaseContext value={`/${at}/widgets/`}>
-      {back && <a data-lk="back" href={back.href} className="muted mb-3 inline-flex items-center gap-1 text-sm hover:underline"><Icon name="left" className="size-4" />{back.label}</a>}
+      {back && <a data-lk="back" href={back.href} className="muted mb-3 inline-flex items-center gap-1 text-sm hover:underline"><Icon name="left" className="size-4 rtl:rotate-180" />{back.label}</a>}
       <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3">
         <div className="mr-auto">
           <h1 data-lk="title" className="text-2xl font-semibold tracking-[-0.025em]">{page.label}</h1>
@@ -58,7 +61,7 @@ export function PanelPage({ page, panel, at = page.name ?? '', back }: { page: M
         </div>
         {page.actions?.map((a) => <button key={a.name} data-lk={'header-' + a.name} title={a.iconOnly ? a.label : undefined} aria-label={a.iconOnly ? a.label : undefined} className={'btn flex items-center gap-2' + tone(a.color, a.danger)} onClick={() => run(null, a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{!a.iconOnly && a.label}</button>)}
       </div>
-      {page.form && <div className={page.widgets?.length ? 'mb-6' : ''}><PageForm page={page.name ?? ''} fields={page.form.fields} canSave={page.form.canSave} /></div>}
+      {page.form && <div className={page.widgets?.length ? 'mb-6' : ''}><PageForm page={page.name ?? ''} fields={page.form.fields} items={page.form.items} columns={page.form.columns} canSave={page.form.canSave} /></div>}
       {page.widgets?.length ? <div key={round} data-lk="page-widgets" className="grid gap-4 lg:grid-cols-2">{page.widgets.map((w) => <Box key={w.name} widget={w} panel={panel} />)}</div> : null}
       {asked}
     </BaseContext></PanelContext>
@@ -66,12 +69,14 @@ export function PanelPage({ page, panel, at = page.name ?? '', back }: { page: M
 }
 
 function Box({ widget, panel }: { widget: Widget; panel: Panel }) {
+  const t = useT();
   const [data, setData] = useState<unknown>();
   const [error, setError] = useState('');
   const [again, setAgain] = useState(0);
   const query = useContext(QueryContext), base = useContext(BaseContext);
   const [answered, setAnswered] = useState(query); // the dates that the data is for
   const old = answered !== query;
+  const wait = useDelayed(data === undefined && !error);
   useEffect(() => {
     const stop = new AbortController();
     let timer = 0;
@@ -104,30 +109,31 @@ function Box({ widget, panel }: { widget: Widget; panel: Panel }) {
       className={'surface min-w-0 border p-5 ' + (widget.wide ? 'lg:col-span-2' : '')}>
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
         <h2 id={id} data-lk="title" className="mr-auto text-[0.9375rem] font-semibold tracking-[-0.01em]">{widget.label}</h2>
-        {widget.links?.map((l, i) => <a key={i} data-lk="widget-link" href={to(l.href)} className="widget-link inline-flex items-center gap-1 text-sm font-medium">{l.label}<Icon name="right" className="size-4" /></a>)}
+        {widget.links?.map((l, i) => <a key={i} data-lk="widget-link" href={to(l.href)} className="widget-link inline-flex items-center gap-1 text-sm font-medium">{l.label}<Icon name="right" className="size-4 rtl:rotate-180" /></a>)}
       </div>
-      {error && <p role="alert" data-lk="error" className="danger mb-3 text-sm">{error} <button className="underline" onClick={() => { setError(''); setAgain((n) => n + 1); }}>Try again</button></p>}
-      {data === undefined ? !error && <p className="muted text-sm">Loading…</p> : <div className={old ? 'opacity-50' : ''}><Content widget={widget} data={data} panel={panel} /></div>}
+      {error && <p role="alert" data-lk="error" className="danger mb-3 text-sm">{error} <button className="underline" onClick={() => { setError(''); setAgain((n) => n + 1); }}>{t('page.tryAgain')}</button></p>}
+      {data === undefined ? !error && wait && <Loading kind="widget" widgetType={widget.type} /> : <div className={old ? 'opacity-50' : ''}><Content widget={widget} data={data} panel={panel} /></div>}
     </section>
   );
 }
 
 function Content({ widget, data, panel }: { widget: Widget; data: unknown; panel: Panel }) {
+  const t = useT();
   if (widget.type === 'stats') return <Stats stats={(data as { stats: Stat[] }).stats} panel={panel} />;
   if (widget.type === 'list') return <List data={data as ListData} panel={panel} screen={widget.screen} />;
   if (widget.type.includes('/')) {
     const Part = component(widget.type);
-    const problem = <p className="danger text-sm">This plugin does not work right now.</p>;
+    const problem = <p className="danger text-sm">{t('page.pluginError')}</p>;
     return Part ? <Guard fallback={problem}><Part data={data as Record<string, unknown>} /></Guard> : problem;
   }
   const points = 'points' in (data as object) ? (data as { points: Point[] }).points : undefined;
   const chart: Chart = points
     ? { labels: points.map((p) => p.label), series: [{ label: widget.label, values: points.map((p) => p.value) }], hrefs: points.map((p) => (p.href ? to(p.href) : '')) }
     : (data as Chart);
-  if (chart.labels.length === 0 || chart.series.length === 0) return <p className="muted text-sm">No data yet.</p>;
+  if (chart.labels.length === 0 || chart.series.length === 0) return <p className="muted text-sm">{t('dashboard.noData')}</p>;
   if (widget.type === 'doughnut') {
     const sum = chart.series[0].values.reduce((a, b) => a + b, 0);
-    if (sum <= 0) return <p className="muted text-sm">No data yet.</p>;
+    if (sum <= 0) return <p className="muted text-sm">{t('dashboard.noData')}</p>;
     return <><Doughnut {...chart} total={sum} label={widget.label} /><DataTable chart={chart} share={sum} /></>;
   }
   return (
@@ -143,21 +149,22 @@ function Content({ widget, data, panel }: { widget: Widget; data: unknown; panel
 
 /** The numbers behind a chart, for reading them exactly or without seeing the chart. */
 function DataTable({ chart, share }: { chart: Chart; share?: number }) {
+  const t = useT();
   const many = chart.series.length > 1;
   // When some values have a fraction, all show two digits, so the column lines up.
   const cents = chart.series.some((s) => s.values.some((v) => !Number.isInteger(v)));
-  const number = (n: number) => (cents ? n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : full(n));
+  const number = (n: number) => (cents ? n.toLocaleString(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : full(n));
   return (
     <details data-lk="chart-table" className="chart-table mt-4 border-t pt-3 text-sm">
       <summary className="muted inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium select-none [&::-webkit-details-marker]:hidden">
-        <Icon name="down" className="size-3.5 transition-transform" />Show as table
+        <Icon name="down" className="size-3.5 transition-transform" />{t('dashboard.showTable')}
       </summary>
       <div className="mt-2 max-h-64 overflow-auto">
         <table className="w-full text-left">
           <thead className="surface sticky top-0"><tr className="border-b">
-            <th scope="col" className="py-2 pr-4"><span className="sr-only">Label</span></th>
-            {chart.series.map((s, i) => <th key={i} scope="col" className="muted py-2 pl-4 text-right text-xs font-medium">{many ? s.label : 'Value'}</th>)}
-            {share !== undefined && <th scope="col" className="muted py-2 pl-4 text-right text-xs font-medium">Share</th>}
+            <th scope="col" className="py-2 pr-4"><span className="sr-only">{t('dashboard.label')}</span></th>
+            {chart.series.map((s, i) => <th key={i} scope="col" className="muted py-2 pl-4 text-right text-xs font-medium">{many ? s.label : t('dashboard.value')}</th>)}
+            {share !== undefined && <th scope="col" className="muted py-2 pl-4 text-right text-xs font-medium">{t('dashboard.share')}</th>}
           </tr></thead>
           <tbody>{chart.labels.map((l, i) => <tr key={i} className="border-b last:border-0">
             <th scope="row" className="py-2 pr-4 font-normal">{chart.hrefs?.[i] ? <a className="hover:underline" href={chart.hrefs[i]}>{l}</a> : l}</th>
@@ -170,17 +177,18 @@ function DataTable({ chart, share }: { chart: Chart; share?: number }) {
   );
 }
 
-const percent = (n: number) => n.toLocaleString(undefined, { style: 'percent', maximumFractionDigits: 1 });
+const percent = (n: number) => n.toLocaleString(intlLocale(), { style: 'percent', maximumFractionDigits: 1 });
 
 /** A ring split by value. Past 4 slices, the smallest are shown together as "Other". */
 function Doughnut({ labels, series, hrefs, total, label }: Chart & { total: number; label: string }) {
+  const t = useT();
   const [at, setAt] = useState<number>();
   let slices = labels.map((l, i) => ({ label: l, value: series[0].values[i], href: hrefs?.[i] ?? '', other: false }));
   if (slices.length > 4) {
     const big = [...slices].sort((a, b) => b.value - a.value);
     const kept = new Set(big.slice(0, 3));
     const rest = big.slice(3).reduce((a, s) => a + s.value, 0);
-    slices = [...slices.filter((s) => kept.has(s)), { label: 'Other', value: rest, href: '', other: true }];
+    slices = [...slices.filter((s) => kept.has(s)), { label: t('dashboard.other'), value: rest, href: '', other: true }];
   }
   let start = 0;
   const arcs = slices.map((s) => { const len = (s.value / total) * 100, arc = { start, len }; start += len; return arc; });
@@ -198,7 +206,7 @@ function Doughnut({ labels, series, hrefs, total, label }: Chart & { total: numb
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center" aria-hidden="true">
           <span className="text-2xl font-semibold tabular-nums">{short(shown ? shown.value : total)}</span>
-          <span className="muted max-w-24 truncate text-xs">{shown ? shown.label : 'Total'}</span>
+          <span className="muted max-w-24 truncate text-xs">{shown ? shown.label : t('dashboard.total')}</span>
         </div>
       </div>
       <ul data-lk="legend" className="w-full min-w-0 flex-1 space-y-1 text-sm">
@@ -385,7 +393,8 @@ function Line({ labels, series, label }: Chart & { label: string }) {
 const side = (c: { look?: { align?: string } }) => (c.look?.align === 'end' ? ' text-right' : c.look?.align === 'center' ? ' text-center' : '');
 
 function List({ data, panel, screen }: { data: ListData; panel: Panel; screen?: string }) {
-  if (data.rows.length === 0) return <p className="muted text-sm">Nothing found.</p>;
+  const t = useT();
+  if (data.rows.length === 0) return <p className="muted text-sm">{t('table.empty')}</p>;
   // Rows open their records when the screen is one this visitor may see.
   const opens = !!screen && panel.resources.some((r) => r.name === screen);
   const click = (e: React.MouseEvent, id: string) => {
@@ -394,10 +403,10 @@ function List({ data, panel, screen }: { data: ListData; panel: Panel; screen?: 
   };
   return (
     <div className="-mx-2 overflow-x-auto"><table className="w-full text-left text-sm">
-      <thead><tr className="border-b">{data.columns.map((c) => <th key={c.key} scope="col" className={'muted px-2 py-2 font-medium' + side(c)}>{c.label}</th>)}{opens && <th scope="col" className="w-8"><span className="sr-only">Open</span></th>}</tr></thead>
+      <thead><tr className="border-b">{data.columns.map((c) => <th key={c.key} scope="col" className={'muted px-2 py-2 font-medium' + side(c)}>{c.label}</th>)}{opens && <th scope="col" className="w-8"><span className="sr-only">{t('dashboard.open')}</span></th>}</tr></thead>
       <tbody>{data.rows.map((row) => <tr key={row.id} data-opens={opens ? '' : undefined} className="table-row border-b last:border-0" onClick={(e) => click(e, row.id)}>
         {data.columns.map((c) => <td key={c.key} className={'px-2 py-2.5' + side(c)}><Cell column={c} row={row.cells} /></td>)}
-        {opens && <td className="px-2 text-right"><a href={record(panel, screen, row.id)} data-lk="open" aria-label="Open" className="muted inline-flex rounded-md p-1 hover:text-[var(--lk-text)]"><Icon name="right" className="size-4" /></a></td>}
+        {opens && <td className="px-2 text-right"><a href={record(panel, screen, row.id)} data-lk="open" aria-label={t('dashboard.open')} className="muted inline-flex rounded-md p-1 hover:text-[var(--lk-text)]"><Icon name="right" className="size-4 rtl:rotate-180" /></a></td>}
       </tr>)}</tbody>
     </table></div>
   );

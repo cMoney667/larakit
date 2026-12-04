@@ -140,3 +140,35 @@ test('new refuses what it can not make', () => {
     assert.equal(cli(work, 'new', ...args).code, 2, args.join(' '));
   }
 });
+
+test('lang list and lang publish follow Laravel vendor conventions', () => {
+  const run = (cwd, ...args) => {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'lang', ...args], { cwd, encoding: 'utf8' });
+    return { code: r.status, out: r.stdout + r.stderr };
+  };
+  const listed = run(work, 'list');
+  assert.equal(listed.code, 0, listed.out);
+  assert.match(listed.out, /64 supported languages/);
+  assert.match(listed.out, /\bar\*/);
+  assert.match(listed.out, /\bpt_BR\b/);
+
+  const app = join(work, 'lang-app');
+  mkdirSync(app);
+  const pub = run(app, 'publish', 'tr', 'pt-br');
+  assert.equal(pub.code, 0, pub.out);
+  const trFile = join(app, 'lang/vendor/larakit/tr.json');
+  const brFile = join(app, 'lang/vendor/larakit/pt_BR.json');
+  assert.equal(JSON.parse(readFileSync(trFile, 'utf8'))['nav.logout'], 'Oturumu kapat');
+  assert.ok(JSON.parse(readFileSync(brFile, 'utf8'))['nav.dashboard']);
+
+  // Existing files are preserved unless --force is passed.
+  writeFileSync(trFile, '{"nav.dashboard":"Custom"}\n');
+  const skip = run(app, 'publish', 'tr');
+  assert.equal(skip.code, 0, skip.out);
+  assert.match(skip.out, /Skipped existing/);
+  assert.equal(JSON.parse(readFileSync(trFile, 'utf8'))['nav.dashboard'], 'Custom');
+
+  const forced = run(app, 'publish', 'tr', '--force');
+  assert.equal(forced.code, 0, forced.out);
+  assert.equal(JSON.parse(readFileSync(trFile, 'utf8'))['form.save'], 'Kaydet');
+});

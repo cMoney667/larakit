@@ -1,7 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError, base, fail, list, text, type Choice, type Condition, type Field } from './api';
+import { useT } from './i18n';
+import { InlineSkeleton, useDelayed } from './loading';
 import { field as fieldPart, Guard } from './plugins';
 import { DatePicker } from './picker';
+import { RichEditor } from './rich';
 import { Icon } from './icons';
 import { FieldSelect, useLabels } from './select';
 
@@ -90,8 +93,15 @@ type Props = { id: string; url: string; field: Field; value: Val; set: (v: Val) 
 const columns = (n?: number) => (n ? { className: 'choice-grid', style: { '--cols': n } as React.CSSProperties } : {});
 
 function TextBox({ id, field: f, value, set, invalid, describedBy, required }: Props) {
+  const t = useT();
   const l = f.look ?? {}, [shown, show] = useState(false), [copied, setCopied] = useState(false);
   const kind = f.type === 'datetime' ? 'datetime-local' : f.type === 'date' || f.type === 'time' ? f.type : l.input === 'password' && shown ? 'text' : l.input ?? 'text';
+  if (kind === 'color') {
+    return <div data-lk="color-field" className="flex items-center gap-2">
+      <input id={id} type="color" className="h-10 w-14 shrink-0 cursor-pointer rounded border border-[var(--lk-border)] bg-transparent p-1" value={String(value) || '#0e7a4d'} aria-invalid={invalid} aria-describedby={describedBy} aria-required={required || undefined} onChange={(e) => set(e.target.value)} />
+      <input type="text" aria-label={f.label} className="input font-mono text-sm" value={String(value)} placeholder={l.placeholder || '#0e7a4d'} readOnly={l.readOnly} onChange={(e) => set(e.target.value)} />
+    </div>;
+  }
   const framed = !!(l.prefix || l.suffix || l.revealable || l.copyable);
   // A moment is written in UTC, the input is in this person's time.
   const limit = (v: unknown) => (v === undefined ? undefined : f.type === 'datetime' ? local(String(v), l.seconds) : String(v));
@@ -102,9 +112,9 @@ function TextBox({ id, field: f, value, set, invalid, describedBy, required }: P
   return <>
     {framed ? <div className="input frame flex items-center !p-0" aria-invalid={invalid}>
       {l.prefix && <span data-lk="prefix" className="muted pl-3 whitespace-nowrap">{l.prefix}</span>}{input}{l.suffix && <span data-lk="suffix" className="muted pr-3 whitespace-nowrap">{l.suffix}</span>}
-      {l.revealable && <button type="button" data-lk="reveal" className="icon-btn mr-2" aria-pressed={shown} aria-label="Show password" onClick={() => show(!shown)}><Icon name={shown ? 'eye-off' : 'eye'} className="size-4" /></button>}
-      {l.copyable && <button type="button" data-lk="copy" className="icon-btn mr-2" aria-label={copied ? 'Copied' : 'Copy'} onClick={copy}><Icon name={copied ? 'check' : 'copy'} className="size-4" /></button>}
-      {l.copyable && <span role="status" className="sr-only">{copied ? 'Copied' : ''}</span>}
+      {l.revealable && <button type="button" data-lk="reveal" className="icon-btn mr-2" aria-pressed={shown} aria-label={t('form.showPassword')} onClick={() => show(!shown)}><Icon name={shown ? 'eye-off' : 'eye'} className="size-4" /></button>}
+      {l.copyable && <button type="button" data-lk="copy" className="icon-btn mr-2" aria-label={copied ? t('table.copied') : t('table.copy')} onClick={copy}><Icon name={copied ? 'check' : 'copy'} className="size-4" /></button>}
+      {l.copyable && <span role="status" className="sr-only">{copied ? t('table.copied') : ''}</span>}
     </div> : input}
     {l.datalist && <datalist id={id + '-list'}>{l.datalist.map((t) => <option key={t} value={t} />)}</datalist>}
   </>;
@@ -112,15 +122,17 @@ function TextBox({ id, field: f, value, set, invalid, describedBy, required }: P
 
 /** Options that are all in sight: a radio, a checkbox list or buttons. */
 function Choices({ id, url, field: f, value, set, invalid, describedBy, required, onKnown, labelledBy }: Props) {
+  const t = useT();
   const l = f.look ?? {}, s = f.select ?? {}, chosen = list(value), many = !!s.multiple;
   const [query, setQuery] = useState(''), [found, setFound] = useState<{ options: Choice[]; more: boolean }>(), [problem, setProblem] = useState(false);
   const [known, learn] = useLabels(url, f.options ?? [], s, chosen, onKnown);
+  const wait = useDelayed(!!(s.remote && !found));
   useEffect(() => {
     if (!s.remote) return;
     const stop = new AbortController();
-    const t = setTimeout(() => api<{ options: Choice[]; more: boolean }>(`${url}?${new URLSearchParams({ search: query.trim() })}`, 'GET', undefined, stop.signal)
+    const timer = setTimeout(() => api<{ options: Choice[]; more: boolean }>(`${url}?${new URLSearchParams({ search: query.trim() })}`, 'GET', undefined, stop.signal)
       .then((a) => { learn(a.options); setFound(a); setProblem(false); }).catch(() => stop.signal.aborted || setProblem(true)), query ? 250 : 0);
-    return () => { clearTimeout(t); stop.abort(); };
+    return () => { clearTimeout(timer); stop.abort(); };
   }, [query, url, s.remote]);
   const words = query.trim().toLocaleLowerCase();
   let shown = s.remote ? found?.options ?? [] : (f.options ?? []).filter((o) => !words || `${o.label} ${o.description ?? ''}`.toLocaleLowerCase().includes(words));
@@ -131,11 +143,11 @@ function Choices({ id, url, field: f, value, set, invalid, describedBy, required
   const buttons = f.type === 'buttons', free = shown.filter((o) => !o.disabled).map((o) => String(o.value));
   const name = id + '-choice', grid = columns(l.columns);
   return <div id={id} role={many ? 'group' : 'radiogroup'} tabIndex={-1} aria-labelledby={labelledBy} aria-describedby={describedBy} aria-invalid={invalid || undefined} aria-required={!many && required || undefined} data-lk="choices">
-    {s.searchable && <input type="search" aria-label={`Search ${f.label}`} placeholder="Search" className="input mb-2" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} />}
+    {s.searchable && <input type="search" aria-label={`${t('search.label')} ${f.label}`} placeholder={t('search.label')} className="input mb-2" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} />}
     {l.selectAll && <div className="mb-2 flex gap-3 text-xs">
-      {!s.maxItems && <button type="button" data-lk="all" className="underline" onClick={() => set([...new Set([...chosen, ...free])])}>Select all</button>}
-      <button type="button" data-lk="none" className="underline" onClick={() => set([])}>Select none</button></div>}
-    {problem ? <p role="alert" className="danger text-sm">Could not load the options.</p> : s.remote && !found ? <p role="status" className="muted text-sm">Loading…</p> : !shown.length ? <p role="status" className="muted text-sm">Nothing found.</p> : null}
+      {!s.maxItems && <button type="button" data-lk="all" className="underline" onClick={() => set([...new Set([...chosen, ...free])])}>{t('form.selectAll')}</button>}
+      <button type="button" data-lk="none" className="underline" onClick={() => set([])}>{t('form.selectNone')}</button></div>}
+    {problem ? <p role="alert" className="danger text-sm">{t('form.optionsError')}</p> : s.remote && !found ? (wait ? <InlineSkeleton /> : null) : !shown.length ? <p role="status" className="muted text-sm">{t('table.empty')}</p> : null}
     <div {...grid} className={grid.className ?? (buttons ? (l.grouped ? 'grouped flex flex-wrap' : 'flex flex-wrap gap-2') : l.inline ? 'flex flex-wrap gap-x-5 gap-y-2' : 'space-y-2')}>
       {shown.map((o, i) => {
         const v = String(o.value), on = chosen.includes(v), about = o.description ? `${id}-d${i}` : undefined;
@@ -144,7 +156,7 @@ function Choices({ id, url, field: f, value, set, invalid, describedBy, required
           : <label key={v} data-lk="choice" className={'flex items-start gap-2 text-sm ' + (off(o) ? 'opacity-50' : 'cursor-pointer')}>{input}<span className="min-w-0"><span className="block break-words">{o.label}</span>{o.description && <span id={about} className="muted block text-xs">{o.description}</span>}</span></label>;
       })}
     </div>
-    {found?.more && <p className="muted mt-2 text-xs">{s.searchable ? 'Search to find more.' : 'There are more.'}</p>}
+    {found?.more && <p className="muted mt-2 text-xs">{s.searchable ? t('form.searchMore') : t('form.moreAvailable')}</p>}
   </div>;
 }
 
@@ -154,6 +166,7 @@ const bytes = (n: number) => (n >= 1048576 ? `${+(n / 1048576).toFixed(1)} MB` :
 
 /** Uploads files at once, so the form only sends their paths. */
 function FileBox({ id, url, field: f, value, set, invalid, describedBy, required }: Props) {
+  const t = useT();
   const s = f.file ?? { maxSize: 10240 }, chosen = list(value), many = !!s.multiple;
   const [busy, setBusy] = useState(0), [problem, setProblem] = useState(''), [names, setNames] = useState<Record<string, string>>({}), [over, setOver] = useState(false);
   const [, resource, key] = url.match(/^\/([^/]+)\/options\/([^/]+)$/) ?? [];
@@ -164,10 +177,10 @@ function FileBox({ id, url, field: f, value, set, invalid, describedBy, required
     if (!files?.length || !resource) return;
     setProblem('');
     const picked = [...files].slice(0, Math.max(0, room));
-    if (files.length > picked.length) setProblem(`You can add ${s.maxFiles} files at most.`);
+    if (files.length > picked.length) setProblem(t('form.maxFiles', { count: s.maxFiles ?? 0 }));
     let now = many ? chosen : [];
     for (const file of picked) {
-      if (file.size > s.maxSize * 1024) { setProblem(`${file.name} is larger than ${bytes(s.maxSize * 1024)}.`); continue; }
+      if (file.size > s.maxSize * 1024) { setProblem(t('form.fileTooLarge', { name: file.name, max: bytes(s.maxSize * 1024) })); continue; }
       const body = new FormData();
       body.append('file', file);
       setBusy((n) => n + 1);
@@ -189,18 +202,18 @@ function FileBox({ id, url, field: f, value, set, invalid, describedBy, required
       {chosen.map((p) => <li key={p} data-lk="file" className="file-item flex items-center gap-3">
         {s.image && resource && <img src={fileUrl(resource, key, p)} alt="" className="picture size-12 rounded object-cover" />}
         <a href={resource && fileUrl(resource, key, p)} target="_blank" rel="noopener" className="min-w-0 flex-1 truncate text-sm underline">{names[p] ?? p.split('/').pop()}</a>
-        <button type="button" data-lk="remove-file" className="row-btn danger" onClick={() => drop(p)}>Remove</button>
+        <button type="button" data-lk="remove-file" className="row-btn danger" onClick={() => drop(p)}>{t('form.remove')}</button>
       </li>)}
     </ul>}
     {room > 0 && <label data-lk="dropzone" data-over={over || undefined} className="dropzone frame flex cursor-pointer flex-col items-center gap-1 px-4 py-6 text-center text-sm"
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
       <Icon name="upload" className="muted mb-1 size-6" />
-      <span><span className="font-semibold underline-offset-2 hover:underline">Choose {many ? 'files' : 'a file'}</span> or drag {many ? 'them' : 'it'} here</span>
-      <span className="muted text-xs">{many && s.maxFiles ? `Up to ${s.maxFiles} files, ` : ''}{bytes(s.maxSize * 1024)} at most{chosen.length && !many ? '. A new file replaces this one.' : '.'}</span>
+      <span><span className="font-semibold underline-offset-2 hover:underline">{t(many ? 'form.chooseFiles' : 'form.chooseFile')}</span> {t(many ? 'form.dragFiles' : 'form.dragFile')}</span>
+      <span className="muted text-xs">{many && s.maxFiles ? t('form.maxFilesLimit', { count: s.maxFiles }) + ' · ' : ''}{t('form.maxSizeLimit', { size: bytes(s.maxSize * 1024) })}{chosen.length && !many ? ' · ' + t('form.replaceFileNote') : ''}</span>
       <input id={id} type="file" className="sr-only" accept={accept} multiple={many} aria-invalid={invalid} aria-describedby={describedBy} aria-required={required && !chosen.length || undefined}
         onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
     </label>}
-    {!!busy && <p role="status" className="muted text-sm">Uploading…</p>}
+    {!!busy && <p role="status" className="muted text-sm">{t('form.uploading')}</p>}
     {problem && <p role="alert" data-lk="file-error" className="danger text-sm">{problem}</p>}
   </div>;
 }
@@ -208,6 +221,7 @@ function FileBox({ id, url, field: f, value, set, invalid, describedBy, required
 function Control(p: Props) {
   const { id, url, field: f, value, set, invalid, describedBy, required } = p, l = f.look ?? {};
   if (f.type === 'file') return <FileBox {...p} />;
+  if (f.type === 'rich') return <RichEditor id={id} value={String(value)} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} required={required} readOnly={l.readOnly} placeholder={l.placeholder} toolbar={l.toolbar} />;
   if (f.type === 'date' || f.type === 'datetime') {
     // A moment's limits are in UTC, the picker is in this person's time.
     const limit = (v: unknown) => (v === undefined || v === null ? undefined : f.type === 'datetime' ? local(String(v)) : String(v));

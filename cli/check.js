@@ -34,7 +34,7 @@ export function manifest(m, files) {
   if (m.replaces !== undefined) {
     if (!list('replaces')) bad.push('replaces must be a list of texts');
     else {
-      for (const p of m.replaces) if (!['nav', 'topbar', 'table', 'form', 'dashboard'].includes(p)) bad.push(`"${p}" in replaces is not a part: use nav, topbar, table, form or dashboard`);
+      for (const p of m.replaces) if (!['nav', 'topbar', 'table', 'form', 'dashboard', 'loading', 'empty'].includes(p)) bad.push(`"${p}" in replaces is not a part: use nav, topbar, table, form, dashboard, loading or empty`);
       if (new Set(m.replaces).size !== m.replaces.length) bad.push('replaces has a name twice');
       if (m.replaces.length && !m.script) bad.push('it replaces parts, but has no script');
     }

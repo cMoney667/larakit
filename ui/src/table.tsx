@@ -5,7 +5,9 @@ import { fileUrl } from './field';
 import { Ask } from './create';
 import { ask, Chips, Filters, Menu, start, type Chosen } from './filters';
 import { Form } from './form';
+import { intlLocale, useT } from './i18n';
 import { Icon } from './icons';
+import { useDelayed } from './loading';
 import { complain, say, sure } from './notice';
 import { Slot, type Parts } from './plugins';
 
@@ -34,6 +36,7 @@ export function useActions(resource: Pick<Resource, 'name' | 'headerActions'> & 
 
 /** A record's own page, when forms have pages: `new`, `{id}` or `{id}/edit`. */
 export function RecordPage({ resource, path }: { resource: Resource; path: string[] }) {
+  const t = useT();
   const [round, setRound] = useState(0);
   const create = path[0] === 'new', id = create ? null : path[0];
   const view = !create && path[1] !== 'edit' && !!resource.view;
@@ -47,7 +50,7 @@ export function RecordPage({ resource, path }: { resource: Resource; path: strin
       run={id === null ? undefined : (name) => void run(id, name)}
       close={(saved, made) => {
         if (!saved) return go('');
-        say(create ? 'Created.' : 'Saved.');
+        say(create ? t('table.created') : t('form.saved'));
         // A new record opens for editing, as its own page. An edited one stays, with what was saved.
         if (create) go(made ? `/${encodeURIComponent(made)}/edit` : '');
         else setRound((n) => n + 1);
@@ -78,7 +81,13 @@ function builtIn(name: string, label: string, icon: string, b: Button = {}, icon
   return { name, label: b.label || label, icon: b.noIcon ? undefined : b.icon || icon, color: b.color, only: b.iconOnly || icons, menu: !!b.inMenu, run };
 }
 
-function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, onAction, Cell, selected, onSelect, empty, striped, iconActions, viewButton, editButton, pages = [], onPage }: Parts['table']) {
+function Empty({ heading, description }: Parts['empty']) {
+  return <><span className="tone-gray mx-auto mb-3 grid size-12 place-items-center rounded-full"><Icon name="search" className="size-6" /></span><span className="block font-semibold">{heading}</span>{description && <span className="muted">{description}</span>}</>;
+}
+
+function Rows({ resource, columns, rows, loading, actions, sort, onSort, onEdit, onView, onAction, Cell, selected, onSelect, empty, striped, iconActions, viewButton, editButton, pages = [], onPage }: Parts['table']) {
+  const t = useT();
+  const wait = useDelayed(loading && rows.length === 0);
   const free = rows.filter((r) => r.can.bulk?.length).map((r) => r.id), chosen = new Set(selected);
   const all = free.length > 0 && free.every((id) => chosen.has(id)), some = free.some((id) => chosen.has(id));
   const bulk = rows.some((r) => r.can.bulk !== undefined) && (free.length > 0 || selected.length > 0);
@@ -86,8 +95,8 @@ function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, o
   // Two actions or more go in a menu, so the row stays narrow, unless an action says where it goes.
   const folded = actions.filter((a) => !a.place).length > 1;
   const items = (row: Row): Item[] => [
-    ...(onView ? [builtIn('view', 'View', 'eye', viewButton, iconActions, () => onView(row.id))] : []),
-    ...(row.can.update ? [builtIn('edit', 'Edit', 'edit', editButton, iconActions, () => onEdit(row.id))] : []),
+    ...(onView ? [builtIn('view', t('table.view'), 'eye', viewButton, iconActions, () => onView(row.id))] : []),
+    ...(row.can.update ? [builtIn('edit', t('table.edit'), 'edit', editButton, iconActions, () => onEdit(row.id))] : []),
     ...(onPage ? pages.map((p) => ({ name: 'page-' + p.name, label: p.label, icon: p.icon, menu: true, run: () => onPage(row.id, p.name) })) : []),
     ...actions.filter((a) => row.can.actions.includes(a.name)).map((a) => ({ name: 'action-' + a.name, label: a.label, icon: a.icon, color: a.color, danger: a.danger,
       only: a.iconOnly || iconActions, menu: a.place ? a.place === 'menu' : folded, run: () => onAction(row.id, a.name) })),
@@ -105,19 +114,19 @@ function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, o
       <div className="relative overflow-x-auto">
         <table data-lk="table" className={'w-full text-left text-sm ' + (striped ? 'striped' : '')}>
           <thead className="table-head"><tr className="border-b">
-            {bulk && <th scope="col" className="w-px py-3 pl-4"><input type="checkbox" data-lk="select-page" className="check" aria-label="Select all on this page" checked={all} ref={(e) => { if (e) e.indeterminate = some && !all; }}
+            {bulk && <th scope="col" className="w-px py-3 pl-4"><input type="checkbox" data-lk="select-page" className="check" aria-label={t('table.selectPage')} checked={all} ref={(e) => { if (e) e.indeterminate = some && !all; }}
               onChange={() => onSelect(all ? selected.filter((id) => !free.includes(id)) : [...new Set([...selected, ...free])])} /></th>}
             {columns.map((c) => {
               const dir = sort === c.key ? 'ascending' : sort === '-' + c.key ? 'descending' : 'none';
               return <th data-lk="column" data-name={c.key} key={c.key} scope="col" className={'px-4 py-3 text-xs font-medium tracking-[0.01em] text-[var(--lk-muted)] whitespace-nowrap' + side(c)} aria-sort={c.sortable ? dir : undefined}>
                 {c.sortable ? <button type="button" className="inline-flex items-center gap-1.5 font-medium" onClick={() => onSort(c.key)}>{c.label}<Icon name={dir === 'ascending' ? 'up' : 'down'} className={'size-3.5 ' + (dir === 'none' ? 'opacity-50' : 'text-[var(--lk-text)]')} /></button> : c.label}</th>;
             })}
-            <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
+            <th scope="col" className="px-4 py-3"><span className="sr-only">{t('table.actions')}</span></th>
           </tr></thead>
           <tbody>
             {rows.map((row) => (
               <tr data-lk="row" key={row.id} data-selected={chosen.has(row.id) || undefined} data-opens={open(row) ? '' : undefined} className="table-row border-b last:border-0" onClick={(e) => click(e, row)}>
-                {bulk && <td className="w-px py-3 pl-4"><input type="checkbox" data-lk="select-row" className="check" aria-label={`Select record ${row.id}`} disabled={!row.can.bulk?.length} checked={chosen.has(row.id)}
+                {bulk && <td className="w-px py-3 pl-4"><input type="checkbox" data-lk="select-row" className="check" aria-label={t('table.selectRow', { id: row.id })} disabled={!row.can.bulk?.length} checked={chosen.has(row.id)}
                   onChange={() => onSelect(chosen.has(row.id) ? selected.filter((id) => id !== row.id) : [...selected, row.id])} /></td>}
                 {columns.map((c) => <td data-lk="cell" data-name={c.key} data-label={c.label} key={c.key} className={'px-4 py-3' + side(c) + (c.noWrap ? ' whitespace-nowrap' : '')}><Cell column={c.key} row={row} /></td>)}
                 <td className="px-4 py-2 whitespace-nowrap"><div className={'flex items-center justify-end ' + (iconActions ? 'gap-2' : 'gap-4')}>
@@ -126,8 +135,8 @@ function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, o
                 </div></td>
               </tr>
             ))}
-            {loading && rows.length === 0 && Array.from({ length: 6 }, (_, i) => <tr key={i} aria-hidden="true" data-lk="skeleton" className="border-b last:border-0">{[...columns, null].map((c, n) => <td key={c?.key ?? ''} className="px-4 py-4">{c && <span className="bone block h-3.5 rounded" style={{ width: 45 + ((i * 3 + n * 5) % 5) * 11 + '%' }} />}</td>)}</tr>)}
-            {!loading && rows.length === 0 && <tr><td data-lk="empty" className="px-4 py-14 text-center" colSpan={columns.length + 1}><span className="tone-gray mx-auto mb-3 grid size-12 place-items-center rounded-full"><Icon name="search" className="size-6" /></span><span className="block font-semibold">{empty.heading}</span>{empty.description && <span className="muted">{empty.description}</span>}</td></tr>}
+            {loading && rows.length === 0 && wait && Array.from({ length: 6 }, (_, i) => <tr key={i} aria-hidden="true" data-lk="skeleton" className="border-b last:border-0">{[...columns, null].map((c, n) => <td key={c?.key ?? ''} className="px-4 py-4">{c && <span className="bone block h-3.5 rounded" style={{ width: 45 + ((i * 3 + n * 5) % 5) * 11 + '%' }} />}</td>)}</tr>)}
+            {!loading && rows.length === 0 && <tr><td data-lk="empty" className="px-4 py-14 text-center" colSpan={columns.length + 1}><Slot part="empty" own={Empty} props={{ heading: empty.heading, description: empty.description, resource }} /></td></tr>}
           </tbody>
         </table>
       </div>
@@ -136,9 +145,10 @@ function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, o
 
 /** A row's actions behind one button. A row without any keeps the place, so the columns stay in line. */
 function More({ id, items }: { id: string; items: Item[] }) {
+  const t = useT();
   if (!items.length) return <span aria-hidden="true" className="inline-block size-8" />;
   const name = 'row-' + id.replace(/[^\w-]/g, '_');
-  return <Menu name={name} title="More actions" width={220} pad="p-1.5" button="tool" label={<Icon name="dots" className="size-5" />}>
+  return <Menu name={name} title={t('table.moreActions')} width={220} pad="p-1.5" button="tool" label={<Icon name="dots" className="size-5" />}>
     <ul>{items.map((a) => <li key={a.name}><button type="button" data-lk={a.name} className={'menu-item' + tone(a.color, a.danger)} onClick={() => {
       document.getElementById('menu-' + name)?.hidePopover();
       a.run();
@@ -185,6 +195,7 @@ function chosen(resource: Resource, given = ''): Query {
 }
 
 export function Table({ resource, form, open, given }: { resource: Resource; form: Layout['form']; open?: { id: string; edit: boolean }; given?: string }) {
+  const t = useT();
   const [page, setPage] = useState<Page>();
   const [query, setQuery] = useState<Query>(() => chosen(resource, given));
   const [typed, setTyped] = useState(query.search);
@@ -246,11 +257,11 @@ export function Table({ resource, form, open, given }: { resource: Resource; for
     setBusy(true);
     try {
       const r = await api<{ message: string; skipped: number }>(`/${resource.name}/bulk/${a.name}?${every ? limits() : ''}`, 'POST', every ? { all: true } : { ids: selected });
-      say(r.message + (r.skipped ? ` ${r.skipped} skipped, because you may not do this to them.` : ''));
+      say(r.message + (r.skipped ? ' ' + t('table.bulkSkipped', { count: r.skipped }) : ''));
       none();
     } catch (e) {
       const why = e instanceof ApiError ? Object.values(e.errors).flat().join(' ') : '';
-      complain(why || (e instanceof ApiError && e.status === 403 ? 'You may not do this to any of these records.' : fail(e)));
+      complain(why || (e instanceof ApiError && e.status === 403 ? t('form.actionDenied') : fail(e)));
     }
     setBusy(false);
     setVersion((v) => v + 1);
@@ -265,41 +276,41 @@ export function Table({ resource, form, open, given }: { resource: Resource; for
       <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3">
         <h1 data-lk="title" className="mr-auto text-2xl font-semibold tracking-[-0.025em]">{resource.label}</h1>
         {resource.headerActions?.map((a) => <button key={a.name} data-lk={'header-' + a.name} title={a.iconOnly ? a.label : undefined} aria-label={a.iconOnly ? a.label : undefined} className={'btn flex items-center gap-2' + tone(a.color, a.danger)} onClick={() => run(null, a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{!a.iconOnly && a.label}</button>)}
-        {resource.canCreate && <button data-lk="new" className="btn primary flex items-center gap-2" onClick={() => setEditing(null)}><Icon name="plus" className="size-4" />New</button>}
+        {resource.canCreate && <button data-lk="new" className="btn primary flex items-center gap-2" onClick={() => setEditing(null)}><Icon name="plus" className="size-4" />{t('table.new')}</button>}
       </div>
       <div data-lk="table-card" className="surface overflow-hidden border shadow-sm" aria-busy={!page}>
       {(searchable || togglable.length > 0 || (resource.filters ?? []).length > 0) && <div data-lk="table-toolbar" className="flex items-center justify-end gap-1 border-b px-4 py-3 sm:gap-2">
-        {searchable && <div className="relative mr-auto w-full sm:mr-0 sm:max-w-72"><Icon name="search" className="muted pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2" /><input type="search" data-lk="search" aria-label="Search" placeholder="Search" className="input pl-10 text-sm" value={typed} onChange={(e) => setTyped(e.target.value)} /></div>}
+        {searchable && <div className="relative mr-auto w-full sm:mr-0 sm:max-w-72"><Icon name="search" className="muted pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2" /><input type="search" data-lk="search" aria-label={t('search.label')} placeholder={t('search.label')} className="input pl-10 text-sm" value={typed} onChange={(e) => setTyped(e.target.value)} /></div>}
         <Filters resource={resource} words={look.textButtons} chosen={query.filters} onChange={(filters) => narrow({ filters })} />
-        {togglable.length > 0 && <Menu name="columns" title={look.textButtons ? undefined : 'Columns'} width={260} button={look.textButtons ? 'btn flex items-center gap-2' : 'tool'} label={look.textButtons ? <><Icon name="columns" className="size-4" />Columns</> : <Icon name="columns" />}><fieldset className="space-y-3"><legend className="mb-3 font-semibold">Columns</legend>{togglable.map((c) => <label key={c.key} className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="check" checked={!hidden.includes(c.key)}
+        {togglable.length > 0 && <Menu name="columns" title={look.textButtons ? undefined : t('table.columns')} width={260} button={look.textButtons ? 'btn flex items-center gap-2' : 'tool'} label={look.textButtons ? <><Icon name="columns" className="size-4" />{t('table.columns')}</> : <Icon name="columns" />}><fieldset className="space-y-3"><legend className="mb-3 font-semibold">{t('table.columns')}</legend>{togglable.map((c) => <label key={c.key} className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="check" checked={!hidden.includes(c.key)}
           onChange={(e) => setHidden(e.target.checked ? hidden.filter((k) => k !== c.key) : [...hidden, c.key])} />{c.label}</label>)}</fieldset></Menu>}
       </div>}
       <Chips resource={resource} chosen={query.filters} onChange={(filters) => narrow({ filters })} />
-      {selected.length > 0 && <div data-lk="bulk" role="region" aria-label="Chosen records" className="bulk flex flex-wrap items-center gap-3 border-b px-4 py-2.5 text-sm">
-        <span role="status" className="font-medium">{every ? `All ${page?.total ?? ''} records selected` : `${selected.length} selected`}</span>
-        {whole && !every && page.total > selected.length && <button data-lk="select-all" className="underline" onClick={() => setEvery(true)}>Select all {page.total}</button>}
-        <button data-lk="select-none" className="mr-auto underline" onClick={none}>Clear</button>
+      {selected.length > 0 && <div data-lk="bulk" role="region" aria-label={t('table.chosenRegion')} className="bulk flex flex-wrap items-center gap-3 border-b px-4 py-2.5 text-sm">
+        <span role="status" className="font-medium">{every ? t('table.selectedAll', { total: page?.total ?? '' }) : t('table.selected', { count: selected.length })}</span>
+        {whole && !every && page.total > selected.length && <button data-lk="select-all" className="underline" onClick={() => setEvery(true)}>{t('table.selectAll', { total: page.total })}</button>}
+        <button data-lk="select-none" className="mr-auto underline" onClick={none}>{t('table.clear')}</button>
         {resource.bulk?.map((a) => <button key={a.name} data-lk={'bulk-' + a.name} disabled={busy} title={a.iconOnly ? a.label : undefined} aria-label={a.iconOnly ? a.label : undefined} className={'btn flex items-center gap-2' + tone(a.color, a.danger)} onClick={() => runBulk(a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{!a.iconOnly && a.label}</button>)}
       </div>}
       <ResourceContext value={resource}><Slot part="table" own={Rows} props={{ resource: resource.name,
         columns: columns.map(({ key, label, type, sortable, look }) => ({ key, label, type, sortable, align: look?.align, noWrap: look?.noWrap })), rows: page?.data ?? [], loading: !page, actions: resource.actions,
         sort: query.sort || (resource.sort ?? ''), onSort: sort, onEdit: setEditing, onView: resource.view ? setViewing : undefined, onAction: run, Cell: TableCell,
-        selected, onSelect: (ids) => { setEvery(false); setSelected(ids); }, empty: { heading: look.empty ?? 'Nothing found.', description: look.emptyDescription ?? '' }, striped: !!look.striped, iconActions: !!look.iconActions, viewButton: look.viewButton, editButton: look.editButton,
+        selected, onSelect: (ids) => { setEvery(false); setSelected(ids); }, empty: { heading: look.empty ?? t('table.empty'), description: look.emptyDescription ?? '' }, striped: !!look.striped, iconActions: !!look.iconActions, viewButton: look.viewButton, editButton: look.editButton,
         pages: resource.pages?.map((p) => ({ name: p.name ?? '', label: p.label, icon: p.icon })), onPage: (id, p) => { location.hash = `#/${resource.name}/${encodeURIComponent(id)}/${p}`; } }} /></ResourceContext>
       {page && page.total > 0 && <div data-lk="pages" className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-        <span className="muted">Showing {first.toLocaleString()} to {(first + page.data.length - 1).toLocaleString()} of {page.total.toLocaleString()}</span>
-        {sizes.length > 1 && <label className="flex items-center gap-2"><span className="muted">Per page</span><select data-lk="per-page" className="input w-auto py-1.5" value={query.perPage} onChange={(e) => setQuery((q) => ({ ...q, page: 1, perPage: Number(e.target.value) }))}>{sizes.map((n) => <option key={n}>{n}</option>)}</select></label>}
-        {page.lastPage > 1 && <nav aria-label="Pages" className="pager flex">
-          <button type="button" data-lk="previous" aria-label="Previous page" disabled={page.page <= 1} onClick={() => go(page.page - 1)}><Icon name="left" className="size-4" /></button>
-          {near(page.page, page.lastPage).map((n, i) => n ? <button type="button" key={n} data-lk="page" aria-label={`Page ${n}`} aria-current={n === page.page ? 'page' : undefined} className={Math.abs(n - page.page) > 0 ? 'max-sm:hidden' : ''} onClick={() => go(n)}>{n}</button> : <span key={'gap' + i} aria-hidden="true" className="max-sm:hidden">…</span>)}
-          <button type="button" data-lk="next" aria-label="Next page" disabled={page.page >= page.lastPage} onClick={() => go(page.page + 1)}><Icon name="right" className="size-4" /></button>
+        <span className="muted">{t('table.showing', { from: first.toLocaleString(intlLocale()), to: (first + page.data.length - 1).toLocaleString(intlLocale()), total: page.total.toLocaleString(intlLocale()) })}</span>
+        {sizes.length > 1 && <label className="flex items-center gap-2"><span className="muted">{t('table.perPage')}</span><select data-lk="per-page" className="input w-auto py-1.5" value={query.perPage} onChange={(e) => setQuery((q) => ({ ...q, page: 1, perPage: Number(e.target.value) }))}>{sizes.map((n) => <option key={n}>{n}</option>)}</select></label>}
+        {page.lastPage > 1 && <nav aria-label={t('table.pages')} className="pager flex">
+          <button type="button" data-lk="previous" aria-label={t('table.prevPage')} disabled={page.page <= 1} onClick={() => go(page.page - 1)}><Icon name="left" className="size-4 rtl:rotate-180" /></button>
+          {near(page.page, page.lastPage).map((n, i) => n ? <button type="button" key={n} data-lk="page" aria-label={t('table.pageN', { page: n })} aria-current={n === page.page ? 'page' : undefined} className={Math.abs(n - page.page) > 0 ? 'max-sm:hidden' : ''} onClick={() => go(n)}>{n}</button> : <span key={'gap' + i} aria-hidden="true" className="max-sm:hidden">…</span>)}
+          <button type="button" data-lk="next" aria-label={t('table.nextPage')} disabled={page.page >= page.lastPage} onClick={() => go(page.page + 1)}><Icon name="right" className="size-4 rtl:rotate-180" /></button>
         </nav>}
       </div>}
       </div>
       {editing !== undefined && <Form key={'edit' + editing} resource={resource} layout={form} id={editing} saved={() => setVersion((v) => v + 1)} close={(saved) => {
         setEditing(undefined);
         back();
-        if (saved) { say('Saved.'); setVersion((v) => v + 1); }
+        if (saved) { say(t('form.saved')); setVersion((v) => v + 1); }
       }} />}
       {asked}
       {viewing !== undefined && <Form key={'view' + viewing} view resource={resource} layout={form} id={viewing} close={() => { setViewing(undefined); back(); }} edit={() => { setViewing(undefined); setEditing(viewing); }} />}

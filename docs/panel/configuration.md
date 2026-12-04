@@ -49,7 +49,9 @@ pub fn panel() -> Panel {
 | `Dashboard` | `.dashboard([...])` | The widgets of the first page. See [Dashboards](../dashboards.md) |
 | `Dates` | `.dates(days)` | A date filter on the dashboard. See [Dashboards](../dashboards.md) |
 | `Theme` | `.theme(...)` | Colors, fonts and dark mode. See [Themes and layout](themes-and-layout.md) |
-| `Layout` | `.layout(...)` | Where the menu is and where forms open. See [Themes and layout](themes-and-layout.md#layout) |
+| `Layout` | `.layout(...)` | Menu placement, form mode and loading skeleton delay. See [Themes and layout](themes-and-layout.md#layout) |
+| `Locale`, `LocaleOf` | `.locale(code)`, `.locale_by(fn)` | UI language and automatic RTL. See [Localization](localization.md) |
+| `LangDir`, `LangFS`, `Translations` | `.lang_dir(dir)`, `.translations(...)` | Vendor/custom language overrides and extra locales. See [Localization](localization.md) |
 | `CSP` | `.csp(policy)` | The Content Security Policy of the panel's page |
 | `Can` | `.can(...)` | Permissions by name. See [Permissions](../permissions.md) |
 | `Roles` | `.roles(...)` | Roles kept in the database. See [Permissions](../permissions.md) |

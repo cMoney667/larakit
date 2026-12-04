@@ -25,6 +25,8 @@
     "larakit.js",
     "create.js",
     "install.js",
+    "lang.js",
+    "locales",
     "check.js",
     "script.js",
     "browser.js",

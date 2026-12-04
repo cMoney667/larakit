@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { text, type Look, type Resource } from './api';
+import { intlLocale, useT } from './i18n';
 import { Icon } from './icons';
 import { column, Guard } from './plugins';
 
@@ -8,7 +9,7 @@ const STEPS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31557600], ['mo
 
 function since(at: number) {
   const s = (at - Date.now()) / 1000, [unit, size] = STEPS.find(([, n]) => Math.abs(s) >= n) ?? ['second', 1];
-  return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(Math.round(s / size), unit);
+  return new Intl.RelativeTimeFormat(intlLocale(), { numeric: 'auto' }).format(Math.round(s / size), unit);
 }
 
 /** The value as a person reads it. One that does not fit its format is shown as it is. */
@@ -25,8 +26,8 @@ export function shown(value: unknown, look: Look = {}): string {
       if (Number.isNaN(n)) return wrap(raw);
       // An amount in cents is divided by what the currency has: 100 for EUR, 1 for JPY, 1000 for KWD.
       if (look.format === 'money' && look.cents) n /= 10 ** (new Intl.NumberFormat('en', { style: 'currency', currency: look.currency }).resolvedOptions().maximumFractionDigits ?? 2);
-      return wrap(look.format === 'money' ? n.toLocaleString(undefined, { style: 'currency', currency: look.currency })
-        : n.toLocaleString(undefined, { minimumFractionDigits: look.decimals ?? 0, maximumFractionDigits: look.decimals ?? 0 }));
+      return wrap(look.format === 'money' ? n.toLocaleString(intlLocale(), { style: 'currency', currency: look.currency })
+        : n.toLocaleString(intlLocale(), { minimumFractionDigits: look.decimals ?? 0, maximumFractionDigits: look.decimals ?? 0 }));
     }
     if (look.format) {
       const at = new Date(raw);
@@ -36,7 +37,7 @@ export function shown(value: unknown, look: Look = {}): string {
       const utc = day.test(raw), zone = utc ? { timeZone: 'UTC' } : {};
       // This year's dates leave the year out, as people write them.
       const year = (utc ? at.getUTCFullYear() : at.getFullYear()) === new Date().getFullYear() ? {} : { year: 'numeric' as const };
-      return wrap(at.toLocaleString(undefined, { ...zone, ...(look.format !== 'time' ? { ...year, month: 'short' as const, day: 'numeric' as const } : {}),
+      return wrap(at.toLocaleString(intlLocale(), { ...zone, ...(look.format !== 'time' ? { ...year, month: 'short' as const, day: 'numeric' as const } : {}),
         ...(look.format !== 'date' ? { hour: 'numeric' as const, minute: '2-digit' as const } : {}) }));
     }
   } catch { return wrap(raw); }
@@ -44,22 +45,24 @@ export function shown(value: unknown, look: Look = {}): string {
 }
 
 function Copy({ value, children }: { value: string; children: React.ReactNode }) {
+  const t = useT();
   const [done, setDone] = useState('');
   useEffect(() => {
     if (!done) return;
     const t = setTimeout(() => setDone(''), 1500);
     return () => clearTimeout(t);
   }, [done]);
-  return <button type="button" data-lk="copy" className="copy" title="Copy" onClick={() => {
+  return <button type="button" data-lk="copy" className="copy" title={t('table.copy')} onClick={() => {
     // The browser may refuse, or have no clipboard outside https.
-    Promise.resolve().then(() => navigator.clipboard.writeText(value)).then(() => setDone('Copied'), () => setDone('Could not copy'));
+    Promise.resolve().then(() => navigator.clipboard.writeText(value)).then(() => setDone(t('table.copied')), () => setDone(t('table.copyFailed')));
   }}>{children}<span role="status" className="muted ml-2 text-xs">{done}</span></button>;
 }
 
 function Inner({ type, value, look }: { type: string; value: unknown; look: Look }) {
+  const t = useT();
   if (type === 'boolean') {
     const on = value === true || value === 1 || value === '1' || value === 'true';
-    return <><Icon name={on ? 'check' : 'x'} className={'inline size-5 ' + (on ? 'tone-text-success' : 'tone-text-danger')} /><span className="sr-only">{on ? 'Yes' : 'No'}</span></>;
+    return <><Icon name={on ? 'check' : 'x'} className={'inline size-5 ' + (on ? 'tone-text-success' : 'tone-text-danger')} /><span className="sr-only">{on ? t('table.yes') : t('table.no')}</span></>;
   }
   if (type === 'image') {
     const size = look.size ?? 40;

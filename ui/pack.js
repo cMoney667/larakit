@@ -5,6 +5,10 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 rmSync('../rust/assets', { recursive: true, force: true });
 cpSync('../go/assets', '../rust/assets', { recursive: true });
+for (const to of ['../go/locales', '../rust/locales', '../cli/locales']) {
+  rmSync(to, { recursive: true, force: true });
+  cpSync('locales', to, { recursive: true });
+}
 for (const to of ['../go/packed', '../rust/packed']) {
   rmSync(to, { recursive: true, force: true });
   mkdirSync(to);

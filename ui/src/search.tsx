@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, fail, type Panel } from './api';
+import { useT } from './i18n';
 import { Icon } from './icons';
 
 type Found = { groups: { screen: string; label: string; results: { id: string; title: string; details: string[] }[] }[] };
@@ -11,6 +12,7 @@ const mac = /Mac|iPhone|iPad/.test(navigator.platform);
  * screen that may be searched, a few of each.
  */
 export function Search({ panel, wide }: { panel: Panel; wide?: boolean }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null), list = useId();
   const [text, setText] = useState(''), [found, setFound] = useState<Found>(), [problem, setProblem] = useState(''), [at, setAt] = useState(0);
   const open = () => { if (!dialog.current?.open) { dialog.current?.showModal(); input.current?.select(); } };
@@ -42,25 +44,25 @@ export function Search({ panel, wide }: { panel: Panel; wide?: boolean }) {
   };
   const hint = mac ? '⌘K' : 'Ctrl K';
   return <>
-    <button type="button" data-lk="search" aria-haspopup="dialog" aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'} title={wide ? undefined : `Search (${hint})`} aria-label={wide ? undefined : 'Search'}
+    <button type="button" data-lk="search" aria-haspopup="dialog" aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'} title={wide ? undefined : `${t('search.label')} (${hint})`} aria-label={wide ? undefined : t('search.label')}
       className={wide ? 'search-button input flex w-56 items-center gap-2 py-1.5 text-left text-sm max-md:hidden' : 'tool'} onClick={open}>
       <Icon name="search" className={wide ? 'muted size-4' : undefined} />
-      {wide && <><span className="muted flex-1">Search</span><kbd className="muted text-xs">{hint}</kbd></>}
+      {wide && <><span className="muted flex-1">{t('search.label')}</span><kbd className="muted text-xs">{hint}</kbd></>}
     </button>
-    {wide && <button type="button" data-lk="search-small" className="tool md:hidden" aria-label="Search" onClick={open}><Icon name="search" /></button>}
-    <dialog ref={dialog} data-lk="search-box" aria-label="Search" className="search-box surface m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] border p-0 shadow-xl"
+    {wide && <button type="button" data-lk="search-small" className="tool md:hidden" aria-label={t('search.label')} onClick={open}><Icon name="search" /></button>}
+    <dialog ref={dialog} data-lk="search-box" aria-label={t('search.label')} className="search-box surface m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] border p-0 shadow-xl"
       onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
       <div className="flex items-center gap-3 border-b px-4">
         <Icon name="search" className="muted size-5" />
         <input ref={input} type="search" role="combobox" aria-expanded={links.length > 0} aria-controls={list} aria-activedescendant={links[at] ? `${list}-${at}` : undefined} aria-autocomplete="list"
-          placeholder="Search" aria-label="Search" autoComplete="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent py-4 outline-none" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={keys} />
+          placeholder={t('search.label')} aria-label={t('search.label')} autoComplete="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent py-4 outline-none" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={keys} />
         <kbd className="muted text-xs">Esc</kbd>
       </div>
       <div className="max-h-[60vh] overflow-y-auto">
         {problem ? <p role="alert" className="danger px-4 py-6 text-sm">{problem}</p>
-          : text.trim().length < 2 ? <p className="muted px-4 py-6 text-center text-sm">Type at least two letters.</p>
-          : found && !links.length ? <p role="status" className="muted px-4 py-6 text-center text-sm">Nothing found.</p>
-          : <ul id={list} role="listbox" aria-label="Results" className="p-2">{found?.groups.map((g) => <li key={g.screen} role="presentation">
+          : text.trim().length < 2 ? <p className="muted px-4 py-6 text-center text-sm">{t('search.minChars')}</p>
+          : found && !links.length ? <p role="status" className="muted px-4 py-6 text-center text-sm">{t('search.empty')}</p>
+          : <ul id={list} role="listbox" aria-label={t('search.results')} className="p-2">{found?.groups.map((g) => <li key={g.screen} role="presentation">
             <p data-lk="search-group" className="muted px-2 pt-2 pb-1 text-xs font-semibold">{g.label}</p>
             <ul role="presentation">{g.results.map((r) => {
               const n = links.findIndex((l) => l.group === g && l.id === r.id);

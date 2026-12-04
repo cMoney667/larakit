@@ -29,6 +29,8 @@ export type Parts = {
     /** Where the fields are: `{field}` or a group with `items`. Only what is shown. `wrong` are the fields with an error. */
     layout: { columns: number; items: Place[]; spans: Record<string, number>; wrong: string[] } };
   dashboard: { widgets: { name: string; label: string; type: string; wide: boolean }[]; Widget: React.ComponentType<{ name: string }> };
+  loading: { kind: 'panel' | 'table' | 'form' | 'widget' | 'page' | 'inline'; widgetType?: string; columns?: number };
+  empty: { heading: string; description: string; resource?: string };
 };
 export type Part = keyof Parts;
 type Replacement<P extends Part> = React.ComponentType<Parts[P] & { Default: React.ComponentType<Parts[P]> }>;

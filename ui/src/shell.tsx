@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, fail, root, type Link, type Notification, type Panel } from './api';
 import { Menu } from './filters';
+import { t as translate, useT } from './i18n';
 import { Icon } from './icons';
 import { complain, say } from './notice';
 import { bars, Guard, replaces, Slot, type Parts } from './plugins';
@@ -16,7 +17,7 @@ async function post(href: string) {
   try {
     const r = await fetch(href, { method: 'POST', headers: { Accept: 'text/html, application/json', ...(token ? { 'X-XSRF-TOKEN': decodeURIComponent(token) } : {}) } });
     const data = r.headers.get('content-type')?.includes('json') ? await r.json() : {};
-    if (!r.ok) throw new Error(data.message || `Request failed (${r.status})`);
+    if (!r.ok) throw new Error(data.message || translate('form.requestFailed', { status: r.status }));
     if (r.redirected) location.href = r.url;
     else if (data.message) say(data.message);
     else location.reload();
@@ -39,15 +40,17 @@ function Avatar({ panel }: { panel: Panel }) {
 }
 
 function Modes({ theme: [, choose, choice] }: { theme: Theme }) {
-  return <div role="group" aria-label="Theme" data-lk="mode" className="grid grid-cols-3 gap-1">
-    {([['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'System', 'screen']] as const).map(([m, label, icon]) =>
+  const t = useT();
+  return <div role="group" aria-label={t('theme.label')} data-lk="mode" className="grid grid-cols-3 gap-1">
+    {([['light', t('theme.light'), 'sun'], ['dark', t('theme.dark'), 'moon'], ['system', t('theme.system'), 'screen']] as const).map(([m, label, icon]) =>
       <button key={m} type="button" data-name={m} title={label} aria-label={label} aria-pressed={choice === m} className="tool seg mx-0 w-full" onClick={() => choose(m)}><Icon name={icon} /></button>)}
   </div>;
 }
 
 function UserMenu({ panel, theme, place, rail }: { panel: Panel; theme: Theme; place: Place; rail: boolean }) {
+  const t = useT();
   const user = panel.user!, wide = place === 'side' && !rail;
-  return <Menu name="user" title="User menu" width={240} button={wide ? 'tool w-full justify-start gap-3 px-2' : 'avatar-btn rounded-full'} pad="p-2"
+  return <Menu name="user" title={t('user.menu')} width={240} button={wide ? 'tool w-full justify-start gap-3 px-2' : 'avatar-btn rounded-full'} pad="p-2"
     label={<><Avatar panel={panel} />{wide && <span className="min-w-0 flex-1 text-left"><span className="block truncate text-sm font-semibold">{user.name}</span>{user.detail && <span className="muted block truncate text-xs">{user.detail}</span>}</span>}</>}>
     <div className="border-b px-2 pb-3"><p className="truncate text-sm font-semibold">{user.name}</p>{user.detail && <p className="muted truncate text-xs">{user.detail}</p>}</div>
     {panel.theme.mode === 'system' && <div className="border-b py-2"><Modes theme={theme} /></div>}
@@ -58,6 +61,7 @@ function UserMenu({ panel, theme, place, rail }: { panel: Panel; theme: Theme; p
 const ago = (at: string) => shown(at, { format: 'since' });
 
 function Bell({ poll }: { poll: number }) {
+  const t = useT();
   const [list, setList] = useState<Notification[]>(), [unread, setUnread] = useState(0), [problem, setProblem] = useState('');
   const take = (a: { data: Notification[]; unread: number }) => { setList(a.data); setUnread(a.unread); setProblem(''); };
   const asked = useRef(0);
@@ -76,30 +80,31 @@ function Bell({ poll }: { poll: number }) {
   }, [poll]);
   const line = (n: Notification) => <>
     <span className={'grid size-9 shrink-0 place-items-center rounded-full ' + (n.color && ['gray', 'primary', 'info', 'success', 'warning', 'danger'].includes(n.color) ? 'tone-' + n.color : 'tone-gray')}><Icon name={n.icon || 'bell'} className="size-5" /></span>
-    <span className="min-w-0 flex-1"><span className={'block text-sm break-words ' + (n.read ? '' : 'font-semibold')}>{n.title}{!n.read && <span className="sr-only"> (unread)</span>}</span>{n.body && <span className="muted block text-sm break-words">{n.body}</span>}<span className="muted block text-xs">{ago(n.at)}</span></span>
+    <span className="min-w-0 flex-1"><span className={'block text-sm break-words ' + (n.read ? '' : 'font-semibold')}>{n.title}{!n.read && <span className="sr-only"> {t('notifications.unreadTag')}</span>}</span>{n.body && <span className="muted block text-sm break-words">{n.body}</span>}<span className="muted block text-xs">{ago(n.at)}</span></span>
     {!n.read && <span aria-hidden="true" className="unread mt-2 size-2 shrink-0 rounded-full" />}
   </>;
-  return <Menu name="notifications" title={unread ? `Notifications, ${unread} unread` : 'Notifications'} width={380} button="tool relative" pad="p-0" onOpen={load}
+  return <Menu name="notifications" title={unread ? t('notifications.unread', { count: unread }) : t('notifications.title')} width={380} button="tool relative" pad="p-0" onOpen={load}
     label={<><Icon name="bell" />{unread > 0 && <span data-lk="unread" className="count">{unread > 99 ? '99+' : unread}</span>}</>}>
-    <div className="flex items-center gap-3 border-b px-4 py-3"><p className="mr-auto font-semibold">Notifications</p>{unread > 0 && <button type="button" data-lk="read-all" className="text-sm underline" onClick={() => read({ all: true })}>Mark all as read</button>}</div>
+    <div className="flex items-center gap-3 border-b px-4 py-3"><p className="mr-auto font-semibold">{t('notifications.title')}</p>{unread > 0 && <button type="button" data-lk="read-all" className="text-sm underline" onClick={() => read({ all: true })}>{t('notifications.markAll')}</button>}</div>
     {problem && <p role="alert" className="danger px-4 py-3 text-sm">{problem}</p>}
-    {list?.length === 0 ? <div className="px-4 py-10 text-center"><Icon name="bell" className="muted mx-auto mb-2 size-8" /><p className="text-sm font-semibold">No notifications</p><p className="muted text-sm">New ones appear here.</p></div>
+    {list?.length === 0 ? <div className="px-4 py-10 text-center"><Icon name="bell" className="muted mx-auto mb-2 size-8" /><p className="text-sm font-semibold">{t('notifications.empty')}</p><p className="muted text-sm">{t('notifications.emptyHint')}</p></div>
       : <ul data-lk="notification-list" className="divide-y">{list?.map((n) => {
         const seen = () => { if (!n.read) read({ ids: [n.id] }); }, look = 'menu-line flex w-full items-start gap-3 px-4 py-3 text-left';
         return <li key={n.id} data-lk="notification" data-unread={!n.read || undefined}>{n.href ? <a href={n.href} className={look} onClick={seen} {...(n.href.startsWith('https://') ? { target: '_blank', rel: 'noreferrer' } : {})}>{line(n)}</a>
-          : n.read ? <div className={look}>{line(n)}</div> : <button type="button" className={look} title="Mark as read" onClick={seen}>{line(n)}</button>}</li>;
+          : n.read ? <div className={look}>{line(n)}</div> : <button type="button" className={look} title={t('notifications.markOne')} onClick={seen}>{line(n)}</button>}</li>;
       })}</ul>}
   </Menu>;
 }
 
 /** The buttons of plugins and the panel, the bell and the user menu. */
 function Tools({ panel, theme, place, rail = false }: { panel: Panel; theme: Theme; place: Place; rail?: boolean }) {
+  const t = useT();
   const [mode, choose] = theme;
   const buttons = <>
     {searchable(panel) && <Search panel={panel} wide={place === 'topbar'} />}
     {bars().map(([type, Part]) => <div key={type} data-lk="bar" data-name={type}><Guard fallback={null}><Part place={place} /></Guard></div>)}
     {panel.links?.map((l) => <Anchor key={l.label} link={l} className="tool" title={l.icon ? l.label : undefined}>{l.icon ? <><Icon name={l.icon} /><span className="sr-only">{l.label}</span></> : l.label}</Anchor>)}
-    {!panel.user && panel.theme.mode === 'system' && <button type="button" data-lk="mode" className="tool" title={mode === 'dark' ? 'Light mode' : 'Dark mode'} aria-label={mode === 'dark' ? 'Light mode' : 'Dark mode'} onClick={() => choose(mode === 'dark' ? 'light' : 'dark')}><Icon name={mode === 'dark' ? 'sun' : 'moon'} /></button>}
+    {!panel.user && panel.theme.mode === 'system' && <button type="button" data-lk="mode" className="tool" title={mode === 'dark' ? t('theme.toLight') : t('theme.toDark')} aria-label={mode === 'dark' ? t('theme.toLight') : t('theme.toDark')} onClick={() => choose(mode === 'dark' ? 'light' : 'dark')}><Icon name={mode === 'dark' ? 'sun' : 'moon'} /></button>}
     {panel.notifications && <Bell poll={panel.notifications.poll} />}
   </>;
   const user = panel.user && <UserMenu panel={panel} theme={theme} place={place} rail={rail} />;
@@ -147,6 +152,7 @@ const narrow = matchMedia('(width < 48rem)');
 /** Everything around a page. */
 export function Shell({ panel, theme, items, name, children }: { panel: Panel; theme: Theme; items: Parts['nav']['items']; name: string; children: ReactNode }) {
   const [mode, choose] = theme, top = panel.layout.nav === 'top', bar = panel.layout.topbar !== 'off';
+  const t = useT();
   const [small, setSmall] = useState(narrow.matches), [open, setOpen] = useState(false);
   const [kept, setKept] = useState(() => { try { return localStorage.getItem(key) === '1'; } catch { return false; } });
   const opener = useRef<HTMLButtonElement>(null), side = useRef<HTMLElement>(null);
@@ -167,8 +173,8 @@ export function Shell({ panel, theme, items, name, children }: { panel: Panel; t
   const free = !replaces('nav'), rail = !small && free && kept;
   const turn = () => { setKept(!kept); try { localStorage.setItem(key, kept ? '' : '1'); } catch { /* It is forgotten, nothing else. */ } };
   const nav = (layout: 'side' | 'top') => <Slot part="nav" own={Nav} props={{ name: panel.name, items, layout, mode, onMode: panel.theme.mode === 'system' ? () => choose(mode === 'dark' ? 'light' : 'dark') : undefined, rail, logo: panel.logo, logoDark: panel.logoDark, collapsible: panel.layout.groups === 'collapsible' }} />;
-  const toggle = small ? <button ref={opener} type="button" data-lk="menu" className="tool -ml-2" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}><Icon name="menu" /></button>
-    : free && <button type="button" data-lk="rail" className="tool" title={rail ? 'Widen menu' : 'Narrow menu'} aria-label={rail ? 'Widen menu' : 'Narrow menu'} aria-expanded={!rail} onClick={turn}><Icon name="side" /></button>;
+  const toggle = small ? <button ref={opener} type="button" data-lk="menu" className="tool -ms-2" aria-label={t('nav.open')} aria-expanded={open} onClick={() => setOpen(true)}><Icon name="menu" /></button>
+    : free && <button type="button" data-lk="rail" className="tool" title={rail ? t('nav.widen') : t('nav.narrow')} aria-label={rail ? t('nav.widen') : t('nav.narrow')} aria-expanded={!rail} onClick={turn}><Icon name="side" /></button>;
   // While a person types in a field, the tools must not start anew.
   const ToolsHere = useStable(() => <Tools panel={panel} theme={theme} place="topbar" />);
   const main = <main data-lk="main" data-name={name} className={'w-full min-w-0 p-4 sm:p-8 ' + (panel.layout.width === 'narrow' ? 'mx-auto max-w-5xl' : '')}>{children}</main>;
@@ -178,8 +184,8 @@ export function Shell({ panel, theme, items, name, children }: { panel: Panel; t
   const start = <>{toggle}{small && <Brand panel={panel} mode={mode} />}</>;
   return <div data-lk="panel" data-nav={panel.layout.nav} data-topbar={panel.layout.topbar} data-width={panel.layout.width} className="min-h-screen md:flex">
     {drawer && <div aria-hidden="true" className="fixed inset-0 z-30 bg-black/50" onClick={() => setOpen(false)} />}
-    <aside ref={side} data-lk="side" data-rail={rail || undefined} role={drawer ? 'dialog' : undefined} aria-modal={drawer || undefined} aria-label={drawer ? 'Menu' : undefined} inert={small && !open}
-      className={'surface-fill z-40 flex h-dvh shrink-0 flex-col border-r ' + (small ? 'fixed inset-y-0 left-0 w-72 max-w-[85vw] transition-transform motion-reduce:transition-none ' + (open ? '' : '-translate-x-full') : 'sticky top-0 ' + (rail ? 'w-18' : 'w-64'))}>
+    <aside ref={side} data-lk="side" data-rail={rail || undefined} role={drawer ? 'dialog' : undefined} aria-modal={drawer || undefined} aria-label={drawer ? t('nav.main') : undefined} inert={small && !open}
+      className={'surface-fill z-40 flex h-dvh shrink-0 flex-col border-e ' + (small ? 'fixed inset-y-0 start-0 w-72 max-w-[85vw] transition-transform motion-reduce:transition-none ' + (open ? '' : '-translate-x-full rtl:translate-x-full') : 'sticky top-0 ' + (rail ? 'w-18' : 'w-64'))}>
       <div className="flex min-h-0 flex-1 flex-col *:min-h-0">{nav('side')}</div>
       {!bar && !small && free && <div className={'flex px-3 pb-2 ' + (rail ? 'justify-center' : '')}>{toggle}</div>}
       {!bar && <Tools panel={panel} theme={theme} place="side" rail={rail} />}

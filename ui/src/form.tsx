@@ -2,7 +2,9 @@ import { createContext, useContext, useEffect, useRef, useState, type FormEvent,
 import { tone } from './cell';
 import { api, ApiError, fail, list, loginOf, type Layout, type Place, type RecordData, type Resource } from './api';
 import { Entry, one, titleOf } from './entry';
+import { useT } from './i18n';
 import { Icon } from './icons';
+import { Loading, useDelayed } from './loading';
 import { say, sure } from './notice';
 import { Slot } from './plugins';
 import { FieldView, holds, toForm, toSend, type Known, type Val, type Vals } from './field';
@@ -17,6 +19,7 @@ const FormField = ({ name }: { name: string }) => useContext(FieldContext)(name)
 /** Creates a record, or edits one. With `view` it only shows it, and offers to edit when the visitor may. */
 export function Form({ resource, layout, id, close, saved, view, edit, run, show }: { resource: Resource; layout: Layout['form']; id: string | null; close: (saved: boolean, id?: string) => void; saved?: () => void; view?: boolean; edit?: () => void;
   /** Runs one of the record's actions, from the top of its page. */ run?: (name: string) => void; /** Opens the record's view page. */ show?: () => void }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const [values, setValues] = useState<Vals>();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -57,7 +60,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
     // A field that is still in question from an earlier conflict stays so.
     for (const k of Object.keys(theirs)) if (!(k in both) && !same(mine[k], next[k])) both[k] = next[k];
     setValues(mine); setWas(next); setTheirs(both); setVersion(now.version);
-    setProblem('Someone else changed this record while you were editing. ' + (Object.keys(both).length ? 'Check the marked fields, then save again.' : 'Their changes are now in the form. Check it, then save again.'));
+    setProblem(Object.keys(both).length ? t('form.conflictCheckFields') : t('form.conflictApplied'));
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -68,7 +71,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
       if (id === null && again.current && saved) {
         // The same form, empty again, for the next record.
         again.current = false;
-        saved(); say('Saved. You can create the next one.');
+        saved(); say(t('form.savedCreateAnother'));
         raw.current = {}; const s = strings({}); setValues(s); setWas(s); setBusy(false);
         const to = fields.find((f) => f.look?.autofocus)?.key ?? fields.find((f) => f.type !== 'hidden')?.key;
         if (to) setTimeout(() => document.getElementById('f-' + to)?.focus());
@@ -94,9 +97,10 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
     return () => removeEventListener('beforeunload', stay);
   }, [changed]);
   const leave = async () => {
-    if (changed && !(await sure('Discard your changes?', 'Discard', true))) return;
+    if (changed && !(await sure(t('form.discardQuestion'), t('form.discard'), true))) return;
     close(false);
   };
+  const wait = useDelayed(!values && !problem);
   const shown = values ? fields.filter((f) => f.type !== 'hidden' && (holds(f.visibleWhen, values) || theirs[f.key] !== undefined)) : [];
   const places = (list: Place[]): Place[] => list.flatMap((p): Place[] => {
     if ('field' in p) return shown.some((f) => f.key === p.field) ? [p] : [];
@@ -116,10 +120,10 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
     if (view) return <Entry resource={resource} field={f} value={values[f.key]} cells={cells} />;
     return <FieldView id={'f-' + f.key} errorId={'e-' + f.key} url={`/${resource.name}/options/${f.key}`} field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={view || f.disabledOn?.includes(mode)}
       set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} onKnown={(c) => c.forEach((o) => know(f.key, String(o.value), o.value))}>
-      {theirs[f.key] !== undefined && <p data-lk="conflict" className="danger mt-1 text-sm">They saved: {list(theirs[f.key]).length ? f.type === 'checkbox' || f.type === 'toggle' ? (theirs[f.key] === 'true' ? 'Yes' : 'No') : <Labels url={`/${resource.name}/options/${f.key}`} options={f.options} settings={f.select} value={list(theirs[f.key])} /> : '(empty)'} <button type="button" className="underline" onClick={() => {
+      {theirs[f.key] !== undefined && <p data-lk="conflict" className="danger mt-1 text-sm">{t('form.theySaved')} {list(theirs[f.key]).length ? f.type === 'checkbox' || f.type === 'toggle' ? (theirs[f.key] === 'true' ? t('table.yes') : t('table.no')) : <Labels url={`/${resource.name}/options/${f.key}`} options={f.options} settings={f.select} value={list(theirs[f.key])} /> : t('form.empty')} <button type="button" className="underline" onClick={() => {
         setValues({ ...values, [f.key]: theirs[f.key] });
         setTheirs(({ [f.key]: _, ...rest }) => rest);
-      }}>Use theirs</button></p>}
+      }}>{t('form.useTheirs')}</button></p>}
     </FieldView>;
   };
   const ready = !!values, first = fields.find((f) => f.look?.autofocus)?.key;
@@ -130,44 +134,44 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
   const size = page ? { sm: 'max-w-3xl', md: 'max-w-5xl', lg: 'max-w-7xl', xl: 'max-w-[96rem]', full: 'max-w-none' }[wide]
     : { sm: 'max-w-sm', md: layout === 'drawer' ? 'max-w-md' : 'max-w-lg', lg: 'max-w-3xl', xl: 'max-w-5xl', full: 'max-w-none' }[wide];
   const name = id === null ? '' : cells ? titleOf(resource, cells, id) : '';
-  const heading = id === null ? `Create ${one(resource.label).toLocaleLowerCase()}` : view ? name || 'View' : name ? `Edit ${name}` : 'Edit';
+  const heading = id === null ? t('form.createItem', { label: one(resource.label).toLocaleLowerCase() }) : view ? name || t('form.view') : name ? t('form.editItem', { name }) : t('form.edit');
   // Fields outside any section sit on a card of their own, as sections do.
   const loose = tree.some((p) => 'field' in p);
   const actions = id === null ? [] : resource.actions.filter((a) => allowed.includes(a.name));
   const fieldsPart = values && <FieldContext value={draw}><Slot part="form" own={Fields} props={{ resource: resource.name, id, fields: shown.filter((f) => drawn.includes(f.key)).map(({ key, label, type }) => ({ key, label, type })), Field: FormField,
     layout: { columns: resource.form?.columns ?? 1, items: tree, spans: Object.fromEntries(shown.map((f) => [f.key, f.look?.span ?? 1])), wrong: Object.keys(errors) } }} /></FieldContext>;
   const notes = <>
-    {problem && login && <p role="alert" data-lk="signed-out" className="sign-in px-3 py-2 text-sm">{problem} <a href={login} target="_blank" rel="noopener" className="font-semibold underline">Sign in</a></p>}
+    {problem && login && <p role="alert" data-lk="signed-out" className="sign-in px-3 py-2 text-sm">{problem} <a href={login} target="_blank" rel="noopener" className="font-semibold underline">{t('page.signIn')}</a></p>}
     {problem && !login && <p role="alert" data-lk="error" className="danger">{problem}</p>}
     {unseen.length > 0 && <div role="alert" data-lk="error" className="danger text-sm">{unseen.map((k) => <p key={k}>{errors[k].join(' ')}</p>)}</div>}
   </>;
   const drawnFields = fieldsPart;
   if (page) {
-    const crumb = id === null ? 'Create' : view ? null : 'Edit';
+    const crumb = id === null ? t('form.create') : view ? null : t('form.edit');
     return <section data-lk="form" data-view={view || undefined} data-layout="page" aria-labelledby="form-title" className={size + ' mx-auto w-full'}>
       <header data-lk="title" className="mb-6">
-        <nav aria-label="Breadcrumb" data-lk="breadcrumb" className="muted mb-2 flex flex-wrap items-center gap-1.5 text-sm">
+        <nav aria-label={t('form.breadcrumb')} data-lk="breadcrumb" className="muted mb-2 flex flex-wrap items-center gap-1.5 text-sm">
           <a href={'#/' + resource.name} className="hover:underline">{resource.label}</a>
-          {id !== null && <><Icon name="right" className="size-3.5" />{view || !show ? <span aria-current={view ? 'page' : undefined}>{name || '…'}</span> : <a href="" className="hover:underline" onClick={(e) => { e.preventDefault(); show(); }}>{name || '…'}</a>}</>}
-          {crumb && <><Icon name="right" className="size-3.5" /><span aria-current="page">{crumb}</span></>}
+          {id !== null && <><Icon name="right" className="size-3.5 rtl:rotate-180" />{view || !show ? <span aria-current={view ? 'page' : undefined}>{name || '…'}</span> : <a href="" className="hover:underline" onClick={(e) => { e.preventDefault(); show(); }}>{name || '…'}</a>}</>}
+          {crumb && <><Icon name="right" className="size-3.5 rtl:rotate-180" /><span aria-current="page">{crumb}</span></>}
         </nav>
         <div className="flex flex-wrap items-center gap-3">
           <h1 id="form-title" className="mr-auto text-2xl font-semibold tracking-[-0.025em] break-words">{heading}</h1>
           {values && <div data-lk="page-actions" className="flex flex-wrap items-center gap-2">
-            {!view && show && <button type="button" data-lk="view" className="btn flex items-center gap-2" onClick={show}><Icon name="eye" className="size-4" />View</button>}
+            {!view && show && <button type="button" data-lk="view" className="btn flex items-center gap-2" onClick={show}><Icon name="eye" className="size-4" />{t('table.view')}</button>}
             {run && actions.map((a) => <button key={a.name} type="button" data-lk={'action-' + a.name} title={a.iconOnly ? a.label : undefined} aria-label={a.iconOnly ? a.label : undefined} className={'btn flex items-center gap-2' + tone(a.color, a.danger)} onClick={() => run(a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{!a.iconOnly && a.label}</button>)}
-            {view && editable && edit && <button type="button" data-lk="edit" className="btn primary flex items-center gap-2" onClick={edit}><Icon name="edit" className="size-4" />Edit</button>}
+            {view && editable && edit && <button type="button" data-lk="edit" className="btn primary flex items-center gap-2" onClick={edit}><Icon name="edit" className="size-4" />{t('table.edit')}</button>}
           </div>}
         </div>
       </header>
       <form onSubmit={submit} noValidate className="space-y-6">
         {notes}
-        {!values && !problem && <div aria-hidden="true" className="surface space-y-4 border p-6">{[60, 40, 75].map((w) => <span key={w} className="bone block h-4 rounded" style={{ width: w + '%' }} />)}</div>}
+        {!values && !problem && wait && <Loading kind="form" />}
         {values && (loose ? <div className="surface border p-6">{drawnFields}</div> : drawnFields)}
         {!view && <div data-lk="form-buttons" className="flex flex-wrap items-center gap-3">
-          <button data-lk="save" className="btn primary" disabled={busy || !values}>{id === null ? 'Create' : 'Save changes'}</button>
-          {id === null && saved && <button data-lk="save-another" className="btn" disabled={busy || !values} onClick={() => { again.current = true; }}>Create & create another</button>}
-          <button type="button" data-lk="cancel" className="btn" onClick={() => void leave()}>Cancel</button>
+          <button data-lk="save" className="btn primary" disabled={busy || !values}>{id === null ? t('form.create') : t('form.saveChanges')}</button>
+          {id === null && saved && <button data-lk="save-another" className="btn" disabled={busy || !values} onClick={() => { again.current = true; }}>{t('form.createAnother')}</button>}
+          <button type="button" data-lk="cancel" className="btn" onClick={() => void leave()}>{t('form.cancel')}</button>
         </div>}
       </form>
     </section>;
@@ -177,12 +181,13 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
       <form onSubmit={submit} noValidate className="space-y-4">
         <h2 id="form-title" data-lk="title" className="text-lg font-semibold tracking-[-0.02em]">{heading}</h2>
         {notes}
+        {!values && !problem && wait && <Loading kind="form" />}
         {drawnFields}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" data-lk="cancel" className="btn" onClick={() => void leave()}>{view ? 'Close' : 'Cancel'}</button>
-          {view && editable && edit && <button type="button" data-lk="edit" className="btn primary" onClick={edit}>Edit</button>}
-          {!view && id === null && saved && <button data-lk="save-another" className="btn" disabled={busy || !values} onClick={() => { again.current = true; }}>Create & create another</button>}
-          {!view && <button data-lk="save" className="btn primary" disabled={busy || !values}>{id === null ? 'Create' : 'Save changes'}</button>}
+          <button type="button" data-lk="cancel" className="btn" onClick={() => void leave()}>{view ? t('form.close') : t('form.cancel')}</button>
+          {view && editable && edit && <button type="button" data-lk="edit" className="btn primary" onClick={edit}>{t('table.edit')}</button>}
+          {!view && id === null && saved && <button data-lk="save-another" className="btn" disabled={busy || !values} onClick={() => { again.current = true; }}>{t('form.createAnother')}</button>}
+          {!view && <button data-lk="save" className="btn primary" disabled={busy || !values}>{id === null ? t('form.create') : t('form.saveChanges')}</button>}
         </div>
       </form>
     </dialog>

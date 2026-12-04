@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import { api, fail, type MenuPage } from './api';
+import { useT } from './i18n';
+import { Loading, useDelayed } from './loading';
 import { Guard, page as component } from './plugins';
 
 /** A page that a plugin brings. Larakit loads its data and shows what goes wrong. */
 export function PluginPage({ page: { type, label }, path }: { page: MenuPage & { type: string }; path: string }) {
+  const t = useT();
   const [data, setData] = useState<Record<string, unknown>>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
   const [again, setAgain] = useState(0);
+  const wait = useDelayed(data === undefined && busy);
   useEffect(() => {
     const stop = new AbortController();
     const [plugin, name] = type.split('/');
@@ -18,13 +22,13 @@ export function PluginPage({ page: { type, label }, path }: { page: MenuPage & {
     return () => stop.abort();
   }, [type, again]);
   const Part = component(type);
-  const problem = <p className="danger">This plugin does not work right now.</p>;
+  const problem = <p className="danger">{t('page.pluginError')}</p>;
   const reload = () => setAgain((n) => n + 1);
   return (
     <div aria-busy={busy}>
-      <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3"><h1 data-lk="title" className="mr-auto text-2xl font-bold">{label}</h1></div>
-      {error && <p role="alert" data-lk="error" className="danger mb-3 text-sm">{error} <button className="underline" onClick={reload}>Try again</button></p>}
-      {!Part ? problem : data === undefined ? busy && <p className="muted">Loading…</p>
+      <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3"><h1 data-lk="title" className="mr-auto text-2xl font-semibold tracking-[-0.025em]">{label}</h1></div>
+      {error && <p role="alert" data-lk="error" className="danger mb-3 text-sm">{error} <button className="underline" onClick={reload}>{t('page.tryAgain')}</button></p>}
+      {!Part ? problem : data === undefined ? busy && wait && <Loading kind="page" />
         : <Guard key={path} fallback={problem}><Part data={data} path={path} href={(p) => '#/' + type + (p ? '/' + p : '')} reload={reload} /></Guard>}
     </div>
   );

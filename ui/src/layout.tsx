@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Group, Place } from './api';
+import { useT } from './i18n';
 import { Icon } from './icons';
 import type { Parts } from './plugins';
 
@@ -16,6 +17,7 @@ function Items({ items, columns, ...all }: All & { items: Place[] }) {
 
 /** One tab at a time. A tab with an error opens, so the error is seen. */
 function Tabs({ group: g, ...all }: All & { group: Group }) {
+  const tr = useT();
   const id = useId(), tabs = g.items.filter((p): p is Group => 'items' in p);
   const [open, setOpen] = useState(0);
   const wrong = tabs.findIndex((t) => keys(t.items).some((k) => all.wrong.includes(k)));
@@ -31,7 +33,7 @@ function Tabs({ group: g, ...all }: All & { group: Group }) {
     <div role="tablist" className="tabs mb-4 flex gap-1 overflow-x-auto border-b">
       {tabs.map((t, i) => <button key={i} type="button" role="tab" id={id + 't' + i} data-lk="tab" aria-selected={i === now} aria-controls={id + 'p' + i} tabIndex={i === now ? 0 : -1}
         className="tab -mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap" onClick={() => setOpen(i)} onKeyDown={(e) => move(e, i)}>
-        {t.heading}{keys(t.items).some((k) => all.wrong.includes(k)) && <span className="danger ml-1.5" aria-label="has errors">●</span>}</button>)}
+        {t.heading}{keys(t.items).some((k) => all.wrong.includes(k)) && <span className="danger ml-1.5" aria-label={tr('form.hasErrors')}>●</span>}</button>)}
     </div>
     {tabs.map((t, i) => <div key={i} role="tabpanel" id={id + 'p' + i} aria-labelledby={id + 't' + i} hidden={i !== now}><Items {...all} columns={t.columns ?? 1} items={t.items} /></div>)}
   </div>;

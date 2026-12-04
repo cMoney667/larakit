@@ -350,6 +350,8 @@ If the component breaks, `Default` is shown.
 | `table` | `{resource, columns, rows, loading, actions, sort, onSort(key), onEdit(id), onView(id), onAction(id, name), Cell, selected, onSelect(ids), empty, striped, iconActions, viewButton, editButton}`. `onView` is there only with `view`. Use `<Cell column row>`. `row.can` says which buttons to show |
 | `form` | `{resource, id, fields, Field, layout}`. Use `<Field name>`. `id` is null for a new record |
 | `dashboard` | `{widgets, Widget}`. Use `<Widget name>` |
+| `loading` | `{kind, widgetType, columns}` where `kind` is `panel`, `table`, `form`, `widget`, `page` or `inline` |
+| `empty` | `{heading, description, resource}` rendered when a table has no matching rows |
 
 Search, pages, saving, errors and edit conflicts stay with Larakit. The server checks every request, whatever a component shows.
 
@@ -398,12 +400,15 @@ The panel brings the migration of these tables itself, only when roles are on. `
 
 ## Layout
 
-`layout` in the panel definition has `nav` (`side`, `top`), `topbar` (`on`, `off`), `width` (`full`, `narrow`), `form` (`dialog`, `drawer`, `page`)
-and `groups` (`fixed`, `collapsible`). With `collapsible`, a click on a heading of the side menu folds its group away, and the
+`layout` in the panel definition has `nav` (`side`, `top`), `topbar` (`on`, `off`), `width` (`full`, `narrow`), `form` (`dialog`, `drawer`, `page`), `groups` (`fixed`, `collapsible`) and `loadingDelay` (`0`..`10000` ms, default `150`). With `collapsible`, a click on a heading of the side menu folds its group away, and
 browser remembers it. The narrow menu and the top menu show every group.
 With `page`, forms are pages of their own: `#/{resource}/new`, `#/{resource}/{id}` to view and `#/{resource}/{id}/edit`. A new record
 opens for editing once it is saved; an edited one stays open with what was saved.
 The first of each is the default.
+
+## Localization
+
+`/api/panel` optionally includes `locale` (BCP/Filament code such as `"en"`, `"tr"`, `"pt_BR"` or `"ar"`), `dir` (`"ltr"` or `"rtl"`), and `messages` (a key-value translation map). See `locales.json` for all 64 bundled languages and the 5 default RTL locales (`ar`, `ckb`, `fa`, `he`, `ur`). Backends set `lang` and `dir` on `<html>`, translate `userMenu`'s log-out item via `messages["nav.logout"]`, and emit `data-loading-delay` on `#larakit` so the UI delays loading placeholders until that threshold elapses.
 
 ## Theme
 

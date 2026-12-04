@@ -5,6 +5,6 @@
 "languages":{"type":"array","items":{"enum":["go","rust"]},"minItems":1},
 "script":{"type":"string"},"style":{"type":"string"},
 "columns":{"$ref":"#/$defs/names"},"fields":{"$ref":"#/$defs/names"},"widgets":{"$ref":"#/$defs/names"},"pages":{"$ref":"#/$defs/names"},"bars":{"$ref":"#/$defs/names"},
-"replaces":{"type":"array","items":{"enum":["nav","topbar","table","form","dashboard"]},"uniqueItems":true},
+"replaces":{"type":"array","items":{"enum":["nav","topbar","table","form","dashboard","loading","empty"]},"uniqueItems":true},
 "permissions":{"type":"array","items":{"type":"string"}}},
 "$defs":{"names":{"type":"array","items":{"type":"string","pattern":"^[a-z0-9-]+$"}}}}

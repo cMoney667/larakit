@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { create } from './create.js';
 import { test } from './check.js';
 import { apply, planInstall, planRolesInstall, planRolesRemove, questions } from './install.js';
+import { listLocales, publishLocales } from './lang.js';
 
 const help = `larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--lang go|rust] [--local path] [--yes]
     Adds an admin panel to the Laravel Go or Rust project in this directory. It asks what it needs,
@@ -12,6 +13,10 @@ const help = `larakit install [--path /admin] [--roles | --no-roles] [--super id
 larakit roles install [--super id,id] [--yes]
 larakit roles remove [--yes]
     Turns roles on or off in a panel made by larakit install. Removing them keeps their tables and rows.
+
+larakit lang list
+larakit lang publish [locale...] [--all] [--dir lang/vendor/larakit] [--force]
+    Lists the 64 built-in languages or copies editable <locale>.json files into your app to override strings.
 
 larakit plugin new <id> [--lang go,rust] [--module github.com/you/larakit-id] [--local path]
     Creates a plugin in the directory larakit-<id>.
@@ -25,10 +30,12 @@ try {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     lang: { type: 'string' }, module: { type: 'string' }, local: { type: 'string' }, skip: { type: 'string' },
     path: { type: 'string' }, roles: { type: 'boolean' }, 'no-roles': { type: 'boolean' }, super: { type: 'string' },
+    dir: { type: 'string' }, all: { type: 'boolean' }, force: { type: 'boolean' },
     yes: { type: 'boolean', short: 'y' }, help: { type: 'boolean', short: 'h' } } });
   const [group, command, target, ...rest] = positionals;
   const allowed = group === 'install' ? ['lang', 'path', 'roles', 'no-roles', 'super', 'local', 'yes']
     : group === 'roles' ? (command === 'install' ? ['lang', 'super', 'yes'] : ['lang', 'yes'])
+    : group === 'lang' ? (command === 'publish' ? ['dir', 'all', 'force'] : [])
     : command === 'new' ? ['lang', 'module', 'local'] : ['skip'];
   const foreign = Object.keys(values).find((v) => v !== 'help' && !allowed.includes(v));
   const dir = process.cwd();
@@ -41,6 +48,8 @@ try {
     const options = await questions(values, { install: false });
     process.exitCode = await apply(dir, withWarning(planRolesInstall(dir, options), { ...options, roles: true }), values);
   } else if (group === 'roles' && command === 'remove' && !target) process.exitCode = await apply(dir, planRolesRemove(dir, values), values);
+  else if (group === 'lang' && command === 'list' && !target) listLocales();
+  else if (group === 'lang' && command === 'publish') publishLocales(dir, positionals.slice(2), values);
   else if (group !== 'plugin' || rest.length) throw new Error('Unknown command or option.\n\n' + help);
   else if (command === 'new' && target) console.log(create(target, values));
   else if (command === 'test') process.exitCode = await test(target ?? '.', values.skip);

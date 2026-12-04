@@ -1,6 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { NewOption } from './create';
+import { useT } from './i18n';
 import { Icon } from './icons';
+import { InlineSkeleton, useDelayed } from './loading';
 import { api, fail, type Choice, type Choosing } from './api';
 
 type Answer = { options: Choice[]; more: boolean };
@@ -20,7 +22,8 @@ const NEW = '\0new';
 
 /** A select with search, groups and several values. */
 export function Select({ id, label, value, onChange, options, settings = {}, chosen, load, create, invalid, describedBy, className = '' }: Props) {
-  const { multiple, searchable, clearable, maxItems, placeholder = 'Select an option' } = settings;
+  const t = useT();
+  const { multiple, searchable, clearable, maxItems, placeholder = t('form.selectPlaceholder') } = settings;
   const own = useId(), list = own + 'list';
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -45,10 +48,11 @@ export function Select({ id, label, value, onChange, options, settings = {}, cho
   const full = !!multiple && !!maxItems && value.length >= maxItems;
   const off = (o: Choice) => !!o.disabled || (full && !value.includes(key(o)));
   // The last row adds an option. It is there with the others, so the arrow keys reach it.
-  const adding: Choice | undefined = create && !full && (!load || found || problem) ? { value: NEW, label: query.trim() ? `New “${query.trim()}”` : 'New' } : undefined;
+  const adding: Choice | undefined = create && !full && (!load || found || problem) ? { value: NEW, label: query.trim() ? t('form.newQuoted', { query: query.trim() }) : t('table.new') } : undefined;
   const usable = [...shown.filter((o) => !off(o)), ...(adding ? [adding] : [])];
   const active = usable.find((o) => key(o) === at) ?? (searchable ? usable[0] : undefined);
   const optionId = (o: Choice) => own + 'o' + (o === adding ? 'new' : shown.indexOf(o));
+  const wait = useDelayed(!!(open && load && !found));
 
   const show = (start = '') => {
     if (open) return;
@@ -130,8 +134,8 @@ export function Select({ id, label, value, onChange, options, settings = {}, cho
   const control = { role: 'combobox', 'aria-haspopup': 'listbox' as const, 'aria-expanded': open, 'aria-controls': open ? list : undefined, 'aria-activedescendant': open && active ? optionId(active) : undefined };
   const empty = value.length === 0;
   const note = problem ? <p role="alert" className="danger px-3 py-2 text-sm">{problem}</p>
-    : load && !found ? <p role="status" className="muted px-3 py-2 text-sm">Loading…</p>
-    : shown.length === 0 ? <p role="status" className="muted px-3 py-2 text-sm">{words ? 'Nothing found.' : 'No options.'}</p> : null;
+    : load && !found ? (wait ? <InlineSkeleton /> : null)
+    : shown.length === 0 ? <p role="status" className="muted px-3 py-2 text-sm">{words ? t('table.empty') : t('form.noOptions')}</p> : null;
   const groups = [...new Set(shown.map((o) => o.group ?? ''))];
   const row = (o: Choice) => {
     const on = value.includes(key(o));
@@ -145,17 +149,17 @@ export function Select({ id, label, value, onChange, options, settings = {}, cho
     <div ref={box} data-lk="select" data-open={open || undefined} aria-invalid={invalid || undefined} className={'input flex items-center gap-1 !p-0 ' + className} onKeyDown={keys}>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1 self-stretch">
         {multiple && value.map((v) => <span key={v} data-lk="chip" className="badge ml-1 flex max-w-full items-center gap-1 py-0.5 pr-1 pl-2 text-sm first:ml-2"><span className="truncate">{chosen(v)}</span>
-          <button type="button" tabIndex={-1} aria-label={'Remove ' + chosen(v)} className="chip-remove" onClick={() => { onChange(value.filter((x) => x !== v)); button.current?.focus(); }}><Icon name="x" className="size-4" /></button></span>)}
+          <button type="button" tabIndex={-1} aria-label={t('form.removeItem', { label: chosen(v) })} className="chip-remove" onClick={() => { onChange(value.filter((x) => x !== v)); button.current?.focus(); }}><Icon name="x" className="size-4" /></button></span>)}
         <button ref={button} type="button" id={id} {...(searchable ? { role: 'combobox', 'aria-haspopup': 'dialog' as const, 'aria-expanded': open, 'aria-controls': open ? own + 'pop' : undefined } : control)} aria-label={label} aria-invalid={invalid || undefined} aria-describedby={describedBy}
           className={'min-h-10 min-w-12 flex-1 truncate py-2 text-left focus-visible:outline-none ' + (multiple && !empty ? 'pl-1' : 'pl-3')} onClick={() => (open ? hide() : show())}>
           {multiple ? (empty ? <span className="muted">{placeholder}</span> : <span className="sr-only">{value.map(chosen).join(', ')}</span>) : empty ? <span className="muted">{placeholder}</span> : chosen(value[0])}
         </button>
       </div>
-      {clearable && !empty && <button type="button" data-lk="clear" aria-label="Clear" className="icon-btn" onClick={() => { onChange([]); button.current?.focus(); }}><Icon name="x" className="size-4" /></button>}
+      {clearable && !empty && <button type="button" data-lk="clear" aria-label={t('table.clear')} className="icon-btn" onClick={() => { onChange([]); button.current?.focus(); }}><Icon name="x" className="size-4" /></button>}
       <span className={'muted mr-3 transition-transform motion-reduce:transition-none ' + (open ? 'rotate-180' : '')} onClick={() => (open ? hide() : show())}><Icon name="down" className="size-4" /></span>
       {open && <div ref={popup} id={own + 'pop'} role={searchable ? 'dialog' : undefined} aria-label={searchable ? label ?? placeholder : undefined} popover="manual" data-lk="options" className="popup surface border shadow-lg" onBlur={(e) => { const to = e.relatedTarget as Node | null; if (to && !popup.current?.contains(to) && !box.current?.contains(to)) hide(false); }}>
-        {searchable && <div className="border-b"><input ref={input} {...control} aria-label="Search" aria-autocomplete="list" autoComplete="off" className="search w-full px-3 py-2.5 text-sm" placeholder="Search" value={query} onChange={(e) => { setQuery(e.target.value); setAt(undefined); }} /></div>}
-        <div id={list} role="listbox" aria-label={label ?? 'Options'} aria-multiselectable={multiple || undefined} className="min-h-0 flex-1 overflow-y-auto p-1" onPointerDown={(e) => e.preventDefault()}>
+        {searchable && <div className="border-b"><input ref={input} {...control} aria-label={t('search.label')} aria-autocomplete="list" autoComplete="off" className="search w-full px-3 py-2.5 text-sm" placeholder={t('search.label')} value={query} onChange={(e) => { setQuery(e.target.value); setAt(undefined); }} /></div>}
+        <div id={list} role="listbox" aria-label={label ?? t('form.options')} aria-multiselectable={multiple || undefined} className="min-h-0 flex-1 overflow-y-auto p-1" onPointerDown={(e) => e.preventDefault()}>
           {groups.map((g) => {
             const rows: ReactNode = shown.filter((o) => (o.group ?? '') === g).map(row);
             return g ? <div key={g} role="group" aria-label={g}><p aria-hidden="true" data-lk="group" className="muted px-3 pt-2 pb-1 text-xs font-semibold">{g}</p>{rows}</div> : <div key="" role="presentation">{rows}</div>;
@@ -164,11 +168,11 @@ export function Select({ id, label, value, onChange, options, settings = {}, cho
             onPointerMove={() => setAt(NEW)} onClick={() => pick(adding)}><Icon name="plus" className="size-4" /><span className="min-w-0 break-words">{adding.label}</span></div></div>}
         </div>
         {note}
-        {more && <p className="muted border-t px-3 py-2 text-xs">Type to find more.</p>}
+        {more && <p className="muted border-t px-3 py-2 text-xs">{t('form.moreOptions')}</p>}
         {multiple && <div className="flex items-center gap-3 border-t px-3 py-2 text-xs">
-          <span role="status" className="muted mr-auto">{value.length}{maxItems ? ' / ' + maxItems : ''} chosen</span>
-          {!load && !maxItems && <button type="button" data-lk="all" className="underline" onClick={() => onChange([...new Set([...value, ...matches.filter((o) => !o.disabled).map(key)])])}>All</button>}
-          {!empty && <button type="button" data-lk="none" className="underline" onClick={() => onChange([])}>None</button>}
+          <span role="status" className="muted mr-auto">{t('form.chosenCount', { count: maxItems ? `${value.length} / ${maxItems}` : value.length })}</span>
+          {!load && !maxItems && <button type="button" data-lk="all" className="underline" onClick={() => onChange([...new Set([...value, ...matches.filter((o) => !o.disabled).map(key)])])}>{t('form.all')}</button>}
+          {!empty && <button type="button" data-lk="none" className="underline" onClick={() => onChange([])}>{t('form.none')}</button>}
         </div>}
       </div>}
     </div>
@@ -177,12 +181,13 @@ export function Select({ id, label, value, onChange, options, settings = {}, cho
 
 /** The select of a form field: the options come with the field or from the server. */
 export function FieldSelect({ url, options = [], settings = {}, value, onKnown, ...rest }: Omit<Props, 'options' | 'chosen' | 'load'> & { url: string; options?: Choice[]; onKnown: (c: Choice[]) => void }) {
+  const t = useT();
   const [known, learn] = useLabels(url, options, settings, value, onKnown);
   const chosen = (v: string) => known[v] ?? v;
   const [typed, setTyped] = useState<string>();
   if (settings.native) return (
     <select id={rest.id} className="input" aria-invalid={rest.invalid} aria-describedby={rest.describedBy} value={value[0] ?? ''} onChange={(e) => rest.onChange(e.target.value ? [e.target.value] : [])}>
-      {(settings.clearable || !value.length) && <option value="">{settings.placeholder ?? 'Select an option'}</option>}
+      {(settings.clearable || !value.length) && <option value="">{settings.placeholder ?? t('form.selectPlaceholder')}</option>}
       {!!value.length && !options.some((o) => key(o) === value[0]) && <option>{value[0]}</option>}
       {[...new Set(options.map((o) => o.group ?? ''))].map((g) => {
         const rows = options.filter((o) => (o.group ?? '') === g).map((o) => <option key={key(o)} value={key(o)} disabled={o.disabled}>{o.label}</option>);

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { root } from './api';
+import { useT } from './i18n';
 import { DatePicker } from './picker';
 import { Select } from './select';
 
@@ -38,22 +39,23 @@ export function useDates(days: number): [Choice, (c: Choice) => void] {
 }
 
 export function DateFilter({ days, choice, onChange }: { days: number; choice: Choice; onChange: (c: Choice) => void }) {
+  const t = useT();
   const [own, setOwn] = useState(choice.kind === 'own');
   const [first, last] = range(choice);
   const [from, setFrom] = useState(first), [to, setTo] = useState(last);
-  const kinds = [...counts(days).map((n) => ({ value: String(n), label: n === 1 ? 'Today' : `Last ${n} days` })),
-    { value: 'month', label: 'This month' }, { value: 'year', label: 'This year' }, { value: 'own', label: 'Choose dates' }];
+  const kinds = [...counts(days).map((n) => ({ value: String(n), label: n === 1 ? t('dates.today') : t('dates.lastDays', { days: n }) })),
+    { value: 'month', label: t('dates.thisMonth') }, { value: 'year', label: t('dates.thisYear') }, { value: 'own', label: t('dates.custom') }];
   const wrong = !from || !to || from > to;
   return (
     <div data-lk="dates" className="flex flex-wrap items-center gap-2 text-sm">
-      <Select label="Dates" className="!w-auto min-w-40" value={[own ? 'own' : choice.kind]} options={kinds} chosen={(v) => kinds.find((k) => k.value === v)?.label ?? v} onChange={([kind]) => {
+      <Select label={t('dates.label')} className="!w-auto min-w-40" value={[own ? 'own' : choice.kind]} options={kinds} chosen={(v) => kinds.find((k) => k.value === v)?.label ?? v} onChange={([kind]) => {
         setOwn(kind === 'own');
         if (kind === 'own') { setFrom(first); setTo(last); } else onChange({ kind, from: '', to: '' });
       }} />
       {own && <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (!wrong) onChange({ kind: 'own', from, to }); }}>
-        <DatePicker label="First day" className="w-44" required value={from} max={to || undefined} onChange={setFrom} />
-        <DatePicker label="Last day" className="w-44" required value={to} min={from || undefined} onChange={setTo} />
-        <button data-lk="apply-dates" className="btn" disabled={wrong}>Show</button>
+        <DatePicker label={t('dates.from')} className="w-44" required value={from} max={to || undefined} onChange={setFrom} />
+        <DatePicker label={t('dates.to')} className="w-44" required value={to} min={from || undefined} onChange={setTo} />
+        <button data-lk="apply-dates" className="btn" disabled={wrong}>{t('dates.show')}</button>
       </form>}
     </div>
   );

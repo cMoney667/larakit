@@ -21,6 +21,7 @@ Try the [live demo](https://demo.larakit.com) to see what you are building.
 - [Configuration](panel/configuration.md): name, address, access, sign-in, logo and the signed-in user.
 - [Navigation](panel/navigation.md): groups, icons and the order of the menu.
 - [Themes and layout](panel/themes-and-layout.md): colors, fonts, dark mode, a menu on top, where forms open.
+- [Localization](panel/localization.md): all 64 built-in languages, RTL, vendor publishing and custom overrides.
 - [Custom pages](panel/pages.md): a page of your own inside the panel.
 
 ## Resources
