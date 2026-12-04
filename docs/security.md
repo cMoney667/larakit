@@ -1,0 +1,136 @@
+---
+title: Security
+description: What Larakit does to keep a panel safe, and what is still your application's job.
+---
+
+# Security
+
+An admin panel can change everything in your application, so Larakit is safe by default. You don't turn any of the
+protections below on. This page says what each one does, how to change the few you can, and what is left to your
+application.
+
+To report a security problem, please don't open a public issue. [SECURITY.md](../SECURITY.md) explains how to report
+it privately.
+
+## What Larakit does
+
+### Nobody gets in by accident
+
+A panel needs an access rule. In Go, a `Panel` without `Access` stops the application from starting, with
+`larakit: Panel.Access is required`. In Rust, the rule is an argument of `Panel::new`, so a panel can't be made without
+one. `larakit install` writes a rule that lets in people who are logged in.
+
+`Access` runs first, for every address of the panel, before anything else of Larakit. A visitor it refuses gets 403,
+or with `Login` (Rust: `.login(...)`) is sent to the sign-in page, and the panel's requests answer 401. See
+[Permissions](permissions.md#who-may-enter).
+
+### Every check runs on the server
+
+Each address checks for itself: the screen, the record, the action, the field, the widget, the page. The UI hides
+what the visitor may not do, but hiding a button is never the check. Both test suites fail when a new address of the
+panel answers without asking for its permission. See [Permissions](permissions.md).
+
+The server also decides what a form may write:
+
+- A field that the form does not declare is never written, whatever the request sends.
+- A field that is hidden or disabled for the visitor keeps its value: a new record gets the default, an old one keeps
+  what it had.
+- A password field is never sent to the browser.
+- Conditions such as "show this field when another one says so" only help in the browser. The form's rules still
+  validate everything.
+
+### Forged requests
+
+Every request that changes something, such as saving, deleting, running an action or uploading, must carry the
+session's CSRF token. The panel's routes run in your application's `web` middleware, which checks the token (Go:
+`middleware.ValidateCSRFToken`, Rust: `PreventRequestForgery`). The UI sends it in the `X-XSRF-TOKEN`
+header, read from the `XSRF-TOKEN` cookie. If the token has expired, the UI asks for a new one once and tries again.
+"Log out" is a POST, so another site can't sign people out with a link.
+
+Keep the panel's path out of the exceptions of the CSRF middleware.
+
+### Headers
+
+Larakit adds these headers to the panel's answers, unless the answer has them already:
+
+| Header | Value | What it does |
+|---|---|---|
+| `Content-Security-Policy` | see below, on the panel's page | Lets the page run only its own scripts |
+| `X-Content-Type-Options` | `nosniff` | The browser trusts the declared type of a file and doesn't guess |
+| `X-Frame-Options` | `DENY` | No other site can show the panel in a frame, so nobody can trick a click |
+| `Referrer-Policy` | `same-origin` | Addresses of the panel are not sent to other sites |
+| `Cache-Control` | `no-store`, on the API | What an admin saw is not kept in the browser's cache, such as on a shared computer |
+
+The panel's page itself is sent with `Cache-Control: no-cache`, and its scripts and styles have addresses that change
+when the files do.
+
+### Content Security Policy
+
+The panel's page is sent with this policy, `larakit.DefaultCSP` in Go and `larakit::CSP` in Rust:
+
+```text
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:;
+font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';
+frame-ancestors 'none'
+```
+
+Only scripts from your own site run, so text that someone saved in a record can't become a script. Pictures may come
+from any `https:` address. Plugins' scripts are served from your site too, so they fit the policy.
+
+You can replace it with `CSP` (Rust: `.csp(...)`). Widen it rather than drop it, such as to load fonts from another
+site:
+
+```go
+CSP: strings.Replace(larakit.DefaultCSP, "font-src 'self' data:", "font-src 'self' data: https://fonts.example.com", 1),
+```
+
+```rust
+.csp(larakit::CSP.replace("font-src 'self' data:", "font-src 'self' data: https://fonts.example.com"))
+```
+
+`"-"` in Go, and an empty policy in Rust, sends none.
+
+### Uploads that can't run
+
+[File uploads](resources/uploads.md) are checked and stored with care:
+
+- The server checks the size (10 MB unless you set `MaxSize`, Rust: `max_size`) and the kind of file, detected from
+  its bytes, not from its name.
+- Files are stored under random names, in the screen's directory or the one you set.
+- Only visitors who may create or update records may upload.
+- The session remembers the last 50 files each visitor uploaded. A form may only point at those and at the files the
+  record already has, so nobody can attach another person's file by guessing its path.
+- A file is sent only to visitors who see the screen, and only from its field's directory.
+- Pictures (PNG, JPEG, GIF, WebP) are shown; every other file is downloaded. Both are sent with
+  `Content-Security-Policy: sandbox` and `nosniff`, so an uploaded HTML page or script can't run on your site.
+
+### Two people editing one record
+
+Each form remembers the version of the record it opened. When it is saved, the server compares it with the record as
+it is now, in one transaction on a locked row. If someone else changed it in between, nothing is written: the answer
+is 409 with the current values, and the form says so instead of overwriting their work. A save without a version is
+refused with 428.
+
+### Plugins
+
+A plugin runs with your application's full rights, on the server and in the browser. Its manifest's `permissions`
+tell people what it does; they don't limit it. Install only plugins you trust. A plugin's own routes are reachable
+only for people that `Access` lets in, but they check permissions for themselves. See [Plugins](plugins.md#routes).
+
+## What is still your application's job
+
+Larakit protects the panel. The application around it decides the rest:
+
+- **HTTPS.** Serve the application over HTTPS only, and set the session cookie to be sent only over HTTPS. Without
+  it, someone on the same network can read the session and act as the admin.
+- **Signing in.** Larakit doesn't sign people in; your application does, at the `Login` address. Limit how often
+  someone may try a password, and consider a second factor for admins.
+- **Trusted proxies.** Behind a load balancer or a proxy, tell the application which proxies to trust, so that it
+  knows the visitor's real address and whether the request came over HTTPS. The addresses of Larakit's own files leave the host
+  out, so they work either way.
+- **Who is an admin.** `Access`, `Can` and roles are code of yours. Test them like any other code, such as that a
+  visitor who is not an admin gets 403.
+- **Old files.** A file that is replaced, or whose record is deleted, stays on the disk. Delete it yourself when you
+  need to.
+- **A record of changes.** Larakit doesn't log who changed what. Add it in your form functions and actions if you need
+  one.

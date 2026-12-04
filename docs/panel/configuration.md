@@ -1,0 +1,301 @@
+---
+title: Configuration
+description: Every setting of a panel, from its name and address to the user menu, links and notifications.
+---
+
+# Configuration
+
+A panel has a name, an address and a rule for who may enter. Everything else is optional: the screens and the
+dashboard, sign-in and "Log out", a logo, the user menu, links and a bell for notifications.
+
+In Go a panel is a `*larakit.Panel` struct; name the fields you set. In Rust it is a builder: `Panel::new` takes the
+three required settings, and a method adds each of the others.
+
+```go
+func Panel() *larakit.Panel {
+	return &larakit.Panel{
+		Name:    "Blog",
+		Path:    "/admin",
+		Access:  func(r *web.Request) bool { return auth.Check(r) },
+		Screens: []larakit.Screen{Posts()},
+	}
+}
+```
+
+```rust
+pub fn panel() -> Panel {
+    Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
+        .screen(posts())
+}
+```
+
+## All settings
+
+| Go | Rust | What it does |
+|---|---|---|
+| `Name` | `Panel::new`, first argument | The name in the browser's tab, and at the top of the menu when there is no logo |
+| `Path` | `Panel::new`, second argument | Where the panel lives, such as `/admin` |
+| `Access` | `Panel::new`, third argument | Who may enter. Required |
+| `Login` | `.login(path)` | Where people sign in. See [Signing in](#signing-in) |
+| `Logout` | `.logout::<User>()` | Puts "Log out" in the user menu |
+| `User` | `.user(...)` | Who is using the panel. Turns on the user menu |
+| `UserMenu` | `.user_menu([...])` | More lines for the user menu |
+| `Links` | `.links([...])` | Buttons in the topbar |
+| `Notifications` | `.notifications(...)` | A bell in the topbar |
+| `Logo`, `LogoDark` | `.logo(path)`, `.logo_dark(path)` | A picture in place of the name, and the one for dark mode |
+| `Favicon` | `.favicon(path)` | The picture in the browser's tab |
+| `Icons` | `.icon(name, path)` | Icons of your own. See [Navigation](navigation.md#icons-of-your-own) |
+| `Screens` | `.screen(screen)` | The [resources](../resources/overview.md), in the order of the menu |
+| `Dashboard` | `.dashboard([...])` | The widgets of the first page. See [Dashboards](../dashboards.md) |
+| `Dates` | `.dates(days)` | A date filter on the dashboard. See [Dashboards](../dashboards.md) |
+| `Theme` | `.theme(...)` | Colors, fonts and dark mode. See [Themes and layout](themes-and-layout.md) |
+| `Layout` | `.layout(...)` | Where the menu is and where forms open. See [Themes and layout](themes-and-layout.md#layout) |
+| `CSP` | `.csp(policy)` | The Content Security Policy of the panel's page |
+| `Can` | `.can(...)` | Permissions by name. See [Permissions](../permissions.md) |
+| `Roles` | `.roles(...)` | Roles kept in the database. See [Permissions](../permissions.md) |
+| `Plugins` | `.plugin(plugin)` | Plugins. See [Plugins](../plugins.md) |
+
+In Rust, call `.screen(...)` and `.plugin(...)` once for each screen or plugin. `.user_menu(...)`, `.links(...)` and
+`.dashboard(...)` take the whole list at once.
+
+## Name and path
+
+`Path` is made of lowercase letters, digits and dashes, in one or more parts that each start with `/`: `/admin`,
+`/backoffice`, `/blog/admin`. Any other path stops the application.
+
+The panel's page is at the path itself. Its JSON is below `{path}/api/`, and "Log out" posts to `{path}/logout`.
+Inside the page, addresses start with `#`, such as `/admin#/posts`.
+
+## Access
+
+`Access` runs on every request to the panel. It decides who may enter at all; [permissions](../permissions.md) decide
+what they may do inside.
+
+In Go, a panel without `Access` refuses to start: registering it fails with `larakit: Panel.Access is required`. In
+Rust, `Panel::new` takes it as its third argument. Either way a panel is never open by accident.
+
+`larakit::user_id(request)` in Rust gives the id of the user logged in on the request, or `None` for a guest. In Go,
+`auth.Check(r)` from go.laravel.com does the same job. A rule can ask more. In Go it can read the user, here a field
+`IsAdmin` of your own `User` model; in Rust it can compare the id with a list:
+
+```go
+Access: func(r *web.Request) bool {
+	user := auth.User[models.User](r)
+	return user != nil && user.IsAdmin
+},
+```
+
+```rust
+const ADMINS: &[&str] = &["1", "2"];
+
+Panel::new("Blog", "/admin", |request| {
+    larakit::user_id(request).is_some_and(|id| ADMINS.contains(&id))
+})
+```
+
+In Rust the rule is not async, so it can't load the user from the database. Use `user_id` there, and keep finer rules
+for [permissions](../permissions.md).
+
+## Signing in
+
+Larakit uses your application's sign-in. Without `Login`, a visitor that `Access` refuses gets a 403 page. With it,
+they are sent to your sign-in page, and the panel's JSON requests answer 401. Then the UI keeps an open form as it
+is, and asks the visitor to sign in again in another tab, so nothing they typed is lost.
+
+```go
+Login: "/login",
+```
+
+```rust
+.login("/login")
+```
+
+## The user menu
+
+`User` says who is using the panel. With it, the topbar has a menu with the person's name, a line below it and a
+picture. Without it, or when it gives nothing, there is no user menu.
+
+```go
+User: func(r *web.Request) *larakit.Visitor {
+	user := auth.User[models.User](r)
+	if user == nil {
+		return nil
+	}
+	return &larakit.Visitor{Name: user.Name, Detail: user.Email}
+},
+Logout:   auth.Logout,
+UserMenu: []larakit.Link{{Label: "Profile", Href: "/profile", Icon: "user"}},
+```
+
+```rust
+.user(|request| async move {
+    let user: Option<User> = request.user().await?;
+    Ok(user.map(|u| Visitor {
+        name: u.name,
+        detail: u.email,
+        ..Default::default()
+    }))
+})
+.logout::<User>()
+.user_menu([Link::new("Profile", "/profile").icon("user")])
+```
+
+A `Visitor` has:
+
+| Go | Rust | What it is |
+|---|---|---|
+| `Name` | `name` | The person's name |
+| `Detail` | `detail` | A line below the name, such as an email address |
+| `Avatar` | `avatar` | The address of a picture. Without one, the initials are shown |
+
+`Logout` puts "Log out" at the end of the user menu. It sends a POST to `{path}/logout`, which signs the person out
+and sends them to `Login`, or to `/` without it. In Go, pass a function that signs out, usually `auth.Logout`. In
+Rust, name your user type: `.logout::<User>()`. It must implement `laravel::auth::Authenticatable`.
+
+`UserMenu` adds lines above "Log out", such as a profile page. They are [links](#links).
+
+## Links
+
+`Links` are buttons in the topbar. A link with an icon shows only the icon, with its label as a tooltip.
+
+```go
+Links: []larakit.Link{
+	{Label: "Website", Href: "/", Icon: "globe"},
+	{Label: "Help", Href: "https://example.com/help", Icon: "help",
+		Allow: func(ctx context.Context) bool { return auth.Check(ctx) }},
+},
+```
+
+```rust
+.links([
+    Link::new("Website", "/").icon("globe"),
+    Link::new("Help", "https://example.com/help")
+        .icon("help")
+        .allow(|request| larakit::user_id(request).is_some()),
+])
+```
+
+| Go | Rust | What it does |
+|---|---|---|
+| `Label` | `Link::new(label, _)` | The text. Required |
+| `Href` | `Link::new(_, href)` | A path on this site such as `/profile`, a panel address such as `#/posts`, or an address that starts with `https://` |
+| `Icon` | `.icon(name)` | A [built-in icon](navigation.md#built-in-icons) or one of your own |
+| `Post` | `.post()` | Sends a POST with the CSRF token instead of opening the address. `Href` must then be a path on this site |
+| `Allow` | `.allow(...)` | Who sees the link. The default is everyone in the panel |
+
+A link without a label, or with any other kind of address, stops the application. The same goes for an unknown icon.
+
+`Allow` only hides the link. The page it points to must check for itself.
+
+## Logo and favicon
+
+Without a logo, the panel shows its name at the top of the menu. `Logo` puts a picture there instead, and `LogoDark`
+is the one used in dark mode. `Favicon` is the picture in the browser's tab.
+
+```go
+Logo:     "/img/logo.svg",
+LogoDark: "/img/logo-dark.svg",
+Favicon:  "/img/icon.svg",
+```
+
+```rust
+.logo("/img/logo.svg")
+.logo_dark("/img/logo-dark.svg")
+.favicon("/img/icon.svg")
+```
+
+Each is a path on your own site, starting with `/`, such as a file in your application's public folder. Another site's
+address stops the application. When the menu is narrowed to icons, the first letter of the name shows instead.
+
+## Notifications
+
+`Notifications` puts a bell in the topbar, with a count of unread notifications. Your application keeps them, such as
+in a table; Larakit asks for them and tells you which ones were read.
+
+```go
+Notifications: &larakit.Notifications{
+	List: func(ctx context.Context) ([]larakit.Notification, error) {
+		return []larakit.Notification{
+			{ID: "1", Title: "Post published", Icon: "check", Color: "success", Href: "#/posts", At: time.Now()},
+		}, nil
+	},
+	Read: func(ctx context.Context, ids []string, all bool) error { return nil },
+	Poll: time.Minute,
+},
+```
+
+```rust
+.notifications(
+    Notifications::new(
+        |_request| async {
+            Ok(vec![Notification {
+                id: "1".into(),
+                title: "Post published".into(),
+                icon: "check".into(),
+                color: "success".into(),
+                href: "#/posts".into(),
+                at: Timestamp::now(),
+                ..Default::default()
+            }])
+        },
+        |_request, _ids, _all| async { Ok(()) },
+    )
+    .poll(Duration::from_secs(60)),
+)
+```
+
+| Go | Rust | What it does |
+|---|---|---|
+| `List` | `Notifications::new`, first argument | The visitor's notifications, newest first. At most 100 are shown |
+| `Read` | `Notifications::new`, second argument | Marks the visitor's notifications as read: the ones in `ids`, or all of them when `all` is true |
+| `Poll` | `.poll(every)` | Looks for new ones this often. Without it, only when the panel opens |
+
+`List` and `Read` must only touch the visitor's own notifications. In Go, both are required.
+
+A `Notification` has `ID`, `Title`, `Body`, `Icon`, `Color`, `Href`, `At` and `Read` (Rust: the same in lower case).
+`Color` is one of `gray`, `primary`, `info`, `success`, `warning` or `danger`. `Href` is an address as for a
+[link](#links); a click opens it and marks the notification as read. A notification without `Href` is marked as
+read when it is clicked. In Go, a notification without `At` gets the current time; in Rust, set `at` yourself.
+
+The bell has a permission of its own, `notifications`. See [Permissions](../permissions.md).
+
+## Content Security Policy
+
+The panel's page is sent with a strict Content Security Policy: only its own scripts, and nothing may frame it. The
+policy is `larakit.DefaultCSP` in Go and `larakit::CSP` in Rust. To load images from another site, widen it rather
+than drop it:
+
+```go
+CSP: larakit.DefaultCSP + "; img-src 'self' data: blob: https://images.example.com",
+```
+
+```rust
+.csp(format!("{}; img-src 'self' data: blob: https://images.example.com", larakit::CSP))
+```
+
+To send no policy at all, set `CSP: "-"` in Go or `.csp("")` in Rust. [Security](../security.md) explains what else
+the panel sends.
+
+## Checking a panel
+
+When the application starts, it checks the panel: the path, `Access`, the theme and layout, every screen, widget,
+link, icon and plugin. A panel that fails stops the application with a message that names the problem. Call the same
+check in a test, so a mistake shows before you deploy:
+
+```go
+func TestPanel(t *testing.T) {
+	if err := admin.Panel().Check(); err != nil {
+		t.Fatal(err)
+	}
+}
+```
+
+```rust
+#[test]
+fn panel_is_valid() {
+    crate::admin::panel().check().unwrap();
+}
+```
+
+`Permissions()` in Go and `.permissions()` in Rust list every permission of the panel by name. See
+[Permissions](../permissions.md).

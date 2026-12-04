@@ -10,6 +10,12 @@
 </p>
 
 <p align="center">
+  <a href="https://demo.larakit.com"><img alt="Try the live demo" src="docs/images/demo-button.svg" height="52"></a>
+  &nbsp;
+  <a href="docs/README.md"><img alt="Read the docs" src="docs/images/docs-button.svg" height="52"></a>
+</p>
+
+<p align="center">
   <a href="https://www.npmjs.com/package/larakit"><img alt="npm" src="https://img.shields.io/npm/v/larakit?label=npm"></a>
   <a href="https://crates.io/crates/larakit"><img alt="crates.io" src="https://img.shields.io/crates/v/larakit"></a>
   <a href="https://pkg.go.dev/github.com/larakitdev/larakit-go"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/larakitdev/larakit-go.svg"></a>
