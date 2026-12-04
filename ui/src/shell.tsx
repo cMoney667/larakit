@@ -6,6 +6,7 @@ import { complain, say } from './notice';
 import { bars, Guard, replaces, Slot, type Parts } from './plugins';
 import type { useTheme } from './theme';
 import { shown } from './cell';
+import { Search, searchable } from './search';
 
 type Theme = ReturnType<typeof useTheme>;
 type Place = 'topbar' | 'side';
@@ -95,6 +96,7 @@ function Bell({ poll }: { poll: number }) {
 function Tools({ panel, theme, place, rail = false }: { panel: Panel; theme: Theme; place: Place; rail?: boolean }) {
   const [mode, choose] = theme;
   const buttons = <>
+    {searchable(panel) && <Search panel={panel} wide={place === 'topbar'} />}
     {bars().map(([type, Part]) => <div key={type} data-lk="bar" data-name={type}><Guard fallback={null}><Part place={place} /></Guard></div>)}
     {panel.links?.map((l) => <Anchor key={l.label} link={l} className="tool" title={l.icon ? l.label : undefined}>{l.icon ? <><Icon name={l.icon} /><span className="sr-only">{l.label}</span></> : l.label}</Anchor>)}
     {!panel.user && panel.theme.mode === 'system' && <button type="button" data-lk="mode" className="tool" title={mode === 'dark' ? 'Light mode' : 'Dark mode'} aria-label={mode === 'dark' ? 'Light mode' : 'Dark mode'} onClick={() => choose(mode === 'dark' ? 'light' : 'dark')}><Icon name={mode === 'dark' ? 'sun' : 'moon'} /></button>}
@@ -110,15 +112,26 @@ function Brand({ panel, mode, rail }: { panel: Pick<Panel, 'name' | 'logo' | 'lo
   return <a href="#/" data-lk="brand" title={rail ? panel.name : undefined} className="flex min-w-0 items-center text-lg font-bold">{rail ? <span className="avatar grid size-9 place-items-center rounded-lg text-sm">{[...panel.name][0]}<span className="sr-only">{panel.name}</span></span> : logo ? <img src={logo} alt={panel.name} className="h-8 max-w-full" /> : <span className="truncate">{panel.name}</span>}</a>;
 }
 
-function Nav({ name, items, layout, mode, rail = false, logo, logoDark }: Parts['nav']) {
+function Nav({ name, items, layout, mode, rail = false, logo, logoDark, collapsible }: Parts['nav']) {
   const top = layout === 'top', groups = [...new Set(items.map((i) => i.group ?? ''))].sort((a, b) => Number(a !== '') - Number(b !== ''));
   const brand = <Brand panel={{ name, logo: logo ?? '', logoDark: logoDark ?? '' }} mode={mode} rail={rail} />;
+  // Groups folded away, remembered by the browser. The narrow menu and the top menu show every group.
+  const [folded, setFolded] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(foldedKey) ?? '[]'); } catch { return []; } });
+  const folds = !!collapsible && !top && !rail;
+  const fold = (g: string) => {
+    const now = folded.includes(g) ? folded.filter((x) => x !== g) : [...folded, g];
+    setFolded(now);
+    try { localStorage.setItem(foldedKey, JSON.stringify(now)); } catch { /* It is forgotten, nothing else. */ }
+  };
   return <nav data-lk="nav" aria-label="Main" className={top ? 'flex min-w-0 flex-1 items-center gap-4' : 'flex min-h-0 flex-col'}>
     <div className={top ? 'max-w-40 shrink-0' : 'flex h-16 shrink-0 items-center ' + (rail ? 'justify-center' : 'px-5')}>{brand}</div>
     <div className={top ? 'flex min-w-0 items-center gap-1 overflow-x-auto p-1' : 'min-h-0 flex-1 overflow-y-auto p-3'}>
       {groups.map((g, n) => <Fragment key={g}>
-        {g && !top && (rail ? n > 0 && <div className="mx-2 my-3 border-t" /> : <p data-lk="nav-group" className={'muted px-3 pb-1 text-xs font-semibold ' + (n ? 'pt-5' : 'pt-1')}>{g}</p>)}
-        {items.filter((i) => (i.group ?? '') === g).map((i) => <a data-lk="nav-item" data-name={i.name} key={i.name} href={i.href} title={rail ? i.label : undefined} aria-current={i.current ? 'page' : undefined} className={'navlink flex items-center gap-3 text-sm font-medium whitespace-nowrap aria-[current]:font-semibold ' + (rail ? 'mb-1 justify-center p-2.5' : top ? 'px-3 py-2' : 'mb-1 px-3 py-2')}>
+        {g && !top && (rail ? n > 0 && <div className="mx-2 my-3 border-t" /> : folds
+          ? <button type="button" data-lk="nav-group" aria-expanded={!folded.includes(g)} className={'nav-group muted flex w-full items-center gap-1 rounded-md px-3 pb-1 text-left text-xs font-semibold ' + (n ? 'pt-5' : 'pt-1')} onClick={() => fold(g)}>
+            <span className="flex-1">{g}</span><Icon name="down" className={'size-3.5 transition-transform motion-reduce:transition-none ' + (folded.includes(g) ? '-rotate-90' : '')} /></button>
+          : <p data-lk="nav-group" className={'muted px-3 pb-1 text-xs font-semibold ' + (n ? 'pt-5' : 'pt-1')}>{g}</p>)}
+        {items.filter((i) => (i.group ?? '') === g && !(folds && g && folded.includes(g))).map((i) => <a data-lk="nav-item" data-name={i.name} key={i.name} href={i.href} title={rail ? i.label : undefined} aria-current={i.current ? 'page' : undefined} className={'navlink flex items-center gap-3 text-sm font-medium whitespace-nowrap aria-[current]:font-semibold ' + (rail ? 'mb-1 justify-center p-2.5' : top ? 'px-3 py-2' : 'mb-1 px-3 py-2')}>
           {i.icon ? <Icon name={i.icon} /> : rail ? <span aria-hidden="true" className="grid size-5 place-items-center font-semibold">{[...i.label][0]}</span> : null}<span className={rail ? 'sr-only' : 'truncate'}>{i.label}</span></a>)}
       </Fragment>)}
     </div>
@@ -127,7 +140,7 @@ function Nav({ name, items, layout, mode, rail = false, logo, logoDark }: Parts[
 
 const Bar = ({ start, Tools }: Parts['topbar']) => <div data-lk="topbar" className="flex h-16 items-center gap-3 border-b px-4 sm:px-6"><div className="mr-auto flex min-w-0 items-center gap-2">{start}</div><Tools /></div>;
 
-const key = `larakit:${root.dataset.path}:rail`;
+const key = `larakit:${root.dataset.path}:rail`, foldedKey = `larakit:${root.dataset.path}:folded`;
 const narrow = matchMedia('(width < 48rem)');
 
 /** Everything around a page. */
@@ -152,7 +165,7 @@ export function Shell({ panel, theme, items, name, children }: { panel: Panel; t
   // A plugin's menu does not know about the narrow form.
   const free = !replaces('nav'), rail = !small && free && kept;
   const turn = () => { setKept(!kept); try { localStorage.setItem(key, kept ? '' : '1'); } catch { /* It is forgotten, nothing else. */ } };
-  const nav = (layout: 'side' | 'top') => <Slot part="nav" own={Nav} props={{ name: panel.name, items, layout, mode, onMode: panel.theme.mode === 'system' ? () => choose(mode === 'dark' ? 'light' : 'dark') : undefined, rail, logo: panel.logo, logoDark: panel.logoDark }} />;
+  const nav = (layout: 'side' | 'top') => <Slot part="nav" own={Nav} props={{ name: panel.name, items, layout, mode, onMode: panel.theme.mode === 'system' ? () => choose(mode === 'dark' ? 'light' : 'dark') : undefined, rail, logo: panel.logo, logoDark: panel.logoDark, collapsible: panel.layout.groups === 'collapsible' }} />;
   const toggle = small ? <button ref={opener} type="button" data-lk="menu" className="tool -ml-2" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}><Icon name="menu" /></button>
     : free && <button type="button" data-lk="rail" className="tool" title={rail ? 'Widen menu' : 'Narrow menu'} aria-label={rail ? 'Widen menu' : 'Narrow menu'} aria-expanded={!rail} onClick={turn}><Icon name="side" /></button>;
   // While a person types in a field, the tools must not start anew.

@@ -15,11 +15,11 @@ export type Action = { name: string; label: string; confirm: string; danger: boo
 export type Button = { label?: string; icon?: string; color?: string; iconOnly?: boolean; noIcon?: boolean; inMenu?: boolean };
 export type Link = { label: string; href: string; icon: string; post: boolean };
 export type Notification = { id: string; title: string; body: string; icon: string; color: string; href: string; at: string; read: boolean };
-export type Resource = { name: string; label: string; icon?: string; group?: string; columns: Column[]; fields: Field[]; actions: Action[]; canCreate: boolean; form?: FormLayout; view?: boolean; headerActions?: Action[];
+export type Resource = { name: string; label: string; icon?: string; group?: string; globalSearch?: boolean; columns: Column[]; fields: Field[]; actions: Action[]; canCreate: boolean; form?: FormLayout; view?: boolean; headerActions?: Action[];
   filters?: Field[]; bulk?: Action[]; sort?: string; perPage?: number; perPages?: number[]; table?: { striped?: boolean; iconActions?: boolean; viewButton?: Button; editButton?: Button; textButtons?: boolean; poll?: number; empty?: string; emptyDescription?: string } };
 export type Tokens = Record<string, string>;
 export type Theme = { preset: string; mode: 'system' | 'light' | 'dark'; tokens: Tokens; light: Tokens; dark: Tokens; stylesheets: string[] };
-export type Layout = { nav: 'side' | 'top'; topbar?: 'on' | 'off'; width: 'full' | 'narrow'; form: 'dialog' | 'drawer' | 'page' };
+export type Layout = { nav: 'side' | 'top'; topbar?: 'on' | 'off'; width: 'full' | 'narrow'; form: 'dialog' | 'drawer' | 'page'; groups?: 'fixed' | 'collapsible' };
 export type Panel = { logo?: string; logoDark?: string; icons?: Record<string, string>; user?: { name: string; detail: string; avatar: string } | null; userMenu?: Link[]; links?: Link[]; notifications?: { poll: number } | null; protocol: number; name: string; theme: Theme; layout: Layout; dates: number; dashboard: Widget[]; pages: { type: string; label: string; icon?: string; group?: string }[]; plugins: { id: string; name: string; version: string; script: string; style: string; replaces: string[]; bars?: string[] }[]; resources: Resource[] };
 export type Widget = { name: string; label: string; type: string; wide: boolean; poll: number };
 export type Stat = { label: string; value: unknown; note: string; screen: string };

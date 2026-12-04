@@ -6,6 +6,7 @@ Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel
 |---|---|
 | `GET {p}` | HTML shell that loads the UI. Never cached without asking; file addresses carry a content id, and files are sent as Brotli or gzip when the browser accepts it |
 | `GET {p}/api/panel` | Panel definition, see `panel.schema.json` |
+| `GET {p}/api/search?q=` | `{groups: [{screen, label, results: [{id, title, details}]}]}`, see Global search |
 | `GET {p}/api/dashboard/{widget}` | What a widget shows, see Dashboard |
 | `GET {p}/api/plugins/{id}/pages/{page}` | What a plugin's page shows, see Pages |
 | `GET {p}/api/{resource}?page&perPage&search&sort&filter.{name}` | `{data: [{id, cells, can}], total, page, lastPage}`, see Tables |
@@ -50,6 +51,15 @@ it refuses from `GET {p}` to that address, and its requests under `{p}/api/` ans
 they answer 403. On 401, and when a request was sent to a page that is not JSON, the UI keeps an open form as it is and
 asks the visitor to sign in again in another tab, with a link to `login`. On 419 it asks for a new token once and tries again.
 A form that has changes asks before it closes.
+
+## Global search
+
+A resource with `globalSearch` true is searched from the box at the top of the panel (⌘K or Ctrl+K). Go: `GloballySearchable()`,
+Rust: `.globally_searchable()`. It needs a searchable column. `GET {p}/api/search?q=` searches its searchable columns, as the
+table's search does, and answers with up to 5 records of each such screen, newest first, that the visitor may see.
+A result's `title` is the first searchable column, `details` the others. Screens with nothing found are left out; `q` shorter
+than two letters finds nothing, and longer than 100 is 422. A result opens the record's view, or its form when the screen has
+no view. In a dialog or a drawer too, `#/{resource}/{id}` and `#/{resource}/{id}/edit` open the record above its table.
 
 ## Actions
 
@@ -288,7 +298,7 @@ If the component breaks, `Default` is shown.
 
 | Part | Gets |
 |---|---|
-| `nav` | `{name, items: [{name, label, href, current, icon, group}], layout, mode, onMode, rail, logo, logoDark}`. Larakit has its own theme button. A replaced menu is never narrowed (`rail`). Without `onMode` the mode is fixed |
+| `nav` | `{name, items: [{name, label, href, current, icon, group}], layout, mode, onMode, rail, logo, logoDark, collapsible}`. Larakit has its own theme button. A replaced menu is never narrowed (`rail`). Without `onMode` the mode is fixed |
 | `topbar` | `{start, Tools}`. `start` is the menu or its button, `<Tools />` everything at the end |
 | `table` | `{resource, columns, rows, loading, actions, sort, onSort(key), onEdit(id), onView(id), onAction(id, name), Cell, selected, onSelect(ids), empty, striped, iconActions, viewButton, editButton}`. `onView` is there only with `view`. Use `<Cell column row>`. `row.can` says which buttons to show |
 | `form` | `{resource, id, fields, Field, layout}`. Use `<Field name>`. `id` is null for a new record |
@@ -339,7 +349,9 @@ The panel brings the migration of these tables itself, only when roles are on. `
 
 ## Layout
 
-`layout` in the panel definition has `nav` (`side`, `top`), `topbar` (`on`, `off`), `width` (`full`, `narrow`) and `form` (`dialog`, `drawer`, `page`).
+`layout` in the panel definition has `nav` (`side`, `top`), `topbar` (`on`, `off`), `width` (`full`, `narrow`), `form` (`dialog`, `drawer`, `page`)
+and `groups` (`fixed`, `collapsible`). With `collapsible`, a click on a heading of the side menu folds its group away, and the
+browser remembers it. The narrow menu and the top menu show every group.
 With `page`, forms are pages of their own: `#/{resource}/new`, `#/{resource}/{id}` to view and `#/{resource}/{id}/edit`. A new record
 opens for editing once it is saved; an edited one stays open with what was saved.
 The first of each is the default.

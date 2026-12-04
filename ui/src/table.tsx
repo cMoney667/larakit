@@ -171,7 +171,7 @@ function useHidden(resource: Resource) {
 
 type Query = { page: number; search: string; sort: string; perPage: number; filters: Chosen };
 
-export function Table({ resource, form }: { resource: Resource; form: Layout['form'] }) {
+export function Table({ resource, form, open }: { resource: Resource; form: Layout['form']; open?: { id: string; edit: boolean } }) {
   const [page, setPage] = useState<Page>();
   const [query, setQuery] = useState<Query>({ page: 1, search: '', sort: '', perPage: resource.perPage ?? 25, filters: start(resource.filters) });
   const [typed, setTyped] = useState('');
@@ -182,6 +182,9 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
   const at = (id: string) => `#/${resource.name}/${encodeURIComponent(id)}`;
   const setEditing = (id: string | null | undefined) => form === 'page' && id !== undefined ? void (location.hash = id === null ? `#/${resource.name}/new` : at(id) + '/edit') : openEditing(id);
   const setViewing = (id: string | undefined) => form === 'page' && id !== undefined ? void (location.hash = at(id)) : openViewing(id);
+  // A record's address, such as #/posts/1 from the search, opens it in the dialog or drawer.
+  useEffect(() => { if (open) (open.edit ? openEditing : openViewing)(open.id); }, [open?.id, open?.edit]);
+  const back = () => { if (location.hash !== '#/' + resource.name) location.hash = '#/' + resource.name; };
   const [selected, setSelected] = useState<string[]>([]);
   const [every, setEvery] = useState(false); // all records that the search and filters find, on every page
   const [busy, setBusy] = useState(false);
@@ -281,10 +284,11 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
       </div>
       {editing !== undefined && <Form key={'edit' + editing} resource={resource} layout={form} id={editing} saved={() => setVersion((v) => v + 1)} close={(saved) => {
         setEditing(undefined);
+        back();
         if (saved) { say('Saved.'); setVersion((v) => v + 1); }
       }} />}
       {asked}
-      {viewing !== undefined && <Form key={'view' + viewing} view resource={resource} layout={form} id={viewing} close={() => setViewing(undefined)} edit={() => { setViewing(undefined); setEditing(viewing); }} />}
+      {viewing !== undefined && <Form key={'view' + viewing} view resource={resource} layout={form} id={viewing} close={() => { setViewing(undefined); back(); }} edit={() => { setViewing(undefined); setEditing(viewing); }} />}
     </>
   );
 }

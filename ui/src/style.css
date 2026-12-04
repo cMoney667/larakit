@@ -65,6 +65,11 @@
   .bare { background: transparent; color: inherit; }
   .bare:focus-visible { outline: none; }
   .frame:focus-within { outline: 2px solid var(--lk-primary); outline-offset: 2px; }
+  .search-box::backdrop { background: rgb(0 0 0 / 0.4); }
+  .search-result[aria-selected="true"] { background: color-mix(in srgb, var(--lk-accent) 45%, var(--lk-surface)); }
+  .search-button { cursor: pointer; }
+  .search-button kbd, .search-box kbd { border: 1px solid var(--lk-border); border-radius: 0.3rem; padding: 0 0.3rem; font-family: inherit; }
+  .nav-group:hover { color: var(--lk-text); }
   .dropzone { border: 1.5px dashed var(--lk-border); border-radius: var(--lk-radius); background: var(--lk-surface); transition: background-color 120ms, border-color 120ms; }
   .dropzone:hover, .dropzone[data-over] { border-color: var(--lk-primary); background: color-mix(in srgb, var(--lk-accent) 30%, var(--lk-surface)); }
   .frame:focus-within:has(button:focus-visible) { outline: none; }

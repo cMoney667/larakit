@@ -26,6 +26,9 @@ The first beta, for Laravel Go (go.laravel.com v0.2) and Laravel Rust (laravel-r
 - `Labels` (Go) and `labels` (Rust) set a badge's text; a badge of a field with options shows their labels.
 - Buttons as you want them: `.Color`, `.IconOnly`, `.InMenu` and `.Outside` for actions, and `ViewButton` and `EditButton`
   for a row's View and Edit (Rust: `.color`, `.icon_only`, `.in_menu`, `.outside`, `.view_button`, `.edit_button`).
+- Global search: a box at the top, with ⌘K, finds records of screens marked `GloballySearchable()` (Rust: `.globally_searchable()`).
+- Menu groups that fold away: `Layout{Groups: "collapsible"}` (Rust: `groups: "collapsible"`).
+- In a dialog or a drawer too, `#/orders/7` opens the record.
 - A user menu with "Log out": `Logout: auth.Logout` in Go, `.logout::<User>()` in Rust. `larakit install` sets it up.
 - `larakit install`, `larakit roles install` and `larakit roles remove`.
 
