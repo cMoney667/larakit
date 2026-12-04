@@ -1,6 +1,6 @@
 # @@NAME@@
 
-A [Larakit](https://larakit.com) plugin. Add it to your panel:
+A [Larakit](https://github.com/larakitdev/larakit) plugin. Add it to your panel:
 
 @@INSTALL@@
 

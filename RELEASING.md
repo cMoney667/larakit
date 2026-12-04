@@ -1,0 +1,41 @@
+# Releasing
+
+Larakit ships three packages from this repository, all with the same version:
+
+| Package | Where | Version lives in |
+|---|---|---|
+| `larakit` (Rust crate) | crates.io | `rust/Cargo.toml` |
+| `larakit` (the command) | npm | `cli/package.json`, and `VERSION` in `cli/install.js` |
+| `github.com/larakitdev/larakit/go` | the Go proxy, from a git tag | `cli/template/go/go.mod.tmpl` |
+
+## Before
+
+1. Every version above is the same, and `CHANGELOG.md` has a section for it with today's date.
+2. `npm run build` in `ui` leaves no change: the bundles in `go`, `rust` and `cli` match the source.
+3. CI is green on `main`, on SQLite, PostgreSQL and MySQL.
+
+## Publish
+
+Do these in order: the command installs the crate, so the crate goes first.
+
+1. Tag the commit twice, once for the repository and once for the Go module in `go/`:
+
+   ```bash
+   git tag v0.1.0-beta.1
+   git tag go/v0.1.0-beta.1
+   git push origin v0.1.0-beta.1 go/v0.1.0-beta.1
+   ```
+
+2. Publish the crate from `rust`: `cargo publish`.
+3. Publish the command from `cli`: `npm publish --tag latest`. A beta needs `--tag latest` spelled out, or
+   `npx larakit` would not find it.
+4. Ask the Go proxy for the module, so that pkg.go.dev shows it:
+   `GOPROXY=https://proxy.golang.org go list -m github.com/larakitdev/larakit/go@v0.1.0-beta.1`.
+5. Make a GitHub release from the tag `v0.1.0-beta.1`, with the changelog's section as its notes. Mark it as a
+   pre-release while the version has `-beta`.
+
+## After
+
+In a new Laravel Go project and a new Laravel Rust project, run `npx larakit install`, start the application and
+open `/admin`. A published version can't be replaced: if something is wrong, publish the next one, such as
+`0.1.0-beta.2`.
