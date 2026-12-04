@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { api, list, text, type Choice, type Condition, type Field } from './api';
+import { api, ApiError, base, fail, list, text, type Choice, type Condition, type Field } from './api';
 import { field as fieldPart, Guard } from './plugins';
 import { FieldSelect, useLabels } from './select';
 
@@ -23,6 +23,7 @@ function local(v: string, seconds?: boolean) {
 
 /** Turns what the server sent into what the form holds, and remembers the server's own value. */
 export function toForm(f: Field, v: unknown, know: (shown: string, own: unknown) => void): Val {
+  if (f.type === 'file') return f.file?.multiple ? list(v) : text(v);
   if (check(f)) return v === true || v === 'true' || v === 1 ? 'true' : 'false';
   if (options(f)) {
     const all = Array.isArray(v) ? v : v === undefined || v === null || v === '' ? [] : [v];
@@ -148,8 +149,61 @@ function Choices({ id, url, field: f, value, set, invalid, describedBy, required
   </div>;
 }
 
+/** Where a stored file of a field is read. */
+export const fileUrl = (resource: string, key: string, path: string) => `${base}/${resource}/files/${key}?${new URLSearchParams({ path })}`;
+const bytes = (n: number) => (n >= 1048576 ? `${+(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
+
+/** Uploads files at once, so the form only sends their paths. */
+function FileBox({ id, url, field: f, value, set, invalid, describedBy, required }: Props) {
+  const s = f.file ?? { maxSize: 10240 }, chosen = list(value), many = !!s.multiple;
+  const [busy, setBusy] = useState(0), [problem, setProblem] = useState(''), [names, setNames] = useState<Record<string, string>>({});
+  const [, resource, key] = url.match(/^\/([^/]+)\/options\/([^/]+)$/) ?? [];
+  const room = many ? (s.maxFiles ? s.maxFiles - chosen.length : Infinity) : 1;
+  // A kind such as "pdf" is an extension to the browser.
+  const accept = s.accept?.map((k) => (k.includes('/') || k.startsWith('.') ? k : '.' + k)).join(',');
+  async function add(files: FileList | null) {
+    if (!files?.length || !resource) return;
+    setProblem('');
+    const picked = [...files].slice(0, Math.max(0, room));
+    if (files.length > picked.length) setProblem(`You can add ${s.maxFiles} files at most.`);
+    let now = many ? chosen : [];
+    for (const file of picked) {
+      if (file.size > s.maxSize * 1024) { setProblem(`${file.name} is larger than ${bytes(s.maxSize * 1024)}.`); continue; }
+      const body = new FormData();
+      body.append('file', file);
+      setBusy((n) => n + 1);
+      try {
+        const done = await api<{ value: string; name: string }>(`/${resource}/uploads/${key}`, 'POST', body);
+        setNames((old) => ({ ...old, [done.value]: done.name }));
+        now = many ? [...now, done.value] : [done.value];
+        set(many ? now : done.value);
+      } catch (e) {
+        setProblem(e instanceof ApiError && e.errors.file ? e.errors.file.join(' ') : fail(e));
+      } finally {
+        setBusy((n) => n - 1);
+      }
+    }
+  }
+  const drop = (p: string) => set(many ? chosen.filter((x) => x !== p) : '');
+  return <div data-lk="files" className="space-y-2">
+    {chosen.length > 0 && <ul className="space-y-2">
+      {chosen.map((p) => <li key={p} data-lk="file" className="file-item flex items-center gap-3">
+        {s.image && resource && <img src={fileUrl(resource, key, p)} alt="" className="picture size-12 rounded object-cover" />}
+        <a href={resource && fileUrl(resource, key, p)} target="_blank" rel="noopener" className="min-w-0 flex-1 truncate text-sm underline">{names[p] ?? p.split('/').pop()}</a>
+        <button type="button" data-lk="remove-file" className="row-btn danger" onClick={() => drop(p)}>Remove</button>
+      </li>)}
+    </ul>}
+    {room > 0 && <input id={id} type="file" className="input" accept={accept} multiple={many} aria-invalid={invalid} aria-describedby={describedBy} aria-required={required && !chosen.length || undefined}
+      onChange={(e) => { add(e.target.files); e.target.value = ''; }} />}
+    {!!busy && <p role="status" className="muted text-sm">Uploading…</p>}
+    {problem && <p role="alert" data-lk="file-error" className="danger text-sm">{problem}</p>}
+    <p className="muted text-xs">{many && s.maxFiles ? `Up to ${s.maxFiles} files, ` : ''}{bytes(s.maxSize * 1024)} at most{chosen.length && !many ? '. A new file replaces this one.' : '.'}</p>
+  </div>;
+}
+
 function Control(p: Props) {
   const { id, url, field: f, value, set, invalid, describedBy, required } = p, l = f.look ?? {};
+  if (f.type === 'file') return <FileBox {...p} />;
   if (f.type === 'select') return <FieldSelect id={id} url={url} options={f.options} settings={f.select} value={list(value)} invalid={invalid} describedBy={describedBy} onKnown={p.onKnown} onChange={(v) => set(f.select?.multiple ? v : v[0] ?? '')} />;
   if (options(f)) return <Choices {...p} />;
   if (check(f)) return <input id={id} type="checkbox" role={f.type === 'toggle' ? 'switch' : undefined} checked={value === 'true'} aria-invalid={invalid} aria-describedby={describedBy} aria-required={required || undefined} onChange={(e) => set(e.target.checked ? 'true' : 'false')}

@@ -8,10 +8,14 @@ The first beta, for Laravel Go (go.laravel.com v0.2) and Laravel Rust (laravel-r
 
 - One React UI and one JSON protocol for Go and Rust, checked by shared tests on SQLite, PostgreSQL and MySQL.
 - Tables: search, sorting, filters, columns that can be hidden, bulk actions, pages of records.
-- Forms: text, select with search and many-to-many, checkbox, toggle, radio, dates, sections, conditions.
+- Forms: text, select with search and many-to-many, checkbox, toggle, radio, dates, file and image uploads, sections, tabs,
+  conditions, and "save and create another". Closing a changed form asks first.
+- View pages, delete for one record or many, actions with a form of their own, and actions above the table.
+- A visitor whose session ended gets a link to sign in again; what they typed stays in the form.
+- Security headers: Content Security Policy, `nosniff`, `Referrer-Policy` and `X-Frame-Options`, and `no-store` for the API.
 - Editing safely: two people changing one record don't overwrite each other.
 - Dashboard: stats, bar and line charts, lists, a date filter.
 - Themes, layouts, dark mode, custom CSS and icons.
 - Plugins: columns, fields, widgets, pages, themes and routes, tested with `larakit plugin test`.
-- Permissions: view rules for screens and records, `Can` by name, and roles kept in the database.
+- Permissions: view rules for screens and records, `Can` by name, and roles kept in the database. Roles have no screen yet.
 - `larakit install`, `larakit roles install` and `larakit roles remove`.

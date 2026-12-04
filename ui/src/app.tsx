@@ -43,7 +43,8 @@ function App() {
       <title>{title ? `${title} · ${panel.name}` : panel.name}</title>
       <Shell panel={panel} theme={theme} items={items} name={resource?.name ?? page?.type ?? 'dashboard'}>
         {broken.length > 0 && <p role="alert" data-lk="plugin-problem" className="danger mb-4 text-sm">Could not load: {broken.join(', ')}.</p>}
-        {missing ? <Missing /> : resource ? <Table key={resource.name} resource={resource} form={panel.layout.form} /> : page ? <PluginPage key={page.type} page={page} path={asked ? name.slice(page.type.length + 1) : ''} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : <p>No resources yet.</p>}
+        {missing ? <Missing /> : resource ? <Table key={resource.name} resource={resource} form={panel.layout.form} /> : page ? <PluginPage key={page.type} page={page} path={asked ? name.slice(page.type.length + 1) : ''} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">Choose a screen from the menu.</p>
+          : <div data-lk="nothing-yet" className="card mx-auto mt-10 max-w-md p-6 text-center"><h2 className="font-semibold">Nothing here for you yet</h2><p className="muted mt-2 text-sm">You can sign in, but no screen is open to you. Ask an administrator for access.</p></div>}
       </Shell>
       <Notices />
     </IconContext>

@@ -47,13 +47,16 @@ Add it to the panel's `Screens` in Go, or with `.screen(...)` in Rust.
 
 ## What's inside
 
-- **Tables:** search, sorting, filters, columns people may hide, bulk actions, pages of records.
-- **Forms:** text, searchable selects with many-to-many and "create new", checkboxes, toggles, dates, sections, conditions.
-  Two people editing one record never overwrite each other.
+- **Tables:** search, sorting, filters, columns people may hide, bulk actions, pages of records, a view page and delete.
+- **Forms:** text, searchable selects with many-to-many and "create new", checkboxes, toggles, dates, file and image uploads,
+  sections, tabs, conditions, "save and create another". Two people editing one record never overwrite each other, and a
+  visitor whose session ended signs in again without losing what they typed.
+- **Actions:** for one record, for many, or above the table, with a confirmation or a small form of their own.
 - **Dashboards:** stats, charts and lists, with a date filter.
 - **Looks:** themes, light and dark, layouts, your own CSS and icons.
 - **Permissions:** who may enter, view rules for screens and records, permissions by name, and optional roles
-  kept in the database (`larakit roles install`).
+  kept in the database (`larakit roles install`). Roles have no screen yet: give them in code, such as a seeder.
+- **Safe by default:** CSRF, a strict Content Security Policy, `nosniff`, no framing, and uploaded files that can't run.
 - **Plugins:** columns, fields, widgets, pages, themes and routes, in one package for Go and Rust.
   `npx larakit plugin new <id>` starts one and `npx larakit plugin test` checks it, also in a real browser.
 

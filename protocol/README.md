@@ -20,6 +20,8 @@ Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel
 | `PUT {p}/api/{resource}/{id}` | 200 `{id}`, or 409 `{message, version, values}` |
 | `POST {p}/api/{resource}/{id}/actions/{action}` | 200 `{message}`, see Actions |
 | `POST {p}/api/{resource}/actions/{action}` | 200 `{message}`, an action above the table, see Actions |
+| `POST {p}/api/{resource}/uploads/{field}` | `multipart/form-data` with `file`. 201 `{value, name, size}`, see Files |
+| `GET {p}/api/{resource}/files/{field}?path` | The stored file, see Files |
 
 Rules every backend must follow:
 
@@ -113,6 +115,7 @@ Column types are `text`, `badge`, `boolean`, `image`, `color` and a plugin's own
 | `datetime` | `2026-01-31T12:00:00Z` or null, shown in the visitor's time zone |
 | `time` | `12:00`, `12:00:30` or null |
 | `hidden` | Goes back as it came. It is not secret |
+| `file` | A path on a storage disk, or a list of them with `file.multiple`; `""` for none. See Files |
 
 A condition is `{field, values, not}`: the field has one of the values, or any without `values`. All conditions of a list must hold.
 `look` has only what is set: `helper`, `hint`, `placeholder`, `prefix`, `suffix`, `hiddenLabel`, `inlineLabel`, `labelAbove`, `autofocus`,
@@ -124,6 +127,22 @@ A condition is `{field, values, not}`: the field has one of the values, or any w
 not in the definition, and its value is never sent. For a field the visitor may not change, a new record gets the default and an
 old one keeps its value, whatever was sent. Such a form must be a JSON object that is not empty: otherwise 415 or 422.
 If a kept value changes before the write, the answer is 409. A `password` is never sent to the browser and not part of `version`.
+
+## Files
+
+A `file` field has `file: {accept, maxSize, multiple, maxFiles, image}`. `maxSize` is in kilobytes, `accept` lists MIME types such as
+`image/png` or `image/*`, or extensions such as `pdf`. The UI uploads each file at once to `uploads/{field}`, which checks the size and
+the kind detected from the bytes, stores it under a random name and answers its path as `value`. The form then sends that path.
+
+The server remembers the last 50 paths each visitor uploaded, in the session. A form may only send those and the paths the record
+already has; any other path is 422, so nobody can attach another person's file by guessing its path. Only visitors who may create
+or update records may upload.
+
+`files/{field}?path` sends a file of that field's folder to those who see the screen. Pictures (PNG, JPEG, GIF, WebP) are shown;
+every other file is downloaded. Both come with `Content-Security-Policy: sandbox` and `nosniff`, so an uploaded page can't run.
+An `image` column whose value is a path of a `file` field with the same key shows the picture from there.
+
+A file that is replaced or whose record is deleted stays on the disk. Delete it yourself when you need to.
 
 ## Selects
 

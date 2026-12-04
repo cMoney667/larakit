@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { api, ApiError, fail, root, type Action, type Layout, type Page, type Resource, type Row } from './api';
 import { Cell } from './cell';
+import { fileUrl } from './field';
 import { Ask } from './create';
 import { ask, Chips, Filters, Menu, start, type Chosen } from './filters';
 import { Form } from './form';
@@ -11,8 +12,12 @@ import { Slot, type Parts } from './plugins';
 const ResourceContext = createContext<Resource | null>(null);
 
 function TableCell({ column, row }: { column: string; row: Row }) {
-  const found = useContext(ResourceContext)?.columns.find((c) => c.key === column);
-  return found ? <Cell column={found} row={row.cells} /> : null;
+  const resource = useContext(ResourceContext), found = resource?.columns.find((c) => c.key === column);
+  if (!resource || !found) return null;
+  // A picture that a file field uploaded is a path on a disk, which the panel serves.
+  const v = row.cells[column], stored = found.type === 'image' && typeof v === 'string' && v !== '' && !/^([a-z][a-z\d+.-]*:|\/)/i.test(v);
+  const cells = stored && resource.fields.some((f) => f.key === column && f.type === 'file') ? { ...row.cells, [column]: fileUrl(resource.name, column, v) } : row.cells;
+  return <Cell column={found} row={cells} />;
 }
 
 function RowButton({ name, label, icon, danger, only, onClick }: { name: string; label: string; icon?: string; danger?: boolean; only?: boolean; onClick: () => void }) {
