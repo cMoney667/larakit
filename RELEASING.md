@@ -26,7 +26,8 @@ Do these in order: the command installs the crate, so the crate goes first.
    git push origin v0.1.0-beta.1 go/v0.1.0-beta.1
    ```
 
-2. Publish the crate from `rust`: `cargo publish`.
+2. Publish the crate from `rust`: `cargo publish --features laravel-rust/database-sqlite`. Laravel Rust builds only
+   with a database driver, so the check before the upload needs one; applications turn on their own.
 3. Publish the command from `cli`: `npm publish --tag latest`. A beta needs `--tag latest` spelled out, or
    `npx larakit` would not find it.
 4. Ask the Go proxy for the module, so that pkg.go.dev shows it:
