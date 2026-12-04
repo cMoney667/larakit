@@ -2,6 +2,26 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.2.0 (2026-12-05)
+
+- **Localization (64 languages + RTL)**: Bundles all 64 Laravel Filament languages (`am` through `zh_TW`),
+  with automatic RTL layout direction for Arabic (`ar`), Central Kurdish (`ckb`), Persian (`fa`), Hebrew (`he`),
+  and Urdu (`ur`). Configure via `Locale` / `LocaleOf` in Go or `.locale(...)` / `.locale_by(...)` in Rust.
+- **Laravel-style language publishing & custom overrides**: Publish editable `<locale>.json` files into
+  `lang/vendor/larakit/` via `npx larakit lang list` and `npx larakit lang publish <code>`. Partial overrides,
+  custom new languages (with optional `"_dir": "rtl"`), embedded `LangFS`, and programmatic `Translations` /
+  `TranslationsOf` (Rust: `.lang_dir(...)`, `.translations(...)`, `.translations_by(...)`) layer cleanly on top
+  of built-in strings.
+- **Delayed loading skeletons & replaceable slots**: Responses faster than `LoadingDelay` (default `150` ms) render no
+  skeleton flash; slower loads display tailored placeholders. Plugins can now replace `loading` and `empty` parts
+  in addition to `nav`, `topbar`, `table`, `form`, and `dashboard`.
+- **Built-in rich text editor & color picker**: Added `RichEditor` (Rust: `rich_editor`) with strict HTML sanitization
+  and configurable `.Toolbar(...)` buttons, plus `TextInput(...).Color()` (Rust: `.color()`).
+- **Page forms with layout groups**: `NewPageForm` (Go) and `Page::form` (Rust) now accept `Section`, `Tabs`, `Fieldset`,
+  and `Grid` containers alongside `.Columns(...)` / `.form_columns(...)`.
+- **Lucide icons & visual polish**: Replaced custom UI paths with `lucide-react` icons and refined the default `ink`
+  theme contrast, elevation, and typography.
+
 ## 0.1.0 (2026-12-05)
 
 - Pages of a record, such as `#/posts/7/history`: `RecordPages(larakit.NewPage(...))` in Go and
