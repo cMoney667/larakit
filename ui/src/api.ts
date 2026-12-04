@@ -17,7 +17,7 @@ export type Resource = { name: string; label: string; icon?: string; group?: str
   filters?: Field[]; bulk?: Action[]; sort?: string; perPage?: number; perPages?: number[]; table?: { striped?: boolean; iconActions?: boolean; textButtons?: boolean; poll?: number; empty?: string; emptyDescription?: string } };
 export type Tokens = Record<string, string>;
 export type Theme = { preset: string; mode: 'system' | 'light' | 'dark'; tokens: Tokens; light: Tokens; dark: Tokens; stylesheets: string[] };
-export type Layout = { nav: 'side' | 'top'; topbar?: 'on' | 'off'; width: 'full' | 'narrow'; form: 'dialog' | 'drawer' };
+export type Layout = { nav: 'side' | 'top'; topbar?: 'on' | 'off'; width: 'full' | 'narrow'; form: 'dialog' | 'drawer' | 'page' };
 export type Panel = { logo?: string; logoDark?: string; icons?: Record<string, string>; user?: { name: string; detail: string; avatar: string } | null; userMenu?: Link[]; links?: Link[]; notifications?: { poll: number } | null; protocol: number; name: string; theme: Theme; layout: Layout; dates: number; dashboard: Widget[]; pages: { type: string; label: string; icon?: string; group?: string }[]; plugins: { id: string; name: string; version: string; script: string; style: string; replaces: string[]; bars?: string[] }[]; resources: Resource[] };
 export type Widget = { name: string; label: string; type: string; wide: boolean; poll: number };
 export type Stat = { label: string; value: unknown; note: string; screen: string };

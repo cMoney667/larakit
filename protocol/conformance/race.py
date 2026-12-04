@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Sends the same edit many times at once to a running demo. Exactly one may win.
+"""Sends the same edit many times at once to a running test application. Exactly one may win.
 
-Usage: race.py http://localhost:8765/admin   (it changes post 2 of that demo)
+Usage: race.py http://localhost:8765/admin   (it changes post 2 of that application)
 """
 import http.cookiejar, json, sys, threading, urllib.error, urllib.parse, urllib.request
 

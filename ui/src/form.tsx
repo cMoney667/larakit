@@ -12,7 +12,7 @@ const FieldContext = createContext<(name: string) => ReactNode>(() => null);
 const FormField = ({ name }: { name: string }) => useContext(FieldContext)(name);
 
 /** Creates a record, or edits one. With `view` it only shows it, and offers to edit when the visitor may. */
-export function Form({ resource, layout, id, close, saved, view, edit }: { resource: Resource; layout: Layout['form']; id: string | null; close: (saved: boolean) => void; saved?: () => void; view?: boolean; edit?: () => void }) {
+export function Form({ resource, layout, id, close, saved, view, edit }: { resource: Resource; layout: Layout['form']; id: string | null; close: (saved: boolean, id?: string) => void; saved?: () => void; view?: boolean; edit?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [values, setValues] = useState<Vals>();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -26,7 +26,7 @@ export function Form({ resource, layout, id, close, saved, view, edit }: { resou
   const again = useRef(false); // Save and create another
   const url = `/${resource.name}` + (id === null ? '' : '/' + encodeURIComponent(id));
   useEffect(() => {
-    dialog.current?.showModal();
+    if (layout !== 'page') dialog.current?.showModal();
     const start = (v: Record<string, unknown>) => { const s = strings(v); setValues(s); setWas(s); };
     if (id === null) start({});
     else api<RecordData & { can?: { update?: boolean } }>(url).then((r) => { start(r.values); setVersion(r.version); setEditable(!!r.can?.update); }).catch((e) => { setProblem(fail(e)); setLogin(loginOf(e)); });
@@ -58,7 +58,7 @@ export function Form({ resource, layout, id, close, saved, view, edit }: { resou
     if (view || busy) return;
     setBusy(true); setErrors({}); setProblem(''); setLogin('');
     try {
-      await api(url, id === null ? 'POST' : 'PUT', body(), undefined, version);
+      const done = await api<{ id?: string }>(url, id === null ? 'POST' : 'PUT', body(), undefined, version);
       if (id === null && again.current && saved) {
         // The same form, empty again, for the next record.
         again.current = false;
@@ -68,7 +68,7 @@ export function Form({ resource, layout, id, close, saved, view, edit }: { resou
         if (to) setTimeout(() => document.getElementById('f-' + to)?.focus());
         return;
       }
-      close(true);
+      close(true, done.id === undefined ? undefined : String(done.id));
     }
     catch (err) {
       again.current = false;
@@ -80,6 +80,13 @@ export function Form({ resource, layout, id, close, saved, view, edit }: { resou
   };
   // Closing by mistake must not lose what was typed.
   const changed = !view && !!values && Object.keys(values).some((k) => !same(values[k], was[k]));
+  // On a page of its own the browser may leave it: closing the tab or loading another site asks first.
+  useEffect(() => {
+    if (layout !== 'page' || !changed) return;
+    const stay = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', stay);
+    return () => removeEventListener('beforeunload', stay);
+  }, [changed]);
   const leave = async () => {
     if (changed && !(await sure('Discard your changes?', 'Discard', true))) return;
     close(false);
@@ -113,10 +120,11 @@ export function Form({ resource, layout, id, close, saved, view, edit }: { resou
   const several = (list: Place[]): boolean => list.some((p) => 'items' in p && ((p.columns ?? 1) > 1 || p.aside || several(p.items)));
   const wide = resource.form?.width ?? ((resource.form?.columns ?? 1) > 1 || several(resource.form?.items ?? []) ? 'lg' : 'md');
   const size = { sm: 'max-w-sm', md: layout === 'drawer' ? 'max-w-md' : 'max-w-lg', lg: 'max-w-3xl', xl: 'max-w-5xl', full: 'max-w-none' }[wide];
-  return (
-    <dialog data-lk="form" data-view={view || undefined} ref={dialog} onClose={() => close(false)} onCancel={(e) => { e.preventDefault(); void leave(); }} aria-labelledby="form-title" data-layout={layout} className={(layout === 'drawer' ? 'my-0 mr-0 ml-auto h-dvh max-h-none ' : 'm-auto ') + size + ' w-full surface p-6 backdrop:bg-black/50'}>
+  const heading = id === null ? 'New' : view ? 'View' : 'Edit';
+  const content = (
       <form onSubmit={submit} noValidate className="space-y-4">
-        <h2 id="form-title" data-lk="title" className="text-xl font-bold">{id === null ? 'New' : view ? 'View' : 'Edit'}</h2>
+        {layout === 'page' ? <div data-lk="title" className="mb-6"><nav aria-label="Breadcrumb" data-lk="breadcrumb" className="muted mb-1 text-sm"><a href={'#/' + resource.name} className="hover:underline">{resource.label}</a> <span aria-hidden="true">›</span> {heading}</nav><h1 id="form-title" className="text-2xl font-bold">{heading}</h1></div>
+          : <h2 id="form-title" data-lk="title" className="text-xl font-bold">{heading}</h2>}
         {problem && login && <p role="alert" data-lk="signed-out" className="sign-in px-3 py-2 text-sm">{problem} <a href={login} target="_blank" rel="noopener" className="font-semibold underline">Sign in</a></p>}
         {problem && !login && <p role="alert" data-lk="error" className="danger">{problem}</p>}
         {unseen.length > 0 && <div role="alert" data-lk="error" className="danger text-sm">{unseen.map((k) => <p key={k}>{errors[k].join(' ')}</p>)}</div>}
@@ -129,6 +137,11 @@ export function Form({ resource, layout, id, close, saved, view, edit }: { resou
           {!view && <button data-lk="save" className="btn primary" disabled={busy || !values}>Save</button>}
         </div>
       </form>
+  );
+  if (layout === 'page') return <section data-lk="form" data-view={view || undefined} data-layout="page" aria-labelledby="form-title" className={size + ' w-full'}><div className="surface border p-6 shadow-sm">{content}</div></section>;
+  return (
+    <dialog data-lk="form" data-view={view || undefined} ref={dialog} onClose={() => close(false)} onCancel={(e) => { e.preventDefault(); void leave(); }} aria-labelledby="form-title" data-layout={layout} className={(layout === 'drawer' ? 'my-0 mr-0 ml-auto h-dvh max-h-none ' : 'm-auto ') + size + ' w-full surface p-6 backdrop:bg-black/50'}>
+      {content}
     </dialog>
   );
 }

@@ -10,6 +10,7 @@ The first beta, for Laravel Go (go.laravel.com v0.2) and Laravel Rust (laravel-r
 - Tables: search, sorting, filters, columns that can be hidden, bulk actions, pages of records.
 - Forms: text, select with search and many-to-many, checkbox, toggle, radio, dates, file and image uploads, sections, tabs,
   conditions, and "save and create another". Closing a changed form asks first.
+- Forms in a dialog, in a drawer, or on pages of their own: `#/orders/new`, `#/orders/7`, `#/orders/7/edit`.
 - View pages, delete for one record or many, actions with a form of their own, and actions above the table.
 - A visitor whose session ended gets a link to sign in again; what they typed stays in the form.
 - Security headers: Content Security Policy, `nosniff`, `Referrer-Policy` and `X-Frame-Options`, and `no-store` for the API.
@@ -18,6 +19,7 @@ The first beta, for Laravel Go (go.laravel.com v0.2) and Laravel Rust (laravel-r
 - Themes, layouts, dark mode, custom CSS and icons.
 - Plugins: columns, fields, widgets, pages, themes and routes, tested with `larakit plugin test`.
 - Permissions: view rules for screens and records, `Can` by name, and roles kept in the database. Roles have no screen yet.
+- A demo shop in `go/demo`, started with `./demo-run.sh`.
 - `larakit install`, `larakit roles install` and `larakit roles remove`.
 
 Known limits: roles have no screen yet; searching and sorting by a related column read every row; replaced and deleted files stay

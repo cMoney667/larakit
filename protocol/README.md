@@ -257,7 +257,7 @@ leaves it out. `api` in `larakit.test.json` is what the plugin's own routes answ
 
 A field's control has the id `f-` and its name, such as `#f-stars`. A test stops after 20 seconds.
 
-`plugins/stars` is the example. `npm run build` copies it to both demos.
+`plugins/stars` is the example. `npm run build` copies it to both test applications, `go/internal/testapp` and `rust/tests/testapp`.
 
 ### Pages
 
@@ -330,7 +330,9 @@ The panel brings the migration of these tables itself, only when roles are on. `
 
 ## Layout
 
-`layout` in the panel definition has `nav` (`side`, `top`), `topbar` (`on`, `off`), `width` (`full`, `narrow`) and `form` (`dialog`, `drawer`).
+`layout` in the panel definition has `nav` (`side`, `top`), `topbar` (`on`, `off`), `width` (`full`, `narrow`) and `form` (`dialog`, `drawer`, `page`).
+With `page`, forms are pages of their own: `#/{resource}/new`, `#/{resource}/{id}` to view and `#/{resource}/{id}/edit`. A new record
+opens for editing once it is saved; an edited one stays open with what was saved.
 The first of each is the default.
 
 ## Theme
@@ -343,7 +345,7 @@ The parts of the UI have a stable `data-lk` attribute for custom CSS. `nav-item`
 A stylesheet must be a path on the same site. A visitor may pick light or dark unless `mode` is fixed.
 
 `conformance/cases.json` holds requests that every backend must answer the same way,
-against the demo data: 30 posts titled `Post 01` to `Post 30`;
+against the data of the test applications: 30 posts titled `Post 01` to `Post 30`;
 odd ones `draft`, even ones `published`. `Post 30` is by `Linus` in group `release`, all others by
 `Ada` in group `news`. `group` is a reserved word in SQL on purpose. Cases run in order.
 A case may `save` a value from its answer under a name. Paths and headers may then use it as `$name`,
@@ -353,4 +355,5 @@ No saved name may start with another one.
 Both test suites use SQLite in memory unless `LARAKIT_TEST_DATABASE_URL` is set, such as
 `postgres://user@127.0.0.1/larakit_test` or `mysql://user@127.0.0.1/larakit_test`.
 Give it an empty database used for nothing else: tests delete what is in it.
-`conformance/race.py` checks simultaneous edits against a running demo.
+`conformance/race.py` checks simultaneous edits against a running test application, such as `go run ./internal/testapp serve`
+after `migrate`.

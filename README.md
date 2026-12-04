@@ -49,7 +49,8 @@ Add it to the panel's `Screens` in Go, or with `.screen(...)` in Rust.
 
 - **Tables:** search, sorting, filters, columns people may hide, bulk actions, pages of records, a view page and delete.
 - **Forms:** text, searchable selects with many-to-many and "create new", checkboxes, toggles, dates, file and image uploads,
-  sections, tabs, conditions, "save and create another". Two people editing one record never overwrite each other, and a
+  sections, tabs, conditions, "save and create another". Forms open in a dialog, in a drawer, or on pages of their own
+  with addresses you can share (`Layout{Form: "page"}`, `form: "page"`). Two people editing one record never overwrite each other, and a
   visitor whose session ended signs in again without losing what they typed.
 - **Actions:** for one record, for many, or above the table, with a confirmation or a small form of their own.
 - **Dashboards:** stats, charts and lists, with a date filter.
@@ -71,6 +72,12 @@ A table of a million records answers in tens of milliseconds, as long as the dat
 - Count and sum in the database for dashboard widgets; don't load every record.
 
 Build Go applications with Go 1.27.4 or later, which fixes a crash in `net/http` (GO-2026-6859).
+
+## Try it
+
+`./demo-run.sh` starts a small shop on this machine with SQLite: orders, products, categories and customers,
+a dashboard, and actions such as "Ship" and "Cancel". Open <http://127.0.0.1:8765/admin>. Its code is in
+[`go/demo`](go/demo). `LARAKIT_FORM=dialog ./demo-run.sh` shows the forms over the table instead.
 
 ## This repository
 

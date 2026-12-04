@@ -11,6 +11,23 @@ import { Slot, type Parts } from './plugins';
 
 const ResourceContext = createContext<Resource | null>(null);
 
+/** A record's own page, when forms have pages: `new`, `{id}` or `{id}/edit`. */
+export function RecordPage({ resource, path }: { resource: Resource; path: string[] }) {
+  const [round, setRound] = useState(0);
+  const create = path[0] === 'new', id = create ? null : path[0];
+  const view = !create && path[1] !== 'edit' && !!resource.view;
+  const go = (to: string) => { location.hash = `#/${resource.name}${to}`; };
+  return <Form key={path.join('/') + round} resource={resource} layout="page" id={id} view={view} saved={create ? () => {} : undefined}
+    edit={id === null ? undefined : () => go(`/${encodeURIComponent(id)}/edit`)}
+    close={(saved, made) => {
+      if (!saved) return go('');
+      say('Saved.');
+      // A new record opens for editing, as its own page. An edited one stays, with what was saved.
+      if (create) go(made ? `/${encodeURIComponent(made)}/edit` : '');
+      else setRound((n) => n + 1);
+    }} />;
+}
+
 function TableCell({ column, row }: { column: string; row: Row }) {
   const resource = useContext(ResourceContext), found = resource?.columns.find((c) => c.key === column);
   if (!resource || !found) return null;
@@ -95,8 +112,12 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
   const [query, setQuery] = useState<Query>({ page: 1, search: '', sort: '', perPage: resource.perPage ?? 25, filters: start(resource.filters) });
   const [typed, setTyped] = useState('');
   const [version, setVersion] = useState(0);
-  const [editing, setEditing] = useState<string | null>();
-  const [viewing, setViewing] = useState<string>();
+  const [editing, openEditing] = useState<string | null>();
+  const [viewing, openViewing] = useState<string>();
+  // With forms on pages of their own, a record has an address: #/posts/new, #/posts/1, #/posts/1/edit.
+  const at = (id: string) => `#/${resource.name}/${encodeURIComponent(id)}`;
+  const setEditing = (id: string | null | undefined) => form === 'page' && id !== undefined ? void (location.hash = id === null ? `#/${resource.name}/new` : at(id) + '/edit') : openEditing(id);
+  const setViewing = (id: string | undefined) => form === 'page' && id !== undefined ? void (location.hash = at(id)) : openViewing(id);
   const [asking, setAsking] = useState<{ action: Action; url: string }>(); // an action's form
   const [selected, setSelected] = useState<string[]>([]);
   const [every, setEvery] = useState(false); // all records that the search and filters find, on every page

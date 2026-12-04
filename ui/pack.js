@@ -10,7 +10,7 @@ for (const to of ['../go/packed', '../rust/packed']) {
   mkdirSync(to);
 }
 // The example plugin has one source and a copy per language.
-for (const to of ['../go/demo/stars', '../rust/examples/demo/stars']) {
+for (const to of ['../go/internal/testapp/stars', '../rust/tests/testapp/stars']) {
   cpSync('../plugins/stars/larakit.json', `${to}/larakit.json`);
   for (const file of ['plugin.js', 'plugin.css']) cpSync(`../plugins/stars/assets/${file}`, `${to}/assets/${file}`);
 }

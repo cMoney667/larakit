@@ -7,7 +7,7 @@ import { Notices } from './notice';
 import { PluginPage } from './page';
 import { load } from './plugins';
 import { Shell } from './shell';
-import { Table } from './table';
+import { RecordPage, Table } from './table';
 import { useTheme } from './theme';
 import './style.css';
 
@@ -30,10 +30,14 @@ function App() {
   if (error) return <p role="alert" className="p-8">{error}</p>;
   if (!panel) return <p role="status" className="p-8">Loading…</p>;
   const asked = panel.pages.find((p) => name === p.type || name.startsWith(p.type + '/'));
-  const resource = asked ? undefined : panel.resources.find((r) => r.name === name) ?? (panel.dashboard.length ? undefined : panel.resources[0]);
+  // With forms on pages, a record has an address below its screen: posts/new, posts/1, posts/1/edit.
+  const [head, ...rest] = name.split('/').map((s) => { try { return decodeURIComponent(s); } catch { return s; } });
+  const own = asked ? undefined : panel.resources.find((r) => r.name === head);
+  const record = !!own && panel.layout.form === 'page' && (rest.length === 1 && rest[0] !== '' && (rest[0] !== 'new' || own.canCreate) || rest.length === 2 && rest[0] !== 'new' && rest[1] === 'edit');
+  const resource = asked ? undefined : (own && (rest.length === 0 || record) ? own : undefined) ?? (name === '' && !panel.dashboard.length ? panel.resources[0] : undefined);
   const page = asked ?? (resource || panel.dashboard.length ? undefined : panel.pages[0]);
   // A screen this visitor may not see is not in the panel, so its address finds nothing.
-  const missing = name !== '' && !asked && !panel.resources.some((r) => r.name === name);
+  const missing = name !== '' && !asked && !resource;
   const items = [...(panel.dashboard.length ? [{ name: 'dashboard', label: 'Dashboard', href: '#/', current: !resource && !page && !missing, icon: 'home', group: '' }] : []),
     ...panel.resources.map((r) => ({ name: r.name, label: r.label, href: '#/' + r.name, current: r === resource, icon: r.icon, group: r.group })),
     ...panel.pages.map((p) => ({ name: p.type, label: p.label, href: '#/' + p.type, current: p === page, icon: p.icon, group: p.group }))];
@@ -43,7 +47,7 @@ function App() {
       <title>{title ? `${title} · ${panel.name}` : panel.name}</title>
       <Shell panel={panel} theme={theme} items={items} name={resource?.name ?? page?.type ?? 'dashboard'}>
         {broken.length > 0 && <p role="alert" data-lk="plugin-problem" className="danger mb-4 text-sm">Could not load: {broken.join(', ')}.</p>}
-        {missing ? <Missing /> : resource ? <Table key={resource.name} resource={resource} form={panel.layout.form} /> : page ? <PluginPage key={page.type} page={page} path={asked ? name.slice(page.type.length + 1) : ''} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">Choose a screen from the menu.</p>
+        {missing ? <Missing /> : resource ? record ? <RecordPage key={name} resource={resource} path={rest} /> : <Table key={resource.name} resource={resource} form={panel.layout.form} /> : page ? <PluginPage key={page.type} page={page} path={asked ? name.slice(page.type.length + 1) : ''} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">Choose a screen from the menu.</p>
           : <div data-lk="nothing-yet" className="card mx-auto mt-10 max-w-md p-6 text-center"><h2 className="font-semibold">Nothing here for you yet</h2><p className="muted mt-2 text-sm">You can sign in, but no screen is open to you. Ask an administrator for access.</p></div>}
       </Shell>
       <Notices />
