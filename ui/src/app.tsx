@@ -52,19 +52,21 @@ function App() {
   const opened = !!own && panel.layout.form !== 'page' && rest[0] !== '' && rest[0] !== 'new' && (rest.length === 1 || rest.length === 2 && rest[1] === 'edit')
     ? { id: rest[0], edit: rest.length === 2 || !own.view } : undefined;
   const resource = asked ? undefined : (own && (rest.length === 0 || record || opened) ? own : undefined) ?? (path === '' && !panel.dashboard.length ? panel.resources[0] : undefined);
-  const page = asked ?? (resource || panel.dashboard.length ? undefined : panel.pages[0]);
+  // A page of a record has an address below it: posts/7/history.
+  const sub = own && rest.length === 2 && rest[0] !== '' && rest[0] !== 'new' ? own.pages?.find((p) => p.name === rest[1]) : undefined;
+  const page = asked ?? (resource || sub || panel.dashboard.length ? undefined : panel.pages[0]);
   // A screen this visitor may not see is not in the panel, so its address finds nothing.
-  const missing = path !== '' && !asked && !resource;
-  const items = [...(panel.dashboard.length ? [{ name: 'dashboard', label: 'Dashboard', href: '#/', current: !resource && !page && !missing, icon: 'home', group: '' }] : []),
-    ...panel.resources.map((r) => ({ name: r.name, label: r.label, href: '#/' + r.name, current: r === resource, icon: r.icon, group: r.group, badge: badges[r.name] })),
+  const missing = path !== '' && !asked && !resource && !sub;
+  const items = [...(panel.dashboard.length ? [{ name: 'dashboard', label: 'Dashboard', href: '#/', current: !resource && !page && !sub && !missing, icon: 'home', group: '' }] : []),
+    ...panel.resources.map((r) => ({ name: r.name, label: r.label, href: '#/' + r.name, current: r === resource || (!!sub && r === own), icon: r.icon, group: r.group, badge: badges[r.name] })),
     ...panel.pages.map((p) => ({ name: p.type ?? p.name ?? '', label: p.label, href: '#/' + (p.type ?? p.name), current: p === page, icon: p.icon, group: p.group }))];
-  const title = missing ? 'Page not found' : items.find((i) => i.current)?.label;
+  const title = missing ? 'Page not found' : sub ? sub.label : items.find((i) => i.current)?.label;
   return (
     <IconContext value={panel.icons ?? {}}>
       <title>{title ? `${title} · ${panel.name}` : panel.name}</title>
-      <Shell panel={panel} theme={theme} items={items} name={resource?.name ?? page?.type ?? page?.name ?? 'dashboard'}>
+      <Shell panel={panel} theme={theme} items={items} name={resource?.name ?? (sub && own?.name) ?? page?.type ?? page?.name ?? 'dashboard'}>
         {broken.length > 0 && <p role="alert" data-lk="plugin-problem" className="danger mb-4 text-sm">Could not load: {broken.join(', ')}.</p>}
-        {missing ? <Missing /> : resource ? record ? <RecordPage key={path} resource={resource} path={rest} /> : <Table key={resource.name + '?' + given} resource={resource} form={panel.layout.form} open={opened} given={given} /> : page ? page.type ? <PluginPage key={page.type} page={{ ...page, type: page.type }} path={asked ? name.slice(page.type.length + 1) : ''} /> : <PanelPage key={page.name} page={page} panel={panel} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">Choose a screen from the menu.</p>
+        {missing ? <Missing /> : sub && own ? <PanelPage key={path} page={sub} panel={panel} at={`${own.name}/${encodeURIComponent(rest[0])}/pages/${sub.name}`} back={{ href: '#/' + own.name, label: own.label }} /> : resource ? record ? <RecordPage key={path} resource={resource} path={rest} /> : <Table key={resource.name + '?' + given} resource={resource} form={panel.layout.form} open={opened} given={given} /> : page ? page.type ? <PluginPage key={page.type} page={{ ...page, type: page.type }} path={asked ? name.slice(page.type.length + 1) : ''} /> : <PanelPage key={page.name} page={page} panel={panel} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">Choose a screen from the menu.</p>
           : <div data-lk="nothing-yet" className="card mx-auto mt-10 max-w-md p-6 text-center"><h2 className="font-semibold">Nothing here for you yet</h2><p className="muted mt-2 text-sm">You can sign in, but no screen is open to you. Ask an administrator for access.</p></div>}
       </Shell>
       <Notices />

@@ -151,6 +151,7 @@ in one place. It is asked before the rules in code, and both must agree. Without
 | `page.{page}` | A page of the panel, its widgets and its buttons, such as `page.reports` |
 | `page.{page}.action.{name}` | One button of a page of the panel |
 | `page.{page}.save` | Saving the form of a page of the panel |
+| `{screen}.page.{page}` | A page of each record, such as `posts.page.history`, with `.action.{name}` for its buttons |
 | `page.{plugin}/{page}` | A plugin's page, such as `page.stars/ratings` |
 | `notifications` | The bell in the topbar |
 

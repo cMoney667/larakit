@@ -19,6 +19,8 @@ export type Parts = {
   topbar: { start: React.ReactNode; Tools: React.ComponentType };
   table: { resource: string; columns: { key: string; label: string; type: string; sortable: boolean; align?: 'center' | 'end'; noWrap?: boolean }[]; rows: Row[]; loading: boolean; actions: Action[]; sort: string;
     onSort: (key: string) => void; onEdit: (id: string) => void; onView?: (id: string) => void; onAction: (id: string, action: string) => void; Cell: React.ComponentType<{ column: string; row: Row }>;
+    /** The pages of each record, in the ⋮ menu: `onPage` opens one. */
+    pages?: { name: string; label: string; icon?: string }[]; onPage?: (id: string, page: string) => void;
     /** The chosen ids. `row.can.bulk` says whether a row can be chosen. Without bulk actions nothing can. */
     selected: string[]; onSelect: (ids: string[]) => void; empty: { heading: string; description: string }; striped: boolean; iconActions?: boolean;
     /** How the View and Edit buttons look. */

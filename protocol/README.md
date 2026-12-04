@@ -253,6 +253,15 @@ answers with `{message}`, or 422 with `errors` by field. Saving needs the permis
 `canSave` is false, the form is read only and the POST answers 403. A page without a form answers 404 at both.
 Go: `Form(NewPageForm(load, save, fields...))`, Rust: `.form([fields], load, save)`.
 
+## Pages of a record
+
+A resource may have `pages`, as pages of the panel without `form`, which the visitor may open for each record. One lives
+at `#/{resource}/{id}/{page}`, and the UI lists them in the ⋮ menu of each row. Its widgets are asked at
+`{p}/api/{resource}/{id}/pages/{page}/widgets/{widget}` and its actions run with a POST to
+`{p}/api/{resource}/{id}/pages/{page}/actions/{action}`. The record is found as for `GET {p}/api/{resource}/{id}`, so one
+the visitor may not see answers 404. The permissions are `{resource}.page.{page}` and `{resource}.page.{page}.action.{action}`.
+A page's name is not `edit` or `new`.
+
 ## Plugins
 
 A plugin has a `larakit.json` (see `plugin.schema.json`) and code for Go, Rust or both. It may bring

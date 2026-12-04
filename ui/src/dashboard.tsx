@@ -44,12 +44,14 @@ export function Dashboard({ panel }: { panel: Panel }) {
 }
 
 /** A page of the panel: its heading, its buttons and its widgets. */
-export function PanelPage({ page, panel }: { page: MenuPage; panel: Panel }) {
+/** A page of the panel, or of a record when `at` is where it is asked, such as `posts/7/pages/history`. */
+export function PanelPage({ page, panel, at = page.name ?? '', back }: { page: MenuPage; panel: Panel; at?: string; back?: { href: string; label: string } }) {
   const [round, setRound] = useState(0);
   // After an action, the widgets load again, as they may show what it changed.
-  const [run, asked] = useActions({ name: page.name ?? '', headerActions: page.actions }, () => setRound((n) => n + 1));
+  const [run, asked] = useActions({ name: at, headerActions: page.actions }, () => setRound((n) => n + 1));
   return (
-    <PanelContext value={panel}><BaseContext value={`/${page.name}/widgets/`}>
+    <PanelContext value={panel}><BaseContext value={`/${at}/widgets/`}>
+      {back && <a data-lk="back" href={back.href} className="muted mb-3 inline-flex items-center gap-1 text-sm hover:underline"><Icon name="left" className="size-4" />{back.label}</a>}
       <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3">
         <div className="mr-auto">
           <h1 data-lk="title" className="text-2xl font-bold">{page.label}</h1>

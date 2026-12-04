@@ -13,6 +13,8 @@ tools. There are two kinds:
 - **A plugin's page** shows whatever you draw. Your server code loads its data, and a small React component in plain
   JavaScript draws it. Use it when widgets and buttons are not enough.
 
+A screen can also give each record pages of its own, such as its history; see [Pages of a record](#pages-of-a-record).
+
 Both have an icon, a group in the menu and a check of who may open them.
 
 ## A page of the panel
@@ -212,6 +214,52 @@ A page the visitor may not open is left out of the menu, and its widgets and but
 - The permission `page.{name}`, here `page.reports`, when the panel uses `Can` or roles. Each button has one too:
   `page.reports.action.send`. A form needs `page.{name}.save` to save; without it, the form is shown read only. See
   [Permissions](../permissions.md).
+
+## Pages of a record
+
+A screen can give each record pages of its own, built the same way: a heading, a line of text, buttons and widgets.
+They live below the record, such as `#/posts/7/history`, and are in the ⋮ menu of each row. Their widgets and buttons
+read the record with `larakit.Record` (Rust: `larakit::record`).
+
+```go
+func history() *larakit.Page {
+	return larakit.NewPage("history", "History").Icon("clock").
+		Widgets(larakit.Stats("about", "About", func(ctx context.Context) ([]larakit.Stat, error) {
+			p := larakit.Record[models.Post](ctx)
+			return []larakit.Stat{{Label: "Status", Value: p.Status}, {Label: "Created", Value: p.CreatedAt.Format("2 Jan 2006")}}, nil
+		})).
+		Actions(larakit.HeaderAction("remind", "Remind the author", func(ctx context.Context) (string, error) {
+			p := larakit.Record[models.Post](ctx)
+			return "Reminded the author of " + p.Title + ".", nil
+		}))
+}
+
+larakit.For[models.Post]("posts", "Posts").RecordPages(history())
+```
+
+```rust
+fn history() -> Page {
+    Page::new("history", "History")
+        .icon("clock")
+        .widgets([stats("about", "About", || async {
+            let post = larakit::record::<Post>()?;
+            Ok(vec![Stat::new("Status", post.status)])
+        })])
+        .actions([Action::new("remind", "Remind the author", |_: ()| async {
+            let post = larakit::record::<Post>()?;
+            Ok(format!("Reminded the author of {}.", post.title))
+        })])
+}
+
+Resource::new("posts", "Posts", Post::query).record_pages([history()])
+```
+
+The record is the one the address names, read as the screen reads it, so a visitor who can't see the record gets a 404.
+Outside a page of a record, `Record` is nil, and in Rust `record` is a 404. That includes `Authorize` on a button, which
+runs without a record when the panel lists the buttons. A page of a record has no form; its name can't be `edit` or `new`.
+
+The visitor needs to see the screen, and the permission `{screen}.page.{name}`, here `posts.page.history`. Each button
+has one too: `posts.page.history.action.remind`.
 
 ## A plugin's page
 

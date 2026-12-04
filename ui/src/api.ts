@@ -15,7 +15,7 @@ export type Action = { name: string; label: string; confirm: string; danger: boo
 export type Button = { label?: string; icon?: string; color?: string; iconOnly?: boolean; noIcon?: boolean; inMenu?: boolean };
 export type Link = { label: string; href: string; icon: string; post: boolean };
 export type Notification = { id: string; title: string; body: string; icon: string; color: string; href: string; at: string; read: boolean };
-export type Resource = { name: string; label: string; icon?: string; group?: string; badge?: boolean; globalSearch?: boolean; columns: Column[]; fields: Field[]; actions: Action[]; canCreate: boolean; form?: FormLayout; view?: boolean; headerActions?: Action[];
+export type Resource = { name: string; label: string; icon?: string; group?: string; badge?: boolean; pages?: MenuPage[]; globalSearch?: boolean; columns: Column[]; fields: Field[]; actions: Action[]; canCreate: boolean; form?: FormLayout; view?: boolean; headerActions?: Action[];
   filters?: Field[]; bulk?: Action[]; sort?: string; perPage?: number; perPages?: number[]; table?: { striped?: boolean; iconActions?: boolean; viewButton?: Button; editButton?: Button; textButtons?: boolean; poll?: number; empty?: string; emptyDescription?: string } };
 export type Tokens = Record<string, string>;
 export type Theme = { preset: string; mode: 'system' | 'light' | 'dark'; tokens: Tokens; light: Tokens; dark: Tokens; stylesheets: string[] };

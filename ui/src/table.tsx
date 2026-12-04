@@ -78,7 +78,7 @@ function builtIn(name: string, label: string, icon: string, b: Button = {}, icon
   return { name, label: b.label || label, icon: b.noIcon ? undefined : b.icon || icon, color: b.color, only: b.iconOnly || icons, menu: !!b.inMenu, run };
 }
 
-function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, onAction, Cell, selected, onSelect, empty, striped, iconActions, viewButton, editButton }: Parts['table']) {
+function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, onAction, Cell, selected, onSelect, empty, striped, iconActions, viewButton, editButton, pages = [], onPage }: Parts['table']) {
   const free = rows.filter((r) => r.can.bulk?.length).map((r) => r.id), chosen = new Set(selected);
   const all = free.length > 0 && free.every((id) => chosen.has(id)), some = free.some((id) => chosen.has(id));
   const bulk = rows.some((r) => r.can.bulk !== undefined) && (free.length > 0 || selected.length > 0);
@@ -88,6 +88,7 @@ function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, o
   const items = (row: Row): Item[] => [
     ...(onView ? [builtIn('view', 'View', 'eye', viewButton, iconActions, () => onView(row.id))] : []),
     ...(row.can.update ? [builtIn('edit', 'Edit', 'edit', editButton, iconActions, () => onEdit(row.id))] : []),
+    ...(onPage ? pages.map((p) => ({ name: 'page-' + p.name, label: p.label, icon: p.icon, menu: true, run: () => onPage(row.id, p.name) })) : []),
     ...actions.filter((a) => row.can.actions.includes(a.name)).map((a) => ({ name: 'action-' + a.name, label: a.label, icon: a.icon, color: a.color, danger: a.danger,
       only: a.iconOnly || iconActions, menu: a.place ? a.place === 'menu' : folded, run: () => onAction(row.id, a.name) })),
   ];
@@ -283,7 +284,8 @@ export function Table({ resource, form, open, given }: { resource: Resource; for
       <ResourceContext value={resource}><Slot part="table" own={Rows} props={{ resource: resource.name,
         columns: columns.map(({ key, label, type, sortable, look }) => ({ key, label, type, sortable, align: look?.align, noWrap: look?.noWrap })), rows: page?.data ?? [], loading: !page, actions: resource.actions,
         sort: query.sort || (resource.sort ?? ''), onSort: sort, onEdit: setEditing, onView: resource.view ? setViewing : undefined, onAction: run, Cell: TableCell,
-        selected, onSelect: (ids) => { setEvery(false); setSelected(ids); }, empty: { heading: look.empty ?? 'Nothing found.', description: look.emptyDescription ?? '' }, striped: !!look.striped, iconActions: !!look.iconActions, viewButton: look.viewButton, editButton: look.editButton }} /></ResourceContext>
+        selected, onSelect: (ids) => { setEvery(false); setSelected(ids); }, empty: { heading: look.empty ?? 'Nothing found.', description: look.emptyDescription ?? '' }, striped: !!look.striped, iconActions: !!look.iconActions, viewButton: look.viewButton, editButton: look.editButton,
+        pages: resource.pages?.map((p) => ({ name: p.name ?? '', label: p.label, icon: p.icon })), onPage: (id, p) => { location.hash = `#/${resource.name}/${encodeURIComponent(id)}/${p}`; } }} /></ResourceContext>
       {page && page.total > 0 && <div data-lk="pages" className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
         <span className="muted">Showing {first.toLocaleString()} to {(first + page.data.length - 1).toLocaleString()} of {page.total.toLocaleString()}</span>
         {sizes.length > 1 && <label className="flex items-center gap-2"><span className="muted">Per page</span><select data-lk="per-page" className="input w-auto py-1.5" value={query.perPage} onChange={(e) => setQuery((q) => ({ ...q, page: 1, perPage: Number(e.target.value) }))}>{sizes.map((n) => <option key={n}>{n}</option>)}</select></label>}

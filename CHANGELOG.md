@@ -4,6 +4,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+- Pages of a record, such as `#/posts/7/history`: `RecordPages(larakit.NewPage(...))` in Go and
+  `.record_pages([Page::new(...)])` in Rust, with widgets and buttons that read the record with `larakit.Record[Post](ctx)`
+  (Rust: `larakit::record::<Post>()?`). They are in the ⋮ menu of each row.
 - A page of the panel can hold a form with a Save button, such as settings:
   `NewPage("settings", "Settings").Form(larakit.NewPageForm(load, save, fields...))` in Go and
   `Page::new("settings", "Settings").form([fields], load, save)` in Rust. Saving needs `page.{name}.save`.
