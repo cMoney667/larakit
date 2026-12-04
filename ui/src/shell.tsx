@@ -124,22 +124,22 @@ function Nav({ name, items, layout, mode, rail = false, logo, logoDark, collapsi
     try { localStorage.setItem(foldedKey, JSON.stringify(now)); } catch { /* It is forgotten, nothing else. */ }
   };
   return <nav data-lk="nav" aria-label="Main" className={top ? 'flex min-w-0 flex-1 items-center gap-4' : 'flex min-h-0 flex-col'}>
-    <div className={top ? 'max-w-40 shrink-0' : 'flex h-16 shrink-0 items-center ' + (rail ? 'justify-center' : 'px-5')}>{brand}</div>
+    <div className={top ? 'max-w-40 shrink-0' : 'flex h-14 shrink-0 items-center ' + (rail ? 'justify-center' : 'px-5')}>{brand}</div>
     <div className={top ? 'flex min-w-0 items-center gap-1 overflow-x-auto p-1' : 'min-h-0 flex-1 overflow-y-auto p-3'}>
       {groups.map((g, n) => <Fragment key={g}>
         {g && !top && (rail ? n > 0 && <div className="mx-2 my-3 border-t" /> : folds
-          ? <button type="button" data-lk="nav-group" aria-expanded={!folded.includes(g)} className={'nav-group muted flex w-full items-center gap-1 rounded-md px-3 pb-1 text-left text-xs font-semibold ' + (n ? 'pt-5' : 'pt-1')} onClick={() => fold(g)}>
+          ? <button type="button" data-lk="nav-group" aria-expanded={!folded.includes(g)} className={'nav-group muted flex w-full items-center gap-1 rounded-md px-3 pb-1.5 text-left text-[11px] font-semibold uppercase tracking-[0.06em] ' + (n ? 'pt-5' : 'pt-1')} onClick={() => fold(g)}>
             <span className="flex-1">{g}</span><Icon name="down" className={'size-3.5 transition-transform motion-reduce:transition-none ' + (folded.includes(g) ? '-rotate-90' : '')} /></button>
-          : <p data-lk="nav-group" className={'muted px-3 pb-1 text-xs font-semibold ' + (n ? 'pt-5' : 'pt-1')}>{g}</p>)}
-        {items.filter((i) => (i.group ?? '') === g && !(folds && g && folded.includes(g))).map((i) => <a data-lk="nav-item" data-name={i.name} key={i.name} href={i.href} title={rail ? i.label : undefined} aria-current={i.current ? 'page' : undefined} className={'navlink flex items-center gap-3 text-sm font-medium whitespace-nowrap aria-[current]:font-semibold ' + (rail ? 'mb-1 justify-center p-2.5' : top ? 'px-3 py-2' : 'mb-1 px-3 py-2')}>
-          {i.icon ? <Icon name={i.icon} /> : rail ? <span aria-hidden="true" className="grid size-5 place-items-center font-semibold">{[...i.label][0]}</span> : null}<span className={rail ? 'sr-only' : 'truncate'}>{i.label}</span>
+          : <p data-lk="nav-group" className={'muted px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] ' + (n ? 'pt-5' : 'pt-1')}>{g}</p>)}
+        {items.filter((i) => (i.group ?? '') === g && !(folds && g && folded.includes(g))).map((i) => <a data-lk="nav-item" data-name={i.name} key={i.name} href={i.href} title={rail ? i.label : undefined} aria-current={i.current ? 'page' : undefined} className={'navlink flex items-center gap-2.5 text-sm font-medium whitespace-nowrap aria-[current]:font-semibold ' + (rail ? 'mb-0.5 justify-center p-2.5' : top ? 'px-3 py-1.5' : 'mb-0.5 px-3 py-1.5')}>
+          {i.icon ? <Icon name={i.icon} className="size-4.5" /> : rail ? <span aria-hidden="true" className="grid size-4.5 place-items-center font-semibold">{[...i.label][0]}</span> : null}<span className={rail ? 'sr-only' : 'truncate'}>{i.label}</span>
           {i.badge ? <span data-lk="nav-badge" className={'badge tone-gray shrink-0 px-1.5 text-xs font-semibold tabular-nums ' + (rail ? 'sr-only' : 'ml-auto')}>{i.badge > 999 ? '999+' : i.badge}</span> : null}</a>)}
       </Fragment>)}
     </div>
   </nav>;
 }
 
-const Bar = ({ start, Tools }: Parts['topbar']) => <div data-lk="topbar" className="flex h-16 items-center gap-3 border-b px-4 sm:px-6"><div className="mr-auto flex min-w-0 items-center gap-2">{start}</div><Tools /></div>;
+const Bar = ({ start, Tools }: Parts['topbar']) => <div data-lk="topbar" className="flex h-14 items-center gap-3 border-b px-4 sm:px-6"><div className="mr-auto flex min-w-0 items-center gap-2">{start}</div><Tools /></div>;
 
 const key = `larakit:${root.dataset.path}:rail`, foldedKey = `larakit:${root.dataset.path}:folded`;
 const narrow = matchMedia('(width < 48rem)');

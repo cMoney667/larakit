@@ -44,7 +44,7 @@ export function Search({ panel, wide }: { panel: Panel; wide?: boolean }) {
   return <>
     <button type="button" data-lk="search" aria-haspopup="dialog" aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'} title={wide ? undefined : `Search (${hint})`} aria-label={wide ? undefined : 'Search'}
       className={wide ? 'search-button input flex w-56 items-center gap-2 py-1.5 text-left text-sm max-md:hidden' : 'tool'} onClick={open}>
-      <Icon name="search" className={wide ? 'muted size-4' : ''} />
+      <Icon name="search" className={wide ? 'muted size-4' : undefined} />
       {wide && <><span className="muted flex-1">Search</span><kbd className="muted text-xs">{hint}</kbd></>}
     </button>
     {wide && <button type="button" data-lk="search-small" className="tool md:hidden" aria-label="Search" onClick={open}><Icon name="search" /></button>}

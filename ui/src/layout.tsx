@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Group, Place } from './api';
+import { Icon } from './icons';
 import type { Parts } from './plugins';
 
 type All = { columns: number; spans: Record<string, number>; wrong: string[]; Field: Parts['form']['Field'] };
@@ -53,7 +54,7 @@ function Card({ group: g, ...all }: All & { group: Group }) {
   const head: ReactNode = <><h3 id={id} data-lk="heading" className="font-semibold">{g.heading}</h3>{g.description && <p className="muted text-sm">{g.description}</p>}</>;
   const pad = g.compact ? 'p-3' : 'p-4';
   if (g.collapsible) return <details data-lk="section" className={'section surface border ' + pad} open={open} onToggle={(e) => { if (e.target === e.currentTarget) setOpen(e.currentTarget.open); }}>
-    <summary className="flex items-center gap-3"><span className="min-w-0 flex-1">{head}</span><svg className="arrow muted size-4 shrink-0 transition-[rotate] motion-reduce:transition-none" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="M4 6.5l4 4 4-4" /></svg></summary>
+    <summary className="flex items-center gap-3"><span className="min-w-0 flex-1">{head}</span><Icon name="down" className="arrow muted size-4 transition-[rotate] motion-reduce:transition-none" /></summary>
     <div className={g.compact ? 'mt-3' : 'mt-4'}>{inner}</div>
   </details>;
   return <section data-lk="section" aria-labelledby={id} className={(g.aside ? 'aside ' : 'surface border ' + pad)}>

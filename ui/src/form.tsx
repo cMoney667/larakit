@@ -152,7 +152,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
           {crumb && <><Icon name="right" className="size-3.5" /><span aria-current="page">{crumb}</span></>}
         </nav>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 id="form-title" className="mr-auto text-2xl font-bold break-words">{heading}</h1>
+          <h1 id="form-title" className="mr-auto text-2xl font-semibold tracking-[-0.025em] break-words">{heading}</h1>
           {values && <div data-lk="page-actions" className="flex flex-wrap items-center gap-2">
             {!view && show && <button type="button" data-lk="view" className="btn flex items-center gap-2" onClick={show}><Icon name="eye" className="size-4" />View</button>}
             {run && actions.map((a) => <button key={a.name} type="button" data-lk={'action-' + a.name} title={a.iconOnly ? a.label : undefined} aria-label={a.iconOnly ? a.label : undefined} className={'btn flex items-center gap-2' + tone(a.color, a.danger)} onClick={() => run(a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{!a.iconOnly && a.label}</button>)}
@@ -175,7 +175,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
   return (
     <dialog data-lk="form" data-view={view || undefined} ref={dialog} onClose={() => close(false)} onCancel={(e) => { e.preventDefault(); void leave(); }} aria-labelledby="form-title" data-layout={layout} className={(layout === 'drawer' ? 'my-0 mr-0 ml-auto h-dvh max-h-none ' : 'm-auto ') + size + ' w-full surface p-6 backdrop:bg-black/50'}>
       <form onSubmit={submit} noValidate className="space-y-4">
-        <h2 id="form-title" data-lk="title" className="text-xl font-bold">{heading}</h2>
+        <h2 id="form-title" data-lk="title" className="text-lg font-semibold tracking-[-0.02em]">{heading}</h2>
         {notes}
         {drawnFields}
         <div className="flex flex-wrap justify-end gap-2">

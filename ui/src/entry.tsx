@@ -1,6 +1,7 @@
 import { list, text, type Field, type Resource } from './api';
 import { Cell, shown, withLabels } from './cell';
 import { fileUrl, type Val } from './field';
+import { Icon } from './icons';
 import { Labels } from './select';
 
 const choosing = (f: Field) => ['select', 'radio', 'checkboxes', 'buttons'].includes(f.type);
@@ -14,7 +15,7 @@ export function Entry({ resource, field: f, value, cells }: { resource: Resource
   if (f.type === 'checkbox' || f.type === 'toggle') {
     const on = value === 'true';
     body = <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={'grid size-5 place-items-center rounded-full ' + (on ? 'tone-success' : 'tone-gray')}>
-      <svg className="size-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d={on ? 'M3.5 8.5l3 3 6-7' : 'M4.5 4.5l7 7m0-7l-7 7'} /></svg></span>{on ? 'Yes' : 'No'}</span>;
+      <Icon name={on ? 'check' : 'x'} className="size-3" strokeWidth={2.5} /></span>{on ? 'Yes' : 'No'}</span>;
   } else if (!all.length) {
     body = <span data-lk="placeholder" className="muted">—</span>;
   } else if (f.type === 'file') {

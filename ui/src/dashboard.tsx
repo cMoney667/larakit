@@ -35,7 +35,7 @@ export function Dashboard({ panel }: { panel: Panel }) {
   return (
     <PanelContext value={panel}><QueryContext value={panel.dates ? query(choice) : ''}>
       <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 data-lk="title" className="mr-auto text-2xl font-bold">Dashboard</h1>
+        <h1 data-lk="title" className="mr-auto text-2xl font-semibold tracking-[-0.025em]">Dashboard</h1>
         {panel.dates > 0 && <DateFilter days={panel.dates} choice={choice} onChange={choose} />}
       </div>
       <Slot part="dashboard" own={Widgets} props={{ widgets, Widget: WidgetBox }} />
@@ -43,7 +43,6 @@ export function Dashboard({ panel }: { panel: Panel }) {
   );
 }
 
-/** A page of the panel: its heading, its buttons and its widgets. */
 /** A page of the panel, or of a record when `at` is where it is asked, such as `posts/7/pages/history`. */
 export function PanelPage({ page, panel, at = page.name ?? '', back }: { page: MenuPage; panel: Panel; at?: string; back?: { href: string; label: string } }) {
   const [round, setRound] = useState(0);
@@ -54,7 +53,7 @@ export function PanelPage({ page, panel, at = page.name ?? '', back }: { page: M
       {back && <a data-lk="back" href={back.href} className="muted mb-3 inline-flex items-center gap-1 text-sm hover:underline"><Icon name="left" className="size-4" />{back.label}</a>}
       <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3">
         <div className="mr-auto">
-          <h1 data-lk="title" className="text-2xl font-bold">{page.label}</h1>
+          <h1 data-lk="title" className="text-2xl font-semibold tracking-[-0.025em]">{page.label}</h1>
           {page.description && <p data-lk="description" className="muted mt-1 text-sm">{page.description}</p>}
         </div>
         {page.actions?.map((a) => <button key={a.name} data-lk={'header-' + a.name} title={a.iconOnly ? a.label : undefined} aria-label={a.iconOnly ? a.label : undefined} className={'btn flex items-center gap-2' + tone(a.color, a.danger)} onClick={() => run(null, a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{!a.iconOnly && a.label}</button>)}
@@ -104,7 +103,7 @@ function Box({ widget, panel }: { widget: Widget; panel: Panel }) {
     <section data-lk="widget" data-name={widget.name} data-type={widget.type} aria-labelledby={id} aria-busy={old || (data === undefined && !error)}
       className={'surface min-w-0 border p-5 ' + (widget.wide ? 'lg:col-span-2' : '')}>
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
-        <h2 id={id} data-lk="title" className="mr-auto font-semibold">{widget.label}</h2>
+        <h2 id={id} data-lk="title" className="mr-auto text-[0.9375rem] font-semibold tracking-[-0.01em]">{widget.label}</h2>
         {widget.links?.map((l, i) => <a key={i} data-lk="widget-link" href={to(l.href)} className="widget-link inline-flex items-center gap-1 text-sm font-medium">{l.label}<Icon name="right" className="size-4" /></a>)}
       </div>
       {error && <p role="alert" data-lk="error" className="danger mb-3 text-sm">{error} <button className="underline" onClick={() => { setError(''); setAgain((n) => n + 1); }}>Try again</button></p>}
@@ -270,8 +269,8 @@ function Spark({ values, color }: { values: number[]; color?: string }) {
   const points = values.map((v, i) => `${(i / (values.length - 1)) * 100} ${95 - ((v - low) / span) * 85}`).join('L');
   return (
     <svg data-lk="spark" className={'mt-3 h-10 w-full tone-text-' + (color || 'primary')} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <path d={`M${points}L100 100L0 100Z`} fill="currentColor" opacity="0.1" />
-      <path d={'M' + points} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d={`M${points}L100 100L0 100Z`} fill="currentColor" opacity="0.08" />
+      <path d={'M' + points} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -284,14 +283,14 @@ const Key = ({ line }: { line: boolean }) => line
 function Stats({ stats, panel }: { stats: Stat[]; panel: Panel }) {
   if (stats.length === 0) return <p className="muted text-sm">No data yet.</p>;
   return (
-    <dl className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+    <dl className="grid grid-cols-2 gap-6 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
       {stats.map((s, i) => {
         const value = typeof s.value === 'number' ? <span title={full(s.value)}>{short(s.value)}</span> : text(s.value);
         const link = s.href ? to(s.href) : panel.resources.some((r) => r.name === s.screen) ? '#/' + s.screen : '';
         return <div data-lk="stat" key={i} className="min-w-0">
-          <dt className="muted flex items-center gap-1.5 text-sm">{s.icon && <Icon name={s.icon} className="size-4 shrink-0" />}<span className="truncate">{s.label}</span></dt>
-          <dd className="text-3xl font-semibold">{link ? <a className="hover:underline" href={link}>{value}</a> : value}</dd>
-          {s.note && <dd className={'text-sm ' + (s.color ? 'tone-text-' + s.color : 'muted')}>{s.note}</dd>}
+          <dt className="muted flex items-center gap-1.5 text-[13px] font-medium">{s.icon && <Icon name={s.icon} className="size-4 shrink-0" />}<span className="truncate">{s.label}</span></dt>
+          <dd className="mt-1.5 text-[1.75rem] leading-tight font-semibold tracking-[-0.025em] tabular-nums">{link ? <a className="hover:underline" href={link}>{value}</a> : value}</dd>
+          {s.note && <dd className={'mt-1 text-xs font-medium ' + (s.color ? 'tone-text-' + s.color : 'muted')}>{s.note}</dd>}
           {(s.chart?.length ?? 0) > 1 && <dd><Spark values={s.chart!} color={s.color} /></dd>}
         </div>;
       })}
@@ -306,7 +305,7 @@ function Bars({ labels, series, hrefs }: Chart) {
   const span = high - low || 1, zero = (-low / span) * 100, many = series.length > 1;
   const bar = (v: number, height: string) => {
     const width = (Math.abs(v) / span) * 100, down = v < 0;
-    return <span className={'track relative block ' + height}><span data-lk="bar" className={'fill absolute inset-y-0 ' + (down ? 'rounded-l-[min(var(--lk-radius),0.25rem)]' : 'rounded-r-[min(var(--lk-radius),0.25rem)]')} style={{ width: width + '%', left: (down ? zero - width : zero) + '%' }} /></span>;
+    return <span className={'track relative block ' + height}><span data-lk="bar" className="fill absolute inset-y-0 rounded-full" style={{ width: width + '%', left: (down ? zero - width : zero) + '%' }} /></span>;
   };
   const line = (label: string, v: number) => <span className="mb-1 flex justify-between gap-3"><span className="bar-label min-w-0 truncate" title={label}>{label}</span><span className="font-semibold tabular-nums" title={full(v)}>{short(v)}</span></span>;
   return (
@@ -314,8 +313,8 @@ function Bars({ labels, series, hrefs }: Chart) {
       {labels.map((label, i) => many
         ? <li key={i}><p className="mb-1 truncate font-semibold" title={label}>{label}</p><ul className="space-y-1">{series.map((s, k) => <li key={k} className={'bar-row series-' + k}>{line(s.label, s.values[i])}{bar(s.values[i], 'h-2')}</li>)}</ul></li>
         : <li key={i} className="bar-row">{hrefs?.[i]
-          ? <a href={hrefs[i]} className="bar-link block">{line(label, series[0].values[i])}{bar(series[0].values[i], 'h-4')}</a>
-          : <>{line(label, series[0].values[i])}{bar(series[0].values[i], 'h-4')}</>}</li>)}
+          ? <a href={hrefs[i]} className="bar-link block">{line(label, series[0].values[i])}{bar(series[0].values[i], 'h-2.5')}</a>
+          : <>{line(label, series[0].values[i])}{bar(series[0].values[i], 'h-2.5')}</>}</li>)}
     </ul>
   );
 }

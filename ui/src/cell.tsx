@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { text, type Look, type Resource } from './api';
+import { Icon } from './icons';
 import { column, Guard } from './plugins';
 
 const day = /^\d{4}-\d{2}-\d{2}$/;
@@ -42,8 +43,6 @@ export function shown(value: unknown, look: Look = {}): string {
   return wrap(raw);
 }
 
-const Mark = ({ d, className }: { d: string; className: string }) => <svg className={'inline size-5 ' + className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
-
 function Copy({ value, children }: { value: string; children: React.ReactNode }) {
   const [done, setDone] = useState('');
   useEffect(() => {
@@ -60,7 +59,7 @@ function Copy({ value, children }: { value: string; children: React.ReactNode })
 function Inner({ type, value, look }: { type: string; value: unknown; look: Look }) {
   if (type === 'boolean') {
     const on = value === true || value === 1 || value === '1' || value === 'true';
-    return <><Mark d={on ? 'M3.5 8.5l3 3 6-7' : 'M4.5 4.5l7 7m0-7l-7 7'} className={on ? 'tone-text-success' : 'tone-text-danger'} /><span className="sr-only">{on ? 'Yes' : 'No'}</span></>;
+    return <><Icon name={on ? 'check' : 'x'} className={'inline size-5 ' + (on ? 'tone-text-success' : 'tone-text-danger')} /><span className="sr-only">{on ? 'Yes' : 'No'}</span></>;
   }
   if (type === 'image') {
     const size = look.size ?? 40;
@@ -70,7 +69,7 @@ function Inner({ type, value, look }: { type: string; value: unknown; look: Look
   const whole = look.labels?.[text(value)] ?? shown(value, look), cut = look.limit && [...whole].length > look.limit ? [...whole].slice(0, look.limit).join('') + '…' : whole;
   const tone = look.colors?.[text(value)];
   const title = look.tooltip ?? (cut !== whole ? whole : undefined);
-  return type === 'badge' ? <span data-lk="badge" data-value={text(value)} title={title} className={'badge px-2 py-1 text-xs whitespace-nowrap ' + (tone ? 'tone-' + tone : '')}>{cut}</span> : <span title={title}>{cut}</span>;
+  return type === 'badge' ? <span data-lk="badge" data-value={text(value)} title={title} className={'badge px-2 py-0.5 text-xs whitespace-nowrap ' + (tone ? 'tone-' + tone : '')}>{cut}</span> : <span title={title}>{cut}</span>;
 }
 
 type Shown = { key: string; type: string; props?: Record<string, unknown> | null; look?: Look };

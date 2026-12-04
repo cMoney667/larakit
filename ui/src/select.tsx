@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { NewOption } from './create';
+import { Icon } from './icons';
 import { api, fail, type Choice, type Choosing } from './api';
 
 type Answer = { options: Choice[]; more: boolean };
@@ -15,8 +16,6 @@ const key = (c: Choice) => String(c.value);
 const fold = (s: string) => s.replace(/[Iİı]/g, 'i').toLowerCase().replace(/̇/g, '');
 const SHOWN = 200;
 
-const Icon = ({ d }: { d: string }) => <svg className="size-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
-const DOWN = 'M4 6.5l4 4 4-4', CHECK = 'M3.5 8.5l3 3 6-7', CROSS = 'M4.5 4.5l7 7m0-7l-7 7', PLUS = 'M8 3.5v9m-4.5-4.5h9';
 const NEW = '\0new';
 
 /** A select with search, groups and several values. */
@@ -139,21 +138,21 @@ export function Select({ id, label, value, onChange, options, settings = {}, cho
     return <div key={key(o)} id={optionId(o)} role="option" aria-selected={on} aria-disabled={off(o) || undefined} data-lk="option" data-active={o === active || undefined}
       className="option flex items-start gap-2 px-3 py-2 text-sm" onPointerMove={() => off(o) || setAt(key(o))} onClick={() => pick(o)}>
       <span className="min-w-0 flex-1"><span className="block break-words">{o.label}</span>{o.description && <span className="block text-xs opacity-70">{o.description}</span>}</span>
-      <span className={'mt-0.5 ' + (on ? '' : 'invisible')}><Icon d={CHECK} /></span>
+      <span className={'mt-0.5 ' + (on ? '' : 'invisible')}><Icon name="check" className="size-4" /></span>
     </div>;
   };
   return (
     <div ref={box} data-lk="select" data-open={open || undefined} aria-invalid={invalid || undefined} className={'input flex items-center gap-1 !p-0 ' + className} onKeyDown={keys}>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1 self-stretch">
         {multiple && value.map((v) => <span key={v} data-lk="chip" className="badge ml-1 flex max-w-full items-center gap-1 py-0.5 pr-1 pl-2 text-sm first:ml-2"><span className="truncate">{chosen(v)}</span>
-          <button type="button" tabIndex={-1} aria-label={'Remove ' + chosen(v)} className="chip-remove" onClick={() => { onChange(value.filter((x) => x !== v)); button.current?.focus(); }}><Icon d={CROSS} /></button></span>)}
+          <button type="button" tabIndex={-1} aria-label={'Remove ' + chosen(v)} className="chip-remove" onClick={() => { onChange(value.filter((x) => x !== v)); button.current?.focus(); }}><Icon name="x" className="size-4" /></button></span>)}
         <button ref={button} type="button" id={id} {...(searchable ? { role: 'combobox', 'aria-haspopup': 'dialog' as const, 'aria-expanded': open, 'aria-controls': open ? own + 'pop' : undefined } : control)} aria-label={label} aria-invalid={invalid || undefined} aria-describedby={describedBy}
           className={'min-h-10 min-w-12 flex-1 truncate py-2 text-left focus-visible:outline-none ' + (multiple && !empty ? 'pl-1' : 'pl-3')} onClick={() => (open ? hide() : show())}>
           {multiple ? (empty ? <span className="muted">{placeholder}</span> : <span className="sr-only">{value.map(chosen).join(', ')}</span>) : empty ? <span className="muted">{placeholder}</span> : chosen(value[0])}
         </button>
       </div>
-      {clearable && !empty && <button type="button" data-lk="clear" aria-label="Clear" className="icon-btn" onClick={() => { onChange([]); button.current?.focus(); }}><Icon d={CROSS} /></button>}
-      <span className={'muted mr-3 transition-transform motion-reduce:transition-none ' + (open ? 'rotate-180' : '')} onClick={() => (open ? hide() : show())}><Icon d={DOWN} /></span>
+      {clearable && !empty && <button type="button" data-lk="clear" aria-label="Clear" className="icon-btn" onClick={() => { onChange([]); button.current?.focus(); }}><Icon name="x" className="size-4" /></button>}
+      <span className={'muted mr-3 transition-transform motion-reduce:transition-none ' + (open ? 'rotate-180' : '')} onClick={() => (open ? hide() : show())}><Icon name="down" className="size-4" /></span>
       {open && <div ref={popup} id={own + 'pop'} role={searchable ? 'dialog' : undefined} aria-label={searchable ? label ?? placeholder : undefined} popover="manual" data-lk="options" className="popup surface border shadow-lg" onBlur={(e) => { const to = e.relatedTarget as Node | null; if (to && !popup.current?.contains(to) && !box.current?.contains(to)) hide(false); }}>
         {searchable && <div className="border-b"><input ref={input} {...control} aria-label="Search" aria-autocomplete="list" autoComplete="off" className="search w-full px-3 py-2.5 text-sm" placeholder="Search" value={query} onChange={(e) => { setQuery(e.target.value); setAt(undefined); }} /></div>}
         <div id={list} role="listbox" aria-label={label ?? 'Options'} aria-multiselectable={multiple || undefined} className="min-h-0 flex-1 overflow-y-auto p-1" onPointerDown={(e) => e.preventDefault()}>
@@ -162,7 +161,7 @@ export function Select({ id, label, value, onChange, options, settings = {}, cho
             return g ? <div key={g} role="group" aria-label={g}><p aria-hidden="true" data-lk="group" className="muted px-3 pt-2 pb-1 text-xs font-semibold">{g}</p>{rows}</div> : <div key="" role="presentation">{rows}</div>;
           })}
           {adding && <div role="presentation" className="sticky -bottom-1 surface-fill"><div id={optionId(adding)} role="option" aria-selected={false} data-lk="new-option" data-active={adding === active || undefined} className="option flex items-center gap-2 px-3 py-2 text-sm"
-            onPointerMove={() => setAt(NEW)} onClick={() => pick(adding)}><Icon d={PLUS} /><span className="min-w-0 break-words">{adding.label}</span></div></div>}
+            onPointerMove={() => setAt(NEW)} onClick={() => pick(adding)}><Icon name="plus" className="size-4" /><span className="min-w-0 break-words">{adding.label}</span></div></div>}
         </div>
         {note}
         {more && <p className="muted border-t px-3 py-2 text-xs">Type to find more.</p>}

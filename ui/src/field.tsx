@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError, base, fail, list, text, type Choice, type Condition, type Field } from './api';
 import { field as fieldPart, Guard } from './plugins';
 import { DatePicker } from './picker';
-import { Icon as Glyph } from './icons';
+import { Icon } from './icons';
 import { FieldSelect, useLabels } from './select';
 
 /** What a field holds in the browser: text, or several texts. */
@@ -86,9 +86,6 @@ function shape(pattern: string, typed: string) {
   return out;
 }
 
-const Icon = ({ d }: { d: string }) => <svg className="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
-const EYE = 'M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8zM8 9.75a1.75 1.75 0 100-3.5 1.75 1.75 0 000 3.5z', COPY = 'M5.5 5.5h7v8h-7zM3.5 10.5v-8h7', DONE = 'M3.5 8.5l3 3 6-7';
-
 type Props = { id: string; url: string; field: Field; value: Val; set: (v: Val) => void; invalid: boolean; describedBy?: string; required: boolean; onKnown: (c: Choice[]) => void; labelledBy?: string };
 const columns = (n?: number) => (n ? { className: 'choice-grid', style: { '--cols': n } as React.CSSProperties } : {});
 
@@ -105,8 +102,8 @@ function TextBox({ id, field: f, value, set, invalid, describedBy, required }: P
   return <>
     {framed ? <div className="input frame flex items-center !p-0" aria-invalid={invalid}>
       {l.prefix && <span data-lk="prefix" className="muted pl-3 whitespace-nowrap">{l.prefix}</span>}{input}{l.suffix && <span data-lk="suffix" className="muted pr-3 whitespace-nowrap">{l.suffix}</span>}
-      {l.revealable && <button type="button" data-lk="reveal" className="icon-btn mr-2" aria-pressed={shown} aria-label="Show password" onClick={() => show(!shown)}><Icon d={EYE + (shown ? 'M2.5 13.5l11-11' : '')} /></button>}
-      {l.copyable && <button type="button" data-lk="copy" className="icon-btn mr-2" aria-label={copied ? 'Copied' : 'Copy'} onClick={copy}><Icon d={copied ? DONE : COPY} /></button>}
+      {l.revealable && <button type="button" data-lk="reveal" className="icon-btn mr-2" aria-pressed={shown} aria-label="Show password" onClick={() => show(!shown)}><Icon name={shown ? 'eye-off' : 'eye'} className="size-4" /></button>}
+      {l.copyable && <button type="button" data-lk="copy" className="icon-btn mr-2" aria-label={copied ? 'Copied' : 'Copy'} onClick={copy}><Icon name={copied ? 'check' : 'copy'} className="size-4" /></button>}
       {l.copyable && <span role="status" className="sr-only">{copied ? 'Copied' : ''}</span>}
     </div> : input}
     {l.datalist && <datalist id={id + '-list'}>{l.datalist.map((t) => <option key={t} value={t} />)}</datalist>}
@@ -197,7 +194,7 @@ function FileBox({ id, url, field: f, value, set, invalid, describedBy, required
     </ul>}
     {room > 0 && <label data-lk="dropzone" data-over={over || undefined} className="dropzone frame flex cursor-pointer flex-col items-center gap-1 px-4 py-6 text-center text-sm"
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
-      <Glyph name="upload" className="muted mb-1 size-6" />
+      <Icon name="upload" className="muted mb-1 size-6" />
       <span><span className="font-semibold underline-offset-2 hover:underline">Choose {many ? 'files' : 'a file'}</span> or drag {many ? 'them' : 'it'} here</span>
       <span className="muted text-xs">{many && s.maxFiles ? `Up to ${s.maxFiles} files, ` : ''}{bytes(s.maxSize * 1024)} at most{chosen.length && !many ? '. A new file replaces this one.' : '.'}</span>
       <input id={id} type="file" className="sr-only" accept={accept} multiple={many} aria-invalid={invalid} aria-describedby={describedBy} aria-required={required && !chosen.length || undefined}

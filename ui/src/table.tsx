@@ -109,8 +109,8 @@ function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, o
               onChange={() => onSelect(all ? selected.filter((id) => !free.includes(id)) : [...new Set([...selected, ...free])])} /></th>}
             {columns.map((c) => {
               const dir = sort === c.key ? 'ascending' : sort === '-' + c.key ? 'descending' : 'none';
-              return <th data-lk="column" data-name={c.key} key={c.key} scope="col" className={'px-4 py-3 font-semibold whitespace-nowrap' + side(c)} aria-sort={c.sortable ? dir : undefined}>
-                {c.sortable ? <button type="button" className="inline-flex items-center gap-1.5 font-semibold" onClick={() => onSort(c.key)}>{c.label}<Icon name={dir === 'ascending' ? 'up' : 'down'} className={'size-4 ' + (dir === 'none' ? 'muted opacity-60' : '')} /></button> : c.label}</th>;
+              return <th data-lk="column" data-name={c.key} key={c.key} scope="col" className={'px-4 py-3 text-xs font-medium tracking-[0.01em] text-[var(--lk-muted)] whitespace-nowrap' + side(c)} aria-sort={c.sortable ? dir : undefined}>
+                {c.sortable ? <button type="button" className="inline-flex items-center gap-1.5 font-medium" onClick={() => onSort(c.key)}>{c.label}<Icon name={dir === 'ascending' ? 'up' : 'down'} className={'size-3.5 ' + (dir === 'none' ? 'opacity-50' : 'text-[var(--lk-text)]')} /></button> : c.label}</th>;
             })}
             <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
           </tr></thead>
@@ -263,7 +263,7 @@ export function Table({ resource, form, open, given }: { resource: Resource; for
   return (
     <>
       <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 data-lk="title" className="mr-auto text-2xl font-bold">{resource.label}</h1>
+        <h1 data-lk="title" className="mr-auto text-2xl font-semibold tracking-[-0.025em]">{resource.label}</h1>
         {resource.headerActions?.map((a) => <button key={a.name} data-lk={'header-' + a.name} title={a.iconOnly ? a.label : undefined} aria-label={a.iconOnly ? a.label : undefined} className={'btn flex items-center gap-2' + tone(a.color, a.danger)} onClick={() => run(null, a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{!a.iconOnly && a.label}</button>)}
         {resource.canCreate && <button data-lk="new" className="btn primary flex items-center gap-2" onClick={() => setEditing(null)}><Icon name="plus" className="size-4" />New</button>}
       </div>
