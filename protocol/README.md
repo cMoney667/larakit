@@ -26,7 +26,8 @@ Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel
 Rules every backend must follow:
 
 1. `id` is a string.
-2. `sort` is a column key, with `-` in front for descending. A column that is not sortable answers 422.
+2. `sort` is a column key, with `-` in front for descending. A column that is not sortable answers 422. Records with the same
+   value follow their key in the same direction, so an index on the column and the key serves the whole order.
 3. `search` looks only at searchable columns and ignores case, on every database also for `Çç Ğğ Öö Şş Üü`.
    `I`, `ı`, `İ` and `i` count as one letter, because their case depends on the language.
 4. Invalid input answers 422 `{message, errors: {field: [text]}}`.

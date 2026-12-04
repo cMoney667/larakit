@@ -60,6 +60,18 @@ Add it to the panel's `Screens` in Go, or with `.screen(...)` in Rust.
 - **Plugins:** columns, fields, widgets, pages, themes and routes, in one package for Go and Rust.
   `npx larakit plugin new <id>` starts one and `npx larakit plugin test` checks it, also in a real browser.
 
+## Large tables
+
+A table of a million records answers in tens of milliseconds, as long as the database helps:
+
+- Give every sortable and filterable column an index, together with the key: `(title, id)`, `(status, id)`.
+- Index foreign keys such as `user_id`.
+- Search looks at every row. On PostgreSQL a `pg_trgm` index on the searched columns makes it fast.
+- Searching or sorting by a related column, such as the author's name, is slower: up to a few seconds at a million rows.
+- Count and sum in the database for dashboard widgets; don't load every record.
+
+Build Go applications with Go 1.27.4 or later, which fixes a crash in `net/http` (GO-2026-6859).
+
 ## This repository
 
 | Folder | What it holds |
