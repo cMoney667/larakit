@@ -326,9 +326,10 @@ A table of a million records answers in tens of milliseconds, as long as the dat
 
 ## Demo
 
-[larakitdev/demo](https://github.com/larakitdev/demo) is a coffee shop built with Larakit, with a year of made-up
-data: orders, products, brands, reviews, coupons, a blog, customers and the team. Clone it and run
-`./demo-run.sh`, then press "Sign in": the login page fills in the demo account. The pictures in this README come
+Try it at **[demo.larakit.com](https://demo.larakit.com)**: press "Sign in", the login page fills in the demo account.
+It is a coffee shop built with Larakit, with a year of made-up data: orders, products, brands, reviews, coupons, a
+blog, customers and the team. To run it yourself, clone [larakitdev/demo](https://github.com/larakitdev/demo) and
+run `./demo-run.sh`. The pictures in this README come
 from it.
 
 ## Requirements
