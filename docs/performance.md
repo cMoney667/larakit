@@ -64,7 +64,7 @@ func searchIndex(ctx context.Context) error {
 	if _, err := db.Exec(ctx, "create extension if not exists pg_trgm"); err != nil {
 		return err
 	}
-	_, err := db.Exec(ctx, "create index posts_title_trgm on posts using gin (lower(title) gin_trgm_ops)")
+	_, err := db.Exec(ctx, "create index posts_title_trgm on posts using gin (title gin_trgm_ops)")
 	return err
 }
 ```
@@ -79,12 +79,13 @@ pub async fn search_index(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 }
 ```
 
-The two indexes differ because the two languages write the search differently. Go compares `lower(title)`, and Rust
-uses `ilike` on `title`. PostgreSQL uses an index only when it is built on the same expression as the query.
+Make one index for each searched column, on the column itself, as above. Go and Rust both search with `ilike` on the
+column, so the same index serves both.
 
-Search treats `I`, `ı`, `İ` and `i` as one letter, and ignores the case of `Ç Ğ Ö Ş Ü` on every database. To do that,
-it wraps the column in `replace(...)` when the search text has one of these letters, and then the index above can't
-be used. Check your own searches with `explain analyze` on a copy of the real data.
+Search also treats `I`, `ı`, `İ` and `i` as one letter, and ignores the case of `Ç Ğ Ö Ş Ü`. When the search text has
+one of these letters, the index finds the rows that match the other letters, and only those rows are checked for the
+Turkish ones. The index helps as long as the text has three letters in a row that aren't among them: `stanbul` in
+`istanbul`, but nothing in `fiil`. Check your own searches with `explain analyze` on a copy of the real data.
 
 Only columns marked `Searchable` (Rust: `searchable`) are searched, so mark the ones people look for and leave out
 the rest. The panel's global search runs the search of every globally searchable screen, so the same advice holds

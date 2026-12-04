@@ -81,6 +81,8 @@
  {"name":"search treats quote as text","method":"GET","path":"/api/posts?search=%27","status":200,"expect":{"total":0}},
  {"name":"read one","method":"GET","path":"/api/posts/1","status":200,"expect":{"id":"1","values.title":"Post 01","values.status":"draft"}},
  {"name":"create Turkish","method":"POST","path":"/api/posts","body":{"title":"Işık ŞEHİR çarşı Ğöü 100% di̇l","status":"draft","note":""},"status":201,"expect":{},"save":{"tr":"id"}},
+ {"name":"search Turkish with a percent sign","method":"GET","path":"/api/posts?search=0%25%20D%C4%B0","status":200,"expect":{"total":1,"data.0.id":"$tr"}},
+ {"name":"search Turkish with a percent sign that isn't there","method":"GET","path":"/api/posts?search=0%25%C4%B1","status":200,"expect":{"total":0}},
  {"name":"search Turkish ışık","method":"GET","path":"/api/posts?search=%C4%B1%C5%9F%C4%B1k","status":200,"expect":{"total":1,"data.0.id":"$tr"}},
  {"name":"search Turkish IŞIK","method":"GET","path":"/api/posts?search=I%C5%9EIK","status":200,"expect":{"total":1,"data.0.id":"$tr"}},
  {"name":"search Turkish işık","method":"GET","path":"/api/posts?search=i%C5%9F%C4%B1k","status":200,"expect":{"total":1,"data.0.id":"$tr"}},

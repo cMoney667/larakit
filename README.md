@@ -326,7 +326,8 @@ A table of a million records answers in tens of milliseconds, as long as the dat
 
 - Give every sortable and filterable column an index, together with the key: `(title, id)`, `(status, id)`.
 - Index foreign keys such as `user_id`.
-- Search looks at every row. On PostgreSQL, a `pg_trgm` index on the searched columns makes it fast.
+- Search looks at every row. On PostgreSQL, a `pg_trgm` index on each searched column makes it fast, also for
+  Turkish letters: `create index on posts using gin (title gin_trgm_ops)`.
 - Searching or sorting by a related column, such as the author's name, is slower: up to a few seconds at a million rows.
 - Count and sum in the database for dashboard widgets; don't load every record.
 
