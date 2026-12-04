@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api, fail, root, type Panel } from './api';
+import { api, changed, fail, root, type Panel } from './api';
 import { Dashboard, PanelPage } from './dashboard';
 import { Icon, IconContext } from './icons';
 import { Notices } from './notice';
@@ -26,6 +26,18 @@ function App() {
     addEventListener('hashchange', go);
     return () => removeEventListener('hashchange', go);
   }, []);
+  // The numbers next to the screens in the menu, read again on every new page and after a change.
+  const [badges, setBadges] = useState<Record<string, number>>({});
+  const counted = !!panel?.resources.some((r) => r.badge);
+  useEffect(() => {
+    if (!counted) return;
+    let ask = 0;
+    const read = () => { const n = ++ask; api<{ badges: Record<string, number> }>('/badges').then((b) => { if (n === ask) setBadges(b.badges ?? {}); }).catch(() => {}); };
+    read();
+    addEventListener('hashchange', read);
+    addEventListener(changed, read);
+    return () => { removeEventListener('hashchange', read); removeEventListener(changed, read); };
+  }, [counted]);
   const theme = useTheme(panel?.theme);
   if (error) return <p role="alert" className="p-8">{error}</p>;
   if (!panel) return <p role="status" className="p-8">Loading…</p>;
@@ -44,7 +56,7 @@ function App() {
   // A screen this visitor may not see is not in the panel, so its address finds nothing.
   const missing = path !== '' && !asked && !resource;
   const items = [...(panel.dashboard.length ? [{ name: 'dashboard', label: 'Dashboard', href: '#/', current: !resource && !page && !missing, icon: 'home', group: '' }] : []),
-    ...panel.resources.map((r) => ({ name: r.name, label: r.label, href: '#/' + r.name, current: r === resource, icon: r.icon, group: r.group })),
+    ...panel.resources.map((r) => ({ name: r.name, label: r.label, href: '#/' + r.name, current: r === resource, icon: r.icon, group: r.group, badge: badges[r.name] })),
     ...panel.pages.map((p) => ({ name: p.type ?? p.name ?? '', label: p.label, href: '#/' + (p.type ?? p.name), current: p === page, icon: p.icon, group: p.group }))];
   const title = missing ? 'Page not found' : items.find((i) => i.current)?.label;
   return (

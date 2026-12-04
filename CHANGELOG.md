@@ -4,6 +4,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+- A number next to a screen in the menu: `NavigationBadge(func(ctx) (int, error))` in Go and
+  `.navigation_badge(|| async { ... })` in Rust. It is read again on every new page and after every change.
 - CI no longer runs on every push to main: only on version tags, pull requests, pushes whose message has `[ci]`, and
   by hand.
 - A file that a record lets go of, because it was replaced, removed or the record was deleted, is deleted from the

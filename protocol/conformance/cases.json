@@ -19,6 +19,8 @@
  {"name":"sort by a plugin column","method":"GET","path":"/api/posts?sort=-rating","status":200,"expect":{"data.0.cells.rating":"4","data.0.cells.title":"Post 30"}},
  {"name":"plugin field is validated","method":"POST","path":"/api/posts","body":{"title":"Rated","status":"draft","note":"","rating":"6"},"status":422,"expect":{}},
  {"name":"stats","method":"GET","path":"/api/dashboard/overview","status":200,"expect":{"stats.0.label":"Posts","stats.0.value":30,"stats.0.screen":"posts","stats.0.note":"","stats.1.value":15,"stats.2.value":"50%","stats.2.note":"published","stats.2.screen":""}},
+ {"name":"menu badges","method":"GET","path":"/api/badges","status":200,"expect":{"badges.posts":15,"badges.users":null}},
+ {"name":"menu badge is described","method":"GET","path":"/api/panel","status":200,"expect":{"resources.0.badge":true,"resources.1.badge":null}},
  {"name":"bar chart","method":"GET","path":"/api/dashboard/by-status","status":200,"expect":{"points.0.label":"draft","points.0.value":15,"points.1.label":"published","points.1.value":15}},
  {"name":"line chart","method":"GET","path":"/api/dashboard/per-day","status":200,"expect":{"points.5.value":0,"points.6.value":30,"points.7":null}},
  {"name":"line series","method":"GET","path":"/api/dashboard/trend","status":200,"expect":{"series.0.label":"This period","series.0.values.6":30,"series.0.values.7":null,"series.1.label":"Previous","series.1.values.6":0,"series.2":null}},

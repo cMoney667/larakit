@@ -122,9 +122,29 @@ dashes, so it can't carry anything but a drawing. Use the new name anywhere an i
 
 ## Badges
 
-The menu has no count badges, such as the number of new orders. A [badge column](../resources/columns.md) is a
-different thing: it shows a value in the table as a colored label. A [stat](../dashboards.md) on the dashboard can show
-such a count, with a link to the screen.
+A screen can show a number next to its name in the menu, such as the orders that wait to be shipped:
+
+```go
+larakit.For[models.Order]("orders", "Orders").
+	NavigationBadge(func(ctx context.Context) (int, error) {
+		return model.Query[models.Order]().WhereEq("status", "pending").Count(ctx)
+	})
+```
+
+```rust
+Resource::new("orders", "Orders", Order::query).navigation_badge(|| async {
+    Order::query()
+        .filter(Order::status.eq("pending"))
+        .count()
+        .await
+})
+```
+
+The menu reads the numbers when the panel opens, on every new page, and after every change made in the panel. A 0 shows
+nothing, and a visitor who may not see the screen gets no number. The function runs for every screen with a badge each
+time, so keep it to one count the database can answer from an index. See [Large tables](../performance.md).
+
+A [badge column](../resources/columns.md) is a different thing: it shows a value in the table as a colored label.
 
 ## Side or top
 

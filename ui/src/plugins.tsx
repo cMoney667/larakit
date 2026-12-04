@@ -12,7 +12,7 @@ export type Request = { method?: string; body?: unknown; signal?: AbortSignal };
 
 /** The parts of the UI that a plugin can replace, and what each gets. This is public API: only add to it. */
 export type Parts = {
-  nav: { name: string; items: { name: string; label: string; href: string; current: boolean; icon?: string; group?: string }[]; layout: Layout['nav']; mode: 'light' | 'dark'; onMode?: () => void; rail?: boolean; logo?: string; logoDark?: string;
+  nav: { name: string; items: { name: string; label: string; href: string; current: boolean; icon?: string; group?: string; badge?: number }[]; layout: Layout['nav']; mode: 'light' | 'dark'; onMode?: () => void; rail?: boolean; logo?: string; logoDark?: string;
     /** Whether a click on a group's heading folds it away. */
     collapsible?: boolean };
   /** `start` is the menu or the button that opens it, `Tools` the buttons, the bell and the user menu. */

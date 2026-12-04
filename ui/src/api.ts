@@ -15,7 +15,7 @@ export type Action = { name: string; label: string; confirm: string; danger: boo
 export type Button = { label?: string; icon?: string; color?: string; iconOnly?: boolean; noIcon?: boolean; inMenu?: boolean };
 export type Link = { label: string; href: string; icon: string; post: boolean };
 export type Notification = { id: string; title: string; body: string; icon: string; color: string; href: string; at: string; read: boolean };
-export type Resource = { name: string; label: string; icon?: string; group?: string; globalSearch?: boolean; columns: Column[]; fields: Field[]; actions: Action[]; canCreate: boolean; form?: FormLayout; view?: boolean; headerActions?: Action[];
+export type Resource = { name: string; label: string; icon?: string; group?: string; badge?: boolean; globalSearch?: boolean; columns: Column[]; fields: Field[]; actions: Action[]; canCreate: boolean; form?: FormLayout; view?: boolean; headerActions?: Action[];
   filters?: Field[]; bulk?: Action[]; sort?: string; perPage?: number; perPages?: number[]; table?: { striped?: boolean; iconActions?: boolean; viewButton?: Button; editButton?: Button; textButtons?: boolean; poll?: number; empty?: string; emptyDescription?: string } };
 export type Tokens = Record<string, string>;
 export type Theme = { preset: string; mode: 'system' | 'light' | 'dark'; tokens: Tokens; light: Tokens; dark: Tokens; stylesheets: string[] };
@@ -68,8 +68,13 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 || res.status === 419) throw new ApiError(401, signedOut, {}, data);
   if (!res.ok) throw new ApiError(res.status, data.message || `Request failed (${res.status})`, data.errors, data);
+  // Something changed, so the numbers in the menu may have too.
+  if (method !== 'GET') dispatchEvent(new Event(changed));
   return data as T;
 }
+
+/** The event after a request that changed something. */
+export const changed = 'larakit:changed';
 
 /** Where to sign in again, when the server said. */
 export const loginOf = (e: unknown) => (e instanceof ApiError && e.status === 401 && typeof (e.data as { login?: unknown })?.login === 'string' ? (e.data as { login: string }).login : '');

@@ -7,6 +7,7 @@ Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel
 | `GET {p}` | HTML shell that loads the UI. Never cached without asking; file addresses carry a content id, and files are sent as Brotli or gzip when the browser accepts it |
 | `GET {p}/api/panel` | Panel definition, see `panel.schema.json` |
 | `GET {p}/api/search?q=` | `{groups: [{screen, label, results: [{id, title, details}]}]}`, see Global search |
+| `GET {p}/api/badges` | `{badges: {resource: number}}`, see Menu badges |
 | `GET {p}/api/dashboard/{widget}` | What a widget shows, see Dashboard |
 | `GET {p}/api/plugins/{id}/pages/{page}` | What a plugin's page shows, see Pages |
 | `GET {p}/api/{page}/widgets/{widget}` | What a widget of a page of the panel shows, see Pages of the panel |
@@ -53,6 +54,13 @@ it refuses from `GET {p}` to that address, and its requests under `{p}/api/` ans
 they answer 403. On 401, and when a request was sent to a page that is not JSON, the UI keeps an open form as it is and
 asks the visitor to sign in again in another tab, with a link to `login`. On 419 it asks for a new token once and tries again.
 A form that has changes asks before it closes.
+
+## Menu badges
+
+A resource with `badge` true has a number next to it in the menu. `GET {p}/api/badges` answers with the number of each
+such resource that the visitor may see; a 0 is left out. The UI asks when the panel opens, on every new address and
+after every request that changes something. Go: `NavigationBadge(func(ctx) (int, error))`, Rust:
+`.navigation_badge(|| async { ... })`.
 
 ## Global search
 
