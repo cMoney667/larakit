@@ -110,6 +110,7 @@ A column's `look` holds how it shows a value. Every key is optional:
 |---|---|
 | `format` | `date`, `datetime`, `time`, `since`, `number`, `money`, in the visitor's language and time zone |
 | `decimals`, `currency` | For `number` and `money` |
+| `cents` | With `money`: the value is in the currency's smallest unit, so the UI divides it by 10 to the power of the currency's decimals |
 | `prefix`, `suffix`, `limit`, `tooltip`, `placeholder` | Text around, the longest length, hover text, text for nothing |
 | `align`, `noWrap` | `center` or `end`; one line |
 | `copyable` | A click copies the value |

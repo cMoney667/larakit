@@ -4,6 +4,7 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+- `Money("EUR").Cents()` (Rust: `.money("EUR").cents()`) shows an amount kept in cents: `1999` is €19.99.
 - Go: `Column(...)` now works on yes/no, empty and date filters too. Before, they kept comparing the filter's name.
 - Custom pages without a plugin: `Pages` in Go and `.page(...)` in Rust add a page to the menu with a heading, a
   description, buttons (with a form if you like) and widgets. Its permissions are `page.{name}` and

@@ -95,6 +95,7 @@ of columns have no format.
 | Go | Rust | Shows |
 |---|---|---|
 | `Money("EUR")` | `money("EUR")` | An amount in a currency, such as €19.99. The currency is three capital letters. |
+| `Money("EUR").Cents()` | `money("EUR").cents()` | The same, for an amount kept in cents: `1999` is €19.99. |
 | `Number(2)` | `number(2)` | A number with this many decimals, from 0 to 20, such as 1,234.50. |
 | `Date()` | `date()` | The date, such as Mar 4. A date of another year shows the year. |
 | `DateTime()` | `date_time()` | The date and the time of day. |
@@ -117,7 +118,9 @@ text("created_at", "Created", |p: &Post| p.created_at.to_string()).date_time()
 text("updated_at", "Updated", |p: &Post| p.updated_at.to_string()).since()
 ```
 
-`Money` shows the value as it is, so store or return the amount in whole units, such as `19.99`, not in cents.
+`Money` shows the value as it is, in whole units such as `19.99`. Many apps keep money in cents, as a whole number,
+so that sums are exact. Add `Cents()` (Rust: `.cents()`) and the browser divides the value by the currency's smallest
+unit: by 100 for EUR, by 1 for JPY, by 1000 for KWD.
 Times are shown in the visitor's time zone. A date without a time, such as `2026-03-04`, is the same day everywhere.
 
 ## Text around the value

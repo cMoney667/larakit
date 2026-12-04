@@ -20,8 +20,10 @@ export function shown(value: unknown, look: Look = {}): string {
   const wrap = (s: string) => (look.prefix ?? '') + s + (look.suffix ?? '');
   try {
     if (look.format === 'number' || look.format === 'money') {
-      const n = Number(raw);
+      let n = Number(raw);
       if (Number.isNaN(n)) return wrap(raw);
+      // An amount in cents is divided by what the currency has: 100 for EUR, 1 for JPY, 1000 for KWD.
+      if (look.format === 'money' && look.cents) n /= 10 ** (new Intl.NumberFormat('en', { style: 'currency', currency: look.currency }).resolvedOptions().maximumFractionDigits ?? 2);
       return wrap(look.format === 'money' ? n.toLocaleString(undefined, { style: 'currency', currency: look.currency })
         : n.toLocaleString(undefined, { minimumFractionDigits: look.decimals ?? 0, maximumFractionDigits: look.decimals ?? 0 }));
     }
