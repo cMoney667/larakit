@@ -13,6 +13,12 @@ The `go` and `rust` folders are copied to the read-only repositories
 by `.github/workflows/split.yml`, on every push to `main` and every `v*` tag. The workflow needs a `SPLIT_TOKEN`
 secret: a token that may write to both repositories.
 
+## Versions
+
+Versions have no `-beta` or other suffix: `0.1.0`, `0.1.1`, `0.2.0`. Until 1.0, every version counts as a preview, so
+the suffix says nothing. A version that changes the API raises the minor number (`0.2.0`); one that only fixes raises
+the last (`0.1.1`). Earlier versions were `0.1.0-beta.1` and `0.1.0-beta.2`, which come before `0.1.0`.
+
 ## Before
 
 1. Every version above is the same, and `CHANGELOG.md` has a section for it with today's date.
@@ -27,18 +33,17 @@ Do these in order: the command installs the crate, so the crate goes first.
    package:
 
    ```bash
-   git tag v0.1.0-beta.2
-   git push origin v0.1.0-beta.2
+   git tag v0.1.0
+   git push origin v0.1.0
    ```
 
 2. Publish the crate from `rust`: `cargo publish --features laravel-rust/database-sqlite`. Laravel Rust builds only
    with a database driver, so the check before the upload needs one; applications turn on their own.
-3. Publish the command from `cli`: `npm publish --tag latest`. A beta needs `--tag latest` spelled out, or
-   `npx larakit` would not find it. npm asks for a two-factor code.
+3. Publish the command from `cli`: `npm publish`. npm asks for a two-factor code.
 4. Once the Split workflow has finished, ask the Go proxy for the module, so that pkg.go.dev shows it:
-   `GOPROXY=https://proxy.golang.org go list -m github.com/larakitdev/larakit-go@v0.1.0-beta.2`.
-5. Make a GitHub release from the tag, with the changelog's section as its notes. Mark it as a pre-release while
-   the version has `-beta`.
+   `GOPROXY=https://proxy.golang.org go list -m github.com/larakitdev/larakit-go@v0.1.0`.
+5. Make a GitHub release from the tag, with the changelog's section as its notes. Mark it as the latest release,
+   not as a pre-release.
 
 ## After
 
