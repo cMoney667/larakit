@@ -20,7 +20,9 @@ export type Resource = { name: string; label: string; icon?: string; group?: str
 export type Tokens = Record<string, string>;
 export type Theme = { preset: string; mode: 'system' | 'light' | 'dark'; tokens: Tokens; light: Tokens; dark: Tokens; stylesheets: string[] };
 export type Layout = { nav: 'side' | 'top'; topbar?: 'on' | 'off'; width: 'full' | 'narrow'; form: 'dialog' | 'drawer' | 'page'; groups?: 'fixed' | 'collapsible' };
-export type Panel = { logo?: string; logoDark?: string; icons?: Record<string, string>; user?: { name: string; detail: string; avatar: string } | null; userMenu?: Link[]; links?: Link[]; notifications?: { poll: number } | null; protocol: number; name: string; theme: Theme; layout: Layout; dates: number; dashboard: Widget[]; pages: { type: string; label: string; icon?: string; group?: string }[]; plugins: { id: string; name: string; version: string; script: string; style: string; replaces: string[]; bars?: string[] }[]; resources: Resource[] };
+export type Panel = { logo?: string; logoDark?: string; icons?: Record<string, string>; user?: { name: string; detail: string; avatar: string } | null; userMenu?: Link[]; links?: Link[]; notifications?: { poll: number } | null; protocol: number; name: string; theme: Theme; layout: Layout; dates: number; dashboard: Widget[]; pages: MenuPage[]; plugins: { id: string; name: string; version: string; script: string; style: string; replaces: string[]; bars?: string[] }[]; resources: Resource[] };
+/** A page in the menu: a plugin's, with a type, or the panel's own, with a name, widgets and actions. */
+export type MenuPage = { type?: string; name?: string; label: string; icon?: string; group?: string; description?: string; actions?: Action[]; widgets?: Widget[] };
 export type Widget = { name: string; label: string; type: string; wide: boolean; poll: number; screen?: string; links?: { label: string; href: string }[] };
 export type Stat = { label: string; value: unknown; note: string; screen: string; href?: string; icon?: string; color?: string; chart?: number[] };
 export type Point = { label: string; value: number; href?: string };

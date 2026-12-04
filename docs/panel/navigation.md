@@ -5,7 +5,7 @@ description: How the menu is built, and how to group, order and give icons to it
 
 # Navigation
 
-The menu lists the dashboard, every screen and every page of a plugin that the visitor may open. You decide its order,
+The menu lists the dashboard, every screen and every custom page that the visitor may open. You decide its order,
 its groups and its icons in code. A screen the visitor may not see is left out of the menu, and its addresses find
 nothing.
 
@@ -31,9 +31,10 @@ The menu follows this order:
    dashboard, and the panel opens on the first screen.
 2. The screens, in the order of `Screens` in Go, or of the `.screen(...)` calls in Rust.
 3. The screens of [plugins](../plugins.md), in the order of the plugins.
-4. The pages of plugins. See [Custom pages](pages.md).
+4. The pages of the panel, in the order of `Pages` in Go, or of the `.page(...)` calls in Rust.
+5. The pages of plugins. See [Custom pages](pages.md).
 
-To change the order, change the order of the screens. There is no separate number for it.
+To change the order, change the order of the screens and pages. There is no separate number for it.
 
 ## Groups
 

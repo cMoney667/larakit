@@ -12,7 +12,7 @@ import { Slot, type Parts } from './plugins';
 const ResourceContext = createContext<Resource | null>(null);
 
 /** Runs a record's actions, or the screen's, asking first when they say so. `done` follows each one that ran. */
-function useActions(resource: Resource, done: (id: string | null, name: string) => void) {
+export function useActions(resource: Pick<Resource, 'name' | 'headerActions'> & { actions?: Action[] }, done: (id: string | null, name: string) => void) {
   const [asking, setAsking] = useState<{ action: Action; url: string; id: string | null }>(); // an action's form
   const run = async (id: string | null, name: string) => {
     const a = (id === null ? resource.headerActions : resource.actions)?.find((x) => x.name === name);

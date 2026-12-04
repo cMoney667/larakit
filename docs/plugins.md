@@ -133,7 +133,7 @@ func Plugin() *larakit.Plugin {
 		Dashboard: []*larakit.Widget{
 			larakit.CustomWidget("hello/hello", "hello-hello", "Hello", hello),
 		},
-		Pages: []*larakit.Page{larakit.NewPage("hello", "Hello", hello)},
+		Pages: []*larakit.Page{larakit.NewPage("hello", "Hello").Load(hello)},
 		Routes: func(route *routing.Router, prefix string) {
 			route.Get(prefix+"/hello", func(*web.Request) *web.Response { return web.JSON(map[string]string{"text": "Hello"}) })
 		},
@@ -151,9 +151,7 @@ pub fn plugin() -> Plugin {
             "Hello",
             || async { Ok(json!({ "text": "Hello" })) },
         ))
-        .page(Page::new("hello", "Hello", || async {
-            Ok(json!({ "text": "Hello" }))
-        }))
+        .page(Page::new("hello", "Hello").load(|| async { Ok(json!({ "text": "Hello" })) }))
         .routes(|route, prefix| {
             route.get(&format!("{prefix}/hello"), || async {
                 Json(json!({ "text": "Hello" }))
@@ -181,17 +179,19 @@ accepts it.
 
 ### Pages
 
-A page has a name from `pages` in the manifest, a label, and a function whose answer the browser component gets as
-`data`. It lives at `#/{plugin}/{page}`, such as `#/stars/ratings`.
+A page has a name from `pages` in the manifest, a label, and a function, `Load` (Rust: `.load(...)`), whose answer
+the browser component gets as `data`. It lives at `#/{plugin}/{page}`, such as `#/stars/ratings`. A page with widgets
+and buttons only needs no plugin: see [Custom pages](panel/pages.md).
 
 ```go
-larakit.NewPage("ratings", "Ratings", func(ctx context.Context) (map[string]any, error) {
+larakit.NewPage("ratings", "Ratings").Load(func(ctx context.Context) (map[string]any, error) {
 	return map[string]any{"average": 4.2}, nil
 }).Icon("star").Group("Content").Allow(func(ctx context.Context) bool { return auth.ID(ctx) == "1" })
 ```
 
 ```rust
-Page::new("ratings", "Ratings", || async { Ok(json!({ "average": 4.2 })) })
+Page::new("ratings", "Ratings")
+    .load(|| async { Ok(json!({ "average": 4.2 })) })
     .icon("star")
     .group("Content")
     .allow(|request| larakit::user_id(request) == Some("1"))

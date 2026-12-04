@@ -4,7 +4,9 @@ import { Icon } from './icons';
 import { href as record } from './search';
 import { Guard, Slot, widget as component, type Parts } from './plugins';
 import { DateFilter, query, useDates } from './dates';
-import { api, text, fail, type Chart, type ListData, type Panel, type Point, type Series, type Stat, type Widget } from './api';
+import { tone } from './cell';
+import { useActions } from './table';
+import { api, text, fail, type Chart, type ListData, type MenuPage, type Panel, type Point, type Series, type Stat, type Widget } from './api';
 
 const full = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 const short = (n: number) => (Math.abs(n) < 10000 ? full(n) : n.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 }));
@@ -14,6 +16,8 @@ export const to = (href: string) => (/^(https?:|mailto:|\/|#)/i.test(href) ? hre
 
 const PanelContext = createContext<Panel | null>(null);
 const QueryContext = createContext('');
+/** Where the widgets load from: the dashboard's, or a page's. */
+const BaseContext = createContext('/dashboard/');
 
 function WidgetBox({ name }: { name: string }) {
   const panel = useContext(PanelContext), widget = panel?.dashboard.find((w) => w.name === name);
@@ -38,11 +42,31 @@ export function Dashboard({ panel }: { panel: Panel }) {
   );
 }
 
+/** A page of the panel: its heading, its buttons and its widgets. */
+export function PanelPage({ page, panel }: { page: MenuPage; panel: Panel }) {
+  const [round, setRound] = useState(0);
+  // After an action, the widgets load again, as they may show what it changed.
+  const [run, asked] = useActions({ name: page.name ?? '', headerActions: page.actions }, () => setRound((n) => n + 1));
+  return (
+    <PanelContext value={panel}><BaseContext value={`/${page.name}/widgets/`}>
+      <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3">
+        <div className="mr-auto">
+          <h1 data-lk="title" className="text-2xl font-bold">{page.label}</h1>
+          {page.description && <p data-lk="description" className="muted mt-1 text-sm">{page.description}</p>}
+        </div>
+        {page.actions?.map((a) => <button key={a.name} data-lk={'header-' + a.name} title={a.iconOnly ? a.label : undefined} aria-label={a.iconOnly ? a.label : undefined} className={'btn flex items-center gap-2' + tone(a.color, a.danger)} onClick={() => run(null, a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{!a.iconOnly && a.label}</button>)}
+      </div>
+      {page.widgets?.length ? <div key={round} data-lk="page-widgets" className="grid gap-4 lg:grid-cols-2">{page.widgets.map((w) => <Box key={w.name} widget={w} panel={panel} />)}</div> : null}
+      {asked}
+    </BaseContext></PanelContext>
+  );
+}
+
 function Box({ widget, panel }: { widget: Widget; panel: Panel }) {
   const [data, setData] = useState<unknown>();
   const [error, setError] = useState('');
   const [again, setAgain] = useState(0);
-  const query = useContext(QueryContext);
+  const query = useContext(QueryContext), base = useContext(BaseContext);
   const [answered, setAnswered] = useState(query); // the dates that the data is for
   const old = answered !== query;
   useEffect(() => {
@@ -52,7 +76,7 @@ function Box({ widget, panel }: { widget: Widget; panel: Panel }) {
     const load = async () => {
       if (!document.hidden) {
         try {
-          const fresh = await api('/dashboard/' + widget.name + query, 'GET', undefined, stop.signal);
+          const fresh = await api(base + widget.name + query, 'GET', undefined, stop.signal);
           if (stop.signal.aborted) return;
           setData(fresh); setAnswered(query); setError('');
         } catch (e) {
@@ -70,7 +94,7 @@ function Box({ widget, panel }: { widget: Widget; panel: Panel }) {
     const waiting = document.hidden;
     if (waiting) document.addEventListener('visibilitychange', seen, { once: true });
     return () => { stop.abort(); clearTimeout(timer); document.removeEventListener('visibilitychange', seen); };
-  }, [widget.name, widget.poll, again, query]);
+  }, [widget.name, widget.poll, again, query, base]);
   const id = 'w-' + widget.name;
   return (
     <section data-lk="widget" data-name={widget.name} data-type={widget.type} aria-labelledby={id} aria-busy={old || (data === undefined && !error)}

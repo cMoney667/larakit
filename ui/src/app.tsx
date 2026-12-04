@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, fail, root, type Panel } from './api';
-import { Dashboard } from './dashboard';
+import { Dashboard, PanelPage } from './dashboard';
 import { Icon, IconContext } from './icons';
 import { Notices } from './notice';
 import { PluginPage } from './page';
@@ -31,7 +31,7 @@ function App() {
   if (!panel) return <p role="status" className="p-8">Loading…</p>;
   // An address can choose a table's search, sort and filters: #/orders?filter.status=pending
   const q = name.indexOf('?'), path = q < 0 ? name : name.slice(0, q), given = q < 0 ? '' : name.slice(q + 1);
-  const asked = panel.pages.find((p) => path === p.type || path.startsWith(p.type + '/'));
+  const asked = panel.pages.find((p) => (p.type ? path === p.type || path.startsWith(p.type + '/') : path === p.name));
   // With forms on pages, a record has an address below its screen: posts/new, posts/1, posts/1/edit.
   const [head, ...rest] = path.split('/').map((s) => { try { return decodeURIComponent(s); } catch { return s; } });
   const own = asked ? undefined : panel.resources.find((r) => r.name === head);
@@ -45,14 +45,14 @@ function App() {
   const missing = path !== '' && !asked && !resource;
   const items = [...(panel.dashboard.length ? [{ name: 'dashboard', label: 'Dashboard', href: '#/', current: !resource && !page && !missing, icon: 'home', group: '' }] : []),
     ...panel.resources.map((r) => ({ name: r.name, label: r.label, href: '#/' + r.name, current: r === resource, icon: r.icon, group: r.group })),
-    ...panel.pages.map((p) => ({ name: p.type, label: p.label, href: '#/' + p.type, current: p === page, icon: p.icon, group: p.group }))];
+    ...panel.pages.map((p) => ({ name: p.type ?? p.name ?? '', label: p.label, href: '#/' + (p.type ?? p.name), current: p === page, icon: p.icon, group: p.group }))];
   const title = missing ? 'Page not found' : items.find((i) => i.current)?.label;
   return (
     <IconContext value={panel.icons ?? {}}>
       <title>{title ? `${title} · ${panel.name}` : panel.name}</title>
-      <Shell panel={panel} theme={theme} items={items} name={resource?.name ?? page?.type ?? 'dashboard'}>
+      <Shell panel={panel} theme={theme} items={items} name={resource?.name ?? page?.type ?? page?.name ?? 'dashboard'}>
         {broken.length > 0 && <p role="alert" data-lk="plugin-problem" className="danger mb-4 text-sm">Could not load: {broken.join(', ')}.</p>}
-        {missing ? <Missing /> : resource ? record ? <RecordPage key={path} resource={resource} path={rest} /> : <Table key={resource.name + '?' + given} resource={resource} form={panel.layout.form} open={opened} given={given} /> : page ? <PluginPage key={page.type} page={page} path={asked ? name.slice(page.type.length + 1) : ''} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">Choose a screen from the menu.</p>
+        {missing ? <Missing /> : resource ? record ? <RecordPage key={path} resource={resource} path={rest} /> : <Table key={resource.name + '?' + given} resource={resource} form={panel.layout.form} open={opened} given={given} /> : page ? page.type ? <PluginPage key={page.type} page={{ ...page, type: page.type }} path={asked ? name.slice(page.type.length + 1) : ''} /> : <PanelPage key={page.name} page={page} panel={panel} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">Choose a screen from the menu.</p>
           : <div data-lk="nothing-yet" className="card mx-auto mt-10 max-w-md p-6 text-center"><h2 className="font-semibold">Nothing here for you yet</h2><p className="muted mt-2 text-sm">You can sign in, but no screen is open to you. Ask an administrator for access.</p></div>}
       </Shell>
       <Notices />

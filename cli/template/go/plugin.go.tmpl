@@ -30,7 +30,7 @@ func Plugin() *larakit.Plugin {
 		Dashboard: []*larakit.Widget{
 			larakit.CustomWidget("@@ID@@/hello", "@@ID@@-hello", "@@NAME@@", hello),
 		},
-		Pages: []*larakit.Page{larakit.NewPage("hello", "@@NAME@@", hello)},
+		Pages: []*larakit.Page{larakit.NewPage("hello", "@@NAME@@").Load(hello)},
 		Routes: func(route *routing.Router, prefix string) {
 			route.Get(prefix+"/hello", func(*web.Request) *web.Response { return web.JSON(map[string]string{"text": "Hello"}) })
 		},

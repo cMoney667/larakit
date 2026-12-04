@@ -278,6 +278,7 @@ filtered and sorted, so any number can lead to the records behind it.
   Every button can be text, an icon or both, in the row or in its ⋮ menu, in the color you choose.
 - **Global search:** a box at the top, with ⌘K or Ctrl+K, finds records of every screen you mark as globally searchable.
 - **Dashboards:** stats, five kinds of charts, lists, links to the records behind them, and a date filter.
+- **Custom pages:** a page of your own in the menu, with a heading, buttons and widgets, or anything a plugin draws.
 - **Topbar:** a user menu with "Log out", links, and a bell for notifications.
 - **Safe by default:** CSRF, a strict Content Security Policy, `nosniff`, no framing, `no-store` for the API, and
   uploaded files that can't run. A panel without an access rule refuses to start.

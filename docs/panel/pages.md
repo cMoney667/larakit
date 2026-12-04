@@ -5,14 +5,153 @@ description: Add a page of your own to the panel's menu, with data from your ser
 
 # Custom pages
 
-A custom page is an entry in the menu that shows whatever you draw: a report, a settings screen, a tool. Your server
-code loads its data each time the page opens, and a small React component in plain JavaScript draws it. Larakit draws
-the title, the loading state and errors around it, and checks who may open it.
+A custom page is an entry in the menu with a page of your own: a report, an overview of one part of the app, a set of
+tools. There are two kinds:
 
-A page belongs to a [plugin](../plugins.md), because the plugin is what brings browser code into the panel. The plugin
-can live inside your application; it does not have to be a package of its own.
+- **A page of the panel** has a heading, a line of text, buttons and [widgets](../dashboards.md). You write it in Go or
+  Rust only, like a screen.
+- **A plugin's page** shows whatever you draw. Your server code loads its data, and a small React component in plain
+  JavaScript draws it. Use it when widgets and buttons are not enough.
 
-## Start one
+Both have an icon, a group in the menu and a check of who may open them.
+
+## A page of the panel
+
+Here is a page with the blog's numbers, a button that does something right away, and one that asks for an email
+address first.
+
+```go
+// Report is what the "Send report" button asks for.
+type Report struct {
+	Email string `json:"email"`
+}
+
+func (r *Report) Rules() validation.Rules {
+	return validation.For(r, rule.Field(&r.Email, rule.Required, rule.Email))
+}
+
+func Reports() *larakit.Page {
+	count := func(ctx context.Context, status string) (int, error) {
+		return model.Query[models.Post]().WhereEq("status", status).Count(ctx)
+	}
+	return larakit.NewPage("reports", "Reports").
+		Icon("chart").
+		Group("Blog").
+		Description("How the blog is doing.").
+		Widgets(
+			larakit.Stats("totals", "Totals", func(ctx context.Context) ([]larakit.Stat, error) {
+				drafts, err := count(ctx, "draft")
+				if err != nil {
+					return nil, err
+				}
+				published, err := count(ctx, "published")
+				return []larakit.Stat{
+					{Label: "Drafts", Value: drafts, Href: "posts?filter.status=draft"},
+					{Label: "Published", Value: published},
+				}, err
+			}).Wide(),
+		).
+		Actions(
+			larakit.HeaderAction("refresh", "Refresh feed", func(ctx context.Context) (string, error) {
+				return "The feed is up to date.", nil
+			}).Icon("refresh"),
+			larakit.HeaderAsk("send", "Send report", func(ctx context.Context, in Report) (string, error) {
+				return "Sent to " + in.Email + ".", nil
+			}, larakit.TextInput("email", "Email").Email().Required()).Icon("mail"),
+		)
+}
+```
+
+```rust
+/// What the "Send report" button asks for.
+#[laravel::input]
+#[validate(anyone)]
+pub struct Report {
+    #[validate(required, email)]
+    pub email: String,
+}
+
+pub fn reports() -> Page {
+    Page::new("reports", "Reports")
+        .icon("chart")
+        .group("Blog")
+        .description("How the blog is doing.")
+        .widgets([stats("totals", "Totals", || async {
+            let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
+            let published = Post::query().filter(Post::status.eq("published")).count().await?;
+            Ok(vec![
+                Stat::new("Drafts", drafts).href("posts?filter.status=draft"),
+                Stat::new("Published", published),
+            ])
+        })
+        .wide()])
+        .actions([
+            Action::new("refresh", "Refresh feed", |_: ()| async move {
+                Ok("The feed is up to date.".to_string())
+            })
+            .icon("refresh"),
+            Action::ask(
+                "send",
+                "Send report",
+                [text_input("email", "Email", nothing).email().required()],
+                |_: (), input: Report| async move { Ok(format!("Sent to {}.", input.email)) },
+            )
+            .icon("mail"),
+        ])
+}
+```
+
+Add it to the panel:
+
+```go
+Pages: []*larakit.Page{Reports()},
+```
+
+```rust
+.page(reports())
+```
+
+The page lives at `#/reports`. Its name shares one list with the screens, so a screen and a page can't have the same
+name, and `panel`, `dashboard`, `plugins` and `notifications` are taken.
+
+| Go | Rust | What it does |
+|---|---|---|
+| `NewPage(name, label)` | `Page::new(name, label)` | The page, with its label in the menu and as its heading |
+| `.Description(text)` | `.description(text)` | A line of text under the heading |
+| `.Widgets(...)` | `.widgets([...])` | Widgets, as on the [dashboard](../dashboards.md). Each name is used once on the page |
+| `.Actions(...)` | `.actions([...])` | Buttons next to the heading |
+| `.Icon(name)` | `.icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
+| `.Group(heading)` | `.group(heading)` | Puts it below a heading in the menu |
+| `.Allow(check)` | `.allow(check)` | Who may open it. The default is everyone in the panel |
+
+### Widgets
+
+A page takes every widget the dashboard does: stats, charts, lists and plugin widgets, with `Wide`, `Link`, `Poll`
+and `Allow`. Each loads on its own, from `{path}/api/{page}/widgets/{widget}`. The dashboard's date filter is not on a
+page, so `larakit.Dates(ctx)` (Rust: `larakit::dates()`) gives a widget there the last 7 days.
+
+### Buttons
+
+The buttons are the same as [above a table](../resources/actions.md#actions-above-the-table): `HeaderAction` and `HeaderAsk`
+in Go, `Action::new` and `Action::ask` on `()` in Rust. One with a form opens it in a dialog first, and `Confirm`,
+`Danger`, `Color`, `IconOnly` and `Authorize` work as they do there. The message the function returns is shown to the
+user, and the page's widgets load again, as the button may have changed what they show.
+
+### Who may open it
+
+A page the visitor may not open is left out of the menu, and its widgets and buttons answer 403. Two things decide:
+
+- `Allow` on the page.
+- The permission `page.{name}`, here `page.reports`, when the panel uses `Can` or roles. Each button has one too:
+  `page.reports.action.send`. See [Permissions](../permissions.md).
+
+## A plugin's page
+
+A plugin's page belongs to a [plugin](../plugins.md), because the plugin is what brings browser code into the panel.
+The plugin can live inside your application; it does not have to be a package of its own. Larakit draws the title,
+the loading state and errors around it, and checks who may open it.
+
+### Start one
 
 The quickest way is to let the command make a plugin with an example page, and change it:
 
@@ -24,12 +163,12 @@ That creates `larakit-reports` with a column, a field, a widget and a page; dele
 [The command line](../cli.md#plugin-new) has the options. The rest of this page builds a page by hand, inside the
 application.
 
-## A page by hand
+### A page by hand
 
 A plugin with one page has three parts: its `larakit.json`, a script, and the server code. Here is a page that counts
 the blog's posts, in a `reports` folder of the application.
 
-### `larakit.json`
+#### `larakit.json`
 
 The manifest names the plugin and lists its pages. Every name in `pages` needs a page in the server code and a
 component in the script.
@@ -46,7 +185,7 @@ component in the script.
 }
 ```
 
-### `assets/plugin.js`
+#### `assets/plugin.js`
 
 The script is a JavaScript module with no build step. Its default export is called once, with the panel's `React`
 and a `page` function that adds a page component.
@@ -72,10 +211,10 @@ The component gets:
 The page lives at `#/{plugin}/{page}`, here `#/reports/posts`. The component starts anew when the path changes.
 `path` is as it is in the address, so encode what you put in.
 
-### The server code
+#### The server code
 
-`NewPage` in Go and `Page::new` in Rust take the page's name from `larakit.json`, a label for the menu and a function
-that loads its data. That function runs each time the page is opened, and on `reload()`.
+`NewPage` in Go and `Page::new` in Rust take the page's name from `larakit.json` and a label for the menu. `Load`
+(Rust: `.load(...)`) is the function that loads its data. It runs each time the page is opened, and on `reload()`.
 
 ```go
 // Package reports adds a page about posts to the panel.
@@ -108,7 +247,7 @@ func Plugin() *larakit.Plugin {
 		Manifest: manifest,
 		Files:    files,
 		Pages: []*larakit.Page{
-			larakit.NewPage("posts", "Post report", func(ctx context.Context) (map[string]any, error) {
+			larakit.NewPage("posts", "Post report").Load(func(ctx context.Context) (map[string]any, error) {
 				drafts, err := model.Query[models.Post]().WhereEq("status", "draft").Count(ctx)
 				if err != nil {
 					return nil, err
@@ -133,7 +272,7 @@ pub fn plugin() -> Plugin {
     Plugin::new(include_str!("larakit.json"))
         .files(laravel::embed!("src/reports/assets"))
         .page(
-            Page::new("posts", "Post report", || async {
+            Page::new("posts", "Post report").load(|| async {
                 let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
                 let published = Post::query().filter(Post::status.eq("published")).count().await?;
                 Ok(json!({ "drafts": drafts, "published": published }))
@@ -151,7 +290,8 @@ files the manifest names. `languages` in `larakit.json` must list the language o
 
 | Go | Rust | What it does |
 |---|---|---|
-| `NewPage(name, label, load)` | `Page::new(name, label, load)` | The page. `name` is in `pages` of `larakit.json` |
+| `NewPage(name, label)` | `Page::new(name, label)` | The page. `name` is in `pages` of `larakit.json` |
+| `.Load(load)` | `.load(load)` | Loads the data that the component gets |
 | `.Icon(name)` | `.icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
 | `.Group(heading)` | `.group(heading)` | Puts it below a heading in the menu |
 | `.Allow(check)` | `.allow(check)` | Who may open it. The default is everyone in the panel |
@@ -159,7 +299,7 @@ files the manifest names. `languages` in `larakit.json` must list the language o
 In Go, `load` gets the request's context, so it can ask who is signed in. In Rust, `load` takes no arguments; decide
 who may open the page with `.allow(...)`.
 
-### Add it to the panel
+#### Add it to the panel
 
 ```go
 Plugins: []*larakit.Plugin{reports.Plugin()},
@@ -169,12 +309,12 @@ Plugins: []*larakit.Plugin{reports.Plugin()},
 .plugin(crate::reports::plugin())
 ```
 
-The page is in the menu after the screens. With `.Group("Blog")` it sits under the same heading as the blog's
+The page is in the menu after the screens and the pages of the panel. With `.Group("Blog")` it sits under the same heading as the blog's
 screens. See [Navigation](navigation.md#order) for the order of the menu.
 
-## Who may open it
+### Who may open a plugin's page
 
-A page the visitor may not open is left out of the menu, and its data answers 403. Two things decide:
+As with a page of the panel, it is left out of the menu, and its data answers 403. Two things decide:
 
 - `Allow` on the page.
 - The permission `page.{plugin}/{page}`, here `page.reports/posts`, when the panel uses `Can` or roles. See
@@ -183,14 +323,14 @@ A page the visitor may not open is left out of the menu, and its data answers 40
 Both must agree. The check covers the page and its data only. If the plugin adds routes of its own, such as for a
 button that saves something, those routes must check for themselves.
 
-## Asking the server more
+### Asking the server more
 
 A page often needs more than the data it opens with, such as a button that does something. The plugin can add routes
 below `{path}/api/plugins/{id}`, and the script calls them with `api`, which sends the CSRF token. Only people allowed
 into the panel can reach these routes. [Plugins](../plugins.md) explains routes, `api` and the rest of what a plugin
 can bring.
 
-## Testing it
+### Testing it
 
 ```bash
 npx larakit plugin test reports --skip go,rust

@@ -13,9 +13,7 @@ pub fn plugin() -> Plugin {
             "@@NAME@@",
             || async { Ok(json!({ "text": "Hello" })) },
         ))
-        .page(Page::new("hello", "@@NAME@@", || async {
-            Ok(json!({ "text": "Hello" }))
-        }))
+        .page(Page::new("hello", "@@NAME@@").load(|| async { Ok(json!({ "text": "Hello" })) }))
         .routes(|route, prefix| {
             route.get(&format!("{prefix}/hello"), || async {
                 Json(json!({ "text": "Hello" }))

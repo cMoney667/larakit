@@ -47,7 +47,7 @@ Each rule is a function. Without it, everyone in the panel is allowed.
 | `AllowSee(func(ctx) bool)` on a field | `.allow_see(\|request\| ...)` | Who sees a field | The field is left out: its value is neither sent nor written |
 | `AllowChange(func(ctx) bool)` on a field | `.allow_change(\|request\| ...)` | Who may change a field | The field is disabled, and the server keeps its value, whatever is sent |
 | `Allow(func(ctx) bool)` on a widget | `.allow(\|request\| ...)` | Who sees a dashboard widget | It is left out, and its address answers 403 |
-| `Allow(func(ctx) bool)` on a plugin's page | `.allow(\|request\| ...)` | Who may open the page | It is not in the menu, and its address answers 403 |
+| `Allow(func(ctx) bool)` on a [custom page](panel/pages.md) | `.allow(\|request\| ...)` | Who may open the page | It is not in the menu, and its addresses answer 403 |
 
 In Go, the functions get the request's `context.Context`, so `auth.ID(ctx)` and `auth.User[models.User](ctx)` work in
 them. In Rust they get the `&Request`, and `larakit::user_id(request)` gives the id of the user who is logged in.
@@ -148,6 +148,8 @@ in one place. It is asked before the rules in code, and both must agree. Without
 | `{screen}.action.{name}` | One action, and the bulk action of the same name. `Deletable` adds `{screen}.action.delete` |
 | `{screen}.bulk.{name}` | A bulk action without an action of the same name |
 | `widget.{name}` | A dashboard widget |
+| `page.{page}` | A page of the panel, its widgets and its buttons, such as `page.reports` |
+| `page.{page}.action.{name}` | One button of a page of the panel |
 | `page.{plugin}/{page}` | A plugin's page, such as `page.stars/ratings` |
 | `notifications` | The bell in the topbar |
 

@@ -9,6 +9,8 @@ Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel
 | `GET {p}/api/search?q=` | `{groups: [{screen, label, results: [{id, title, details}]}]}`, see Global search |
 | `GET {p}/api/dashboard/{widget}` | What a widget shows, see Dashboard |
 | `GET {p}/api/plugins/{id}/pages/{page}` | What a plugin's page shows, see Pages |
+| `GET {p}/api/{page}/widgets/{widget}` | What a widget of a page of the panel shows, see Pages of the panel |
+| `POST {p}/api/{page}/actions/{action}` | 200 `{message}`, a button of a page of the panel, see Pages of the panel |
 | `GET {p}/api/{resource}?page&perPage&search&sort&filter.{name}` | `{data: [{id, cells, can}], total, page, lastPage}`, see Tables |
 | `GET {p}/api/{resource}/filters/{filter}` | `{options, more}`, as for Selects |
 | `POST {p}/api/{resource}/bulk/{action}` | 200 `{message, done, skipped}`, see Tables |
@@ -224,6 +226,18 @@ An `href` is an address in the panel, such as `orders/12`, or one starting with 
 A screen's address can choose what its table starts with: `orders?search=ada&sort=-total&filter.status=pending`. Filters
 take `filter.{key}` as in the table's request, repeated for many values; unknown keys and sorts are ignored.
 
+## Pages of the panel
+
+`pages` in the panel definition lists the pages this visitor may open, in the order of the menu, after the screens.
+A page of the panel has `{name, label, icon, group, description, actions, widgets}`; a plugin's page has `type` in place
+of `name` (see Pages under Plugins). A page of the panel lives at `#/{name}`. Its name shares one list with the
+resources, so the two never meet.
+
+`widgets` are as in `dashboard`, and each is asked at `{p}/api/{page}/widgets/{widget}`, without dates. `actions` are as
+`headerActions` of a resource, and run with a POST to `{p}/api/{page}/actions/{action}`. After one runs, the UI asks
+the widgets again. A page the visitor may not open answers 403 at both addresses, as does a widget or an action they
+may not use; an unknown one answers 404.
+
 ## Plugins
 
 A plugin has a `larakit.json` (see `plugin.schema.json`) and code for Go, Rust or both. It may bring
@@ -341,6 +355,8 @@ Every check asks one function, `Panel.Can` in Go and `Panel::can` in Rust, by na
 | `{screen}.create`, `{screen}.update` | The form, and adding an option to a select. Only with a form |
 | `{screen}.action.{name}` | One action, and the bulk action of the same name |
 | `{screen}.bulk.{name}` | A bulk action without an action of the same name |
+| `page.{page}` | A page of the panel, its widgets and its buttons |
+| `page.{page}.action.{name}` | One button of a page of the panel |
 | `page.{plugin}/{page}` | A plugin's page |
 | `widget.{name}` | A dashboard widget |
 | `notifications` | The bell |

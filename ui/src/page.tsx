@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { api, fail, type Panel } from './api';
+import { api, fail, type MenuPage } from './api';
 import { Guard, page as component } from './plugins';
 
 /** A page that a plugin brings. Larakit loads its data and shows what goes wrong. */
-export function PluginPage({ page: { type, label }, path }: { page: Panel['pages'][number]; path: string }) {
+export function PluginPage({ page: { type, label }, path }: { page: MenuPage & { type: string }; path: string }) {
   const [data, setData] = useState<Record<string, unknown>>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);

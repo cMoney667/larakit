@@ -4,6 +4,11 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+- Custom pages without a plugin: `Pages` in Go and `.page(...)` in Rust add a page to the menu with a heading, a
+  description, buttons (with a form if you like) and widgets. Its permissions are `page.{name}` and
+  `page.{name}.action.{action}`. See [Custom pages](docs/panel/pages.md).
+- Breaking: a plugin's page takes its function with `Load` (Rust: `.load(...)`):
+  `NewPage("ratings", "Ratings").Load(load)` and `Page::new("ratings", "Ratings").load(load)`.
 - Rust: `.query(|request, query| ...)` limits a screen's records for each visitor, as `Query` does in Go. Records
   left out don't count in totals and can't be opened by address.
 - On PostgreSQL, search uses a `pg_trgm` index on the column, also when the text has Turkish letters, in Go and Rust
