@@ -39,7 +39,7 @@ Both languages speak one JSON protocol, so they get the same UI, the same themes
 - [Permissions](#permissions)
 - [Plugins](#plugins)
 - [Large tables](#large-tables)
-- [Try it on your machine](#try-it-on-your-machine)
+- [Demo](#demo)
 - [Requirements](#requirements)
 - [This repository](#this-repository)
 
@@ -323,15 +323,12 @@ A table of a million records answers in tens of milliseconds, as long as the dat
 - Searching or sorting by a related column, such as the author's name, is slower: up to a few seconds at a million rows.
 - Count and sum in the database for dashboard widgets; don't load every record.
 
-## Try it on your machine
+## Demo
 
-```bash
-./demo-run.sh
-```
-
-This starts a small shop with SQLite, with orders, products, categories and customers, a dashboard, and actions
-such as "Ship" and "Cancel". Open <http://127.0.0.1:8765/admin>. `LARAKIT_FORM=dialog ./demo-run.sh` opens the
-forms over the table instead. The code is in [`go/demo`](go/demo).
+[larakitdev/demo](https://github.com/larakitdev/demo) is a coffee shop built with Larakit, with a year of made-up
+data: orders, products, brands, reviews, coupons, a blog, customers and the team. Clone it and run
+`./demo-run.sh`, then press "Sign in": the login page fills in the demo account. The pictures in this README come
+from it.
 
 ## Requirements
 

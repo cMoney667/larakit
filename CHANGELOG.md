@@ -19,7 +19,7 @@ The first beta, for Laravel Go (go.laravel.com v0.2) and Laravel Rust (laravel-r
 - Themes, layouts, dark mode, custom CSS and icons.
 - Plugins: columns, fields, widgets, pages, themes and routes, tested with `larakit plugin test`.
 - Permissions: view rules for screens and records, `Can` by name, and roles kept in the database. Roles have no screen yet.
-- A demo shop in `go/demo`, started with `./demo-run.sh`.
+- A demo shop in its own repository, [larakitdev/demo](https://github.com/larakitdev/demo).
 - Clicking a row opens the record; a row's actions are in a menu; view pages show values as text, with breadcrumbs.
 - A calendar for date and date-time fields and filters, instead of the browser's own; a drop zone for files.
 - On a phone, tables show each record as a card. Dates of this year leave the year out.
