@@ -220,7 +220,7 @@ that each one is one of the choices.
 | `Placeholder(text)` | `placeholder(text)` | Text shown while nothing is chosen. |
 | `Labels(yes, no)` | `labels(yes, no)` | Renames the two options of a yes or no filter. |
 | `Default(value)` | `default_value(value)` | Chosen when the table opens. |
-| `Column(column)` | — | The column to compare, when it isn't the filter's name. Go only. |
+| `Column(column)` | — | The column to compare, when it isn't the filter's name, for every kind of filter but a toggle. Go only: in Rust every filter takes its column. |
 | `Query(query)` | `custom_filter` | Your own query for the chosen values. |
 
 `Multiple`, `Searchable`, `Native` and `Placeholder` only work on filters that are a select. The panel refuses to start

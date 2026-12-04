@@ -259,6 +259,7 @@ The script is a JavaScript module. Its default export is called once with:
 | `field(name, component)` | Gets `{id, value, onChange, invalid, describedBy, props}`. Values are text |
 | `widget(name, component)` | Gets `{data}`, what the widget's server code answered |
 | `page(name, component)` | Gets `{data, path, href, reload}`, see Pages |
+| `bar(name, component)` | A button in the topbar. Gets `{place}`, `topbar` or `side`, see Topbar |
 | `api(path, {method, body, signal})` | Asks one of the plugin's own routes, such as `/hello`, and sends the CSRF token. Fails with `status`, `message` and `errors` |
 | `replace(part, component)` | Replaces a part of the UI, see below |
 
