@@ -2,7 +2,7 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## Unreleased
+## 0.1.0 (2026-12-05)
 
 - Pages of a record, such as `#/posts/7/history`: `RecordPages(larakit.NewPage(...))` in Go and
   `.record_pages([Page::new(...)])` in Rust, with widgets and buttons that read the record with `larakit.Record[Post](ctx)`
