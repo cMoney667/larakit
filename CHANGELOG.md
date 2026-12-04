@@ -4,6 +4,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+- `npx larakit plugin test` works on a plugin inside an application: it finds the application's `go.mod` or
+  `Cargo.toml` in a folder above and tests with it, instead of failing.
 - `Money("EUR").Cents()` (Rust: `.money("EUR").cents()`) shows an amount kept in cents: `1999` is €19.99.
 - Go: `Column(...)` now works on yes/no, empty and date filters too. Before, they kept comparing the filter's name.
 - Custom pages without a plugin: `Pages` in Go and `.page(...)` in Rust add a page to the menu with a heading, a

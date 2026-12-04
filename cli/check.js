@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { find } from './chrome.js';
 import { languages } from './create.js';
 
@@ -54,6 +54,14 @@ function run(command, args, cwd, limit) {
     child.on('error', (e) => { clearTimeout(timer); done({ code: -1, out: e.code === 'ENOENT' ? `${command} is not installed` : e.message }); });
     child.on('close', (code) => { clearTimeout(timer); done({ code: late ? -1 : code, out: late ? out + '\nit took too long' : out }); });
   });
+}
+
+/** The nearest folder above dir that has the file, or null. */
+function above(dir, needs) {
+  for (let at = dirname(dir); ; at = dirname(at)) {
+    if (existsSync(join(at, needs))) return at;
+    if (dirname(at) === at) return null;
+  }
 }
 
 function sources(dir, ending) {
@@ -130,10 +138,18 @@ export async function test(where, skip) {
       continue;
     }
     if (skipped.includes(lang)) { say.skip(`${lang}, as you asked`); continue; }
-    if (!existsSync(join(dir, needs))) { say.fail(`larakit.json lists ${lang}, but ${needs} is missing`); continue; }
-    if (!sources(dir, check[1]).some((s) => check[0].test(s))) say.warn(`no ${lang} test calls ${lang === 'go' ? 'Check()' : 'check()'}, so nothing tests that a panel accepts the plugin`);
-    for (const [command, ...args] of commands) {
-      const { code, out } = await run(command, args, dir);
+    // A plugin inside an application has no go.mod or Cargo.toml of its own: the application's are tested.
+    let root = dir, own = commands;
+    if (!existsSync(join(dir, needs))) {
+      root = above(dir, needs);
+      if (!root) { say.fail(`larakit.json lists ${lang}, but ${needs} is missing here and in the folders above`); continue; }
+      const path = './' + relative(root, dir).split(sep).join('/') + '/...';
+      own = lang === 'go' ? [['go', 'vet', path], ['go', 'test', '-count=1', path]] : commands;
+      say.ok(`${lang}: the plugin is part of the application in ${relative(dir, root).split(sep).join('/')}`);
+    }
+    if (![dir, root].some((d) => sources(d, check[1]).some((s) => check[0].test(s)))) say.warn(`no ${lang} test calls ${lang === 'go' ? 'Check()' : 'check()'}, so nothing tests that a panel accepts the plugin`);
+    for (const [command, ...args] of own) {
+      const { code, out } = await run(command, args, root);
       const title = [command, ...args].join(' ');
       if (code === 0) say.ok(title);
       else { say.fail(`${title}\n${out.trim().split('\n').slice(-30).map((l) => '      ' + l).join('\n')}`); break; }

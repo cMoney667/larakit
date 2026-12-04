@@ -139,7 +139,9 @@ and exits with code 1 when a step failed.
    token fail; hard-to-read text and controls without a name are named. Your own browser tests go in
    `larakit.browser.mjs`.
 5. Runs `go vet ./...` and `go test ./...` for Go, and `cargo test` for Rust. It warns when no test calls the plugin's
-   `Check()` or `check()`.
+   `Check()` or `check()`. A plugin inside your application has no `go.mod` or `Cargo.toml` of its own: then the
+   command finds the application's, in a folder above, and runs `go vet` and `go test` on the plugin's folder, or
+   `cargo test` on the whole application.
 
 | Option | What it does |
 |---|---|

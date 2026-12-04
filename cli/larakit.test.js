@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -117,6 +117,22 @@ test('a language without code fails', () => {
   assert.equal(code, 1);
   assert.match(out, /Cargo.toml is missing/);
   assert.match(out, /go.mod is here/);
+});
+
+test('a plugin inside a Go application is tested with it', () => {
+  assert.equal(cli(work, 'new', 'inside', '--lang', 'go').code, 0);
+  const app = join(work, 'app'), dir = join(app, 'admin', 'reports');
+  mkdirSync(join(app, 'admin'), { recursive: true });
+  writeFileSync(join(app, 'go.mod'), 'module example.com/app\n\ngo 1.21\n');
+  renameSync(join(work, 'larakit-inside'), dir);
+  for (const f of readdirSync(dir)) if (/\.(go|mod|sum)$/.test(f)) rmSync(join(dir, f));
+  writeFileSync(join(dir, 'reports.go'), 'package reports\n\ntype Plugin struct{}\n\nfunc (Plugin) Check() error { return nil }\n');
+  writeFileSync(join(dir, 'reports_test.go'), 'package reports\n\nimport "testing"\n\nfunc TestPlugin(t *testing.T) {\n\tif err := (Plugin{}).Check(); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n');
+  const { code, out } = cli(dir, 'test', '--skip', 'browser');
+  assert.equal(code, 0, out);
+  assert.match(out, /ok {4}go: the plugin is part of the application in \.\.\/\.\./);
+  assert.match(out, /ok {4}go test -count=1 \.\/admin\/reports\/\.\.\./);
+  assert.doesNotMatch(out, /FAIL|warn/);
 });
 
 test('new refuses what it can not make', () => {

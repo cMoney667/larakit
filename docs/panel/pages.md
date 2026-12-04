@@ -333,12 +333,13 @@ can bring.
 ### Testing it
 
 ```bash
-npx larakit plugin test reports --skip go,rust
+npx larakit plugin test reports
 ```
 
 The command checks the manifest and that the script adds the page it lists, then draws the page in a real browser,
-light and dark. A plugin inside your application has no `go.mod` or `Cargo.toml` of its own, so `--skip go,rust`
-leaves out the Go and Rust steps; your application's own tests cover them. Give the command data to draw in
+light and dark. Then it runs the Go or Rust tests: a plugin inside your application has no `go.mod` or `Cargo.toml` of
+its own, so the command uses the application's, and tests the plugin's folder in Go or the whole crate in Rust. Give
+the command data to draw in
 `larakit.test.json`, next to `larakit.json`:
 
 ```json
