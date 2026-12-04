@@ -2,7 +2,7 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## 0.1.0-beta.1
+## 0.1.0-beta.1 (2026-12-04)
 
 The first beta, for Laravel Go (go.laravel.com v0.2) and Laravel Rust (laravel-rust 0.2).
 
