@@ -115,8 +115,8 @@ Resource::new("posts", "Posts", Post::query)
 ### Records a visitor may not see
 
 `AllowViewRecord` runs on each page of the table after it is loaded. The records it hides still count in the total
-and the number of pages. To keep records out entirely, narrow the query instead. In Go, `Query` gets the request's
-context, so it can narrow by visitor:
+and the number of pages. To keep records out entirely, narrow the query instead. `Query` (Rust: `.query(...)`) gets
+the request, so it can narrow by visitor:
 
 ```go
 Query(func(ctx context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
@@ -127,8 +127,14 @@ Query(func(ctx context.Context, q *model.Builder[models.Post]) *model.Builder[mo
 })
 ```
 
-`Query` limits what the screen can reach at all: the table, the forms and the actions. In Rust, the query of
-`Resource::new` is the same for every visitor, so use `allow_view_record` there.
+```rust
+Resource::new("my-posts", "My posts", Post::query).query(|request, q| {
+    let id = larakit::user_id(request).and_then(|id| id.parse::<i64>().ok());
+    q.filter(Post::user_id.eq(id.unwrap_or_default()))
+})
+```
+
+`Query` limits what the screen can reach at all: the table, the forms, the actions and global search.
 
 ## Permissions by name
 

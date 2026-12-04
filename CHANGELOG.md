@@ -4,6 +4,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+- Rust: `.query(|request, query| ...)` limits a screen's records for each visitor, as `Query` does in Go. Records
+  left out don't count in totals and can't be opened by address.
 - On PostgreSQL, search uses a `pg_trgm` index on the column, also when the text has Turkish letters, in Go and Rust
   alike. On a table of 300,000 rows, a search went from 70 ms to 2 ms.
 

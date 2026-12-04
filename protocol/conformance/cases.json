@@ -37,6 +37,8 @@
  {"name":"sort by a relationship","method":"GET","path":"/api/posts?sort=-user.name","status":200,"expect":{"total":30,"data.0.cells.title":"Post 30","data.0.cells.user.name":"Linus","data.1.cells.title":"Post 29"}},
  {"name":"sort by a relationship, last page","method":"GET","path":"/api/posts?sort=user.name&page=2","status":200,"expect":{"data.4.cells.title":"Post 30"}},
  {"name":"search a relationship","method":"GET","path":"/api/posts?search=LINUS","status":200,"expect":{"total":1,"data.0.cells.title":"Post 30"}},
+ {"name":"a query for each visitor","method":"GET","path":"/api/posts","headers":{"X-Only-Author":"2"},"status":200,"expect":{"total":1,"data.0.cells.title":"Post 30"}},
+ {"name":"a query for each visitor finds no other record","method":"GET","path":"/api/posts/1","headers":{"X-Only-Author":"2"},"status":404,"expect":{}},
  {"name":"search and sort a relationship","method":"GET","path":"/api/posts?search=ada&sort=user.name","status":200,"expect":{"total":29}},
  {"name":"search a reserved word column","method":"GET","path":"/api/posts?search=release","status":200,"expect":{"total":1,"data.0.cells.title":"Post 30"}},
  {"name":"sort by a reserved word column","method":"GET","path":"/api/posts?sort=-group","status":200,"expect":{"data.0.cells.title":"Post 30"}},

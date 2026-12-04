@@ -102,7 +102,7 @@ your own.
 Every query of the screen starts from one place: the list, the form, actions, bulk actions, global search and the
 view page. Narrow it there, and the screen can't reach the other records at all, not even by address.
 
-In Go, `Query` changes the query. It gets the request's context, so it can depend on who is signed in.
+`Query` (Rust: `.query(...)`) changes the query. It gets the request, so it can depend on who is signed in.
 
 ```go
 larakit.For[models.Post]("my-posts", "My posts").
@@ -111,16 +111,15 @@ larakit.For[models.Post]("my-posts", "My posts").
 	})
 ```
 
-In Rust, it is the function you give `Resource::new`. It gets no request, so it narrows the screen the same way for
-everyone. To keep some records from some people, use `allow_view_record`, [below](#rules).
-
 ```rust
-Resource::new("published", "Published", || {
-    Post::query().filter(Post::status.eq("published"))
+Resource::new("my-posts", "My posts", Post::query).query(|request, q| {
+    let id = larakit::user_id(request).and_then(|id| id.parse::<i64>().ok());
+    q.filter(Post::user_id.eq(id.unwrap_or_default()))
 })
 ```
 
-`currentUserID` stands for your own code, such as reading the signed-in user from the context.
+`currentUserID` stands for your own code, such as reading the signed-in user from the context. In Rust, the
+function you give `Resource::new` runs first, and `.query(...)` narrows what it returns.
 
 ## Create, update and delete
 

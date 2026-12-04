@@ -111,7 +111,7 @@ Each page also counts the records that the search and filters find, for the numb
 filtered columns, that count stays fast.
 
 `AllowViewRecord` (Rust: `allow_view_record`) runs on the rows of a page after they are read. To leave out many
-records, narrow the query instead, so the database does it. In Go, `Query` can do that for each visitor; see
+records, narrow the query instead, so the database does it. `Query` (Rust: `.query(...)`) can do that for each visitor; see
 [Permissions](permissions.md#records-a-visitor-may-not-see).
 
 A bulk action takes at most 500 chosen records, or, with "all", at most 5000 of those the search and filters find.
