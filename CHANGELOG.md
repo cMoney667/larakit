@@ -4,6 +4,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+- CI no longer runs on every push to main: only on version tags, pull requests, pushes whose message has `[ci]`, and
+  by hand.
 - A file that a record lets go of, because it was replaced, removed or the record was deleted, is deleted from the
   disk once the change is saved. `KeepFiles()` (Rust: `keep_files()`) keeps them.
 - `npx larakit plugin test` works on a plugin inside an application: it finds the application's `go.mod` or
