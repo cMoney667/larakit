@@ -22,7 +22,12 @@ jobs:
       - run: npm ci && npm run build
         working-directory: ui
       - name: The committed bundles match the source
-        run: git diff --exit-code
+        # Node versions gzip the same file to different bytes, so a .gz file only has to unpack to its source.
+        run: |
+          git diff --exit-code -- . ':!*.gz'
+          for f in go/packed/*.gz rust/packed/*.gz; do
+            git show "HEAD:$f" | gunzip | cmp - "go/assets/$(basename "$f" .gz)"
+          done
 
   cli:
     name: CLI
