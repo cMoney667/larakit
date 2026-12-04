@@ -238,7 +238,7 @@ take `filter.{key}` as in the table's request, repeated for many values; unknown
 ## Pages of the panel
 
 `pages` in the panel definition lists the pages this visitor may open, in the order of the menu, after the screens.
-A page of the panel has `{name, label, icon, group, description, actions, widgets}`; a plugin's page has `type` in place
+A page of the panel has `{name, label, icon, group, description, actions, widgets, form}`; a plugin's page has `type` in place
 of `name` (see Pages under Plugins). A page of the panel lives at `#/{name}`. Its name shares one list with the
 resources, so the two never meet.
 
@@ -246,6 +246,12 @@ resources, so the two never meet.
 `headerActions` of a resource, and run with a POST to `{p}/api/{page}/actions/{action}`. After one runs, the UI asks
 the widgets again. A page the visitor may not open answers 403 at both addresses, as does a widget or an action they
 may not use; an unknown one answers 404.
+
+A page may have a `form`: `{fields, canSave}`, with fields as in an action's form. `GET {p}/api/{page}/form` answers
+with `{values}`, the values it starts with; a secret field starts empty. `POST {p}/api/{page}/form` sends every field,
+answers with `{message}`, or 422 with `errors` by field. Saving needs the permission `page.{name}.save`; without it,
+`canSave` is false, the form is read only and the POST answers 403. A page without a form answers 404 at both.
+Go: `Form(NewPageForm(load, save, fields...))`, Rust: `.form([fields], load, save)`.
 
 ## Plugins
 

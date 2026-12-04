@@ -120,6 +120,7 @@ name, and `panel`, `dashboard`, `plugins` and `notifications` are taken.
 | `.Description(text)` | `.description(text)` | A line of text under the heading |
 | `.Widgets(...)` | `.widgets([...])` | Widgets, as on the [dashboard](../dashboards.md). Each name is used once on the page |
 | `.Actions(...)` | `.actions([...])` | Buttons next to the heading |
+| `.Form(...)` | `.form([...], load, save)` | A form with a Save button, such as settings. See below |
 | `.Icon(name)` | `.icon(name)` | Its icon in the menu. See [Navigation](navigation.md#icons) |
 | `.Group(heading)` | `.group(heading)` | Puts it below a heading in the menu |
 | `.Allow(check)` | `.allow(check)` | Who may open it. The default is everyone in the panel |
@@ -137,13 +138,80 @@ in Go, `Action::new` and `Action::ask` on `()` in Rust. One with a form opens it
 `Danger`, `Color`, `IconOnly` and `Authorize` work as they do there. The message the function returns is shown to the
 user, and the page's widgets load again, as the button may have changed what they show.
 
+### A form
+
+A page can hold a form with a Save button, such as the settings of a shop. `load` gives the values it starts with,
+by the names of the fields, and `save` gets what was typed, checked by the rules of the input, as an action with a form
+does. Its message is shown after saving.
+
+```go
+type ShopSettings struct {
+	Name string `json:"name"`
+	Open bool   `json:"open"`
+}
+
+func (s *ShopSettings) Rules() validation.Rules {
+	return validation.For(s, rule.Field(&s.Name, rule.Required, rule.Max(50)))
+}
+
+func settings() *larakit.Page {
+	return larakit.NewPage("settings", "Settings").Icon("gear").
+		Form(larakit.NewPageForm(loadSettings, saveSettings,
+			larakit.TextInput("name", "Shop name").Required(),
+			larakit.Toggle("open", "Open for orders"),
+		))
+}
+
+func loadSettings(ctx context.Context) (ShopSettings, error) {
+	// Read them from where you keep them, such as a table.
+	return ShopSettings{Name: "Bean There", Open: true}, nil
+}
+
+func saveSettings(ctx context.Context, in ShopSettings) (string, error) {
+	// Keep in.Name and in.Open.
+	return "Settings saved.", nil
+}
+```
+
+```rust
+#[laravel::input]
+#[validate(anyone)]
+pub struct ShopSettings {
+    #[validate(required, max_length(50))]
+    pub name: String,
+    pub open: bool,
+}
+
+fn settings() -> Page {
+    Page::new("settings", "Settings").icon("gear").form(
+        [
+            text_input("name", "Shop name", nothing).required(),
+            toggle("open", "Open for orders", |_: &()| false),
+        ],
+        || async {
+            // Read them from where you keep them, such as a table.
+            Ok(serde_json::json!({ "name": "Bean There", "open": true }))
+        },
+        |input: ShopSettings| async move {
+            // Keep input.name and input.open.
+            Ok("Settings saved.".to_string())
+        },
+    )
+}
+```
+
+In Rust, `load` returns anything that turns into a JSON object, such as `json!` or a struct that derives `Serialize`.
+The fields are those of an action's form, so a field can't upload files, be hidden or load its options from the server.
+A password field starts empty. A page can have a form, widgets and buttons together; the form comes first.
+
 ### Who may open it
 
 A page the visitor may not open is left out of the menu, and its widgets and buttons answer 403. Two things decide:
 
 - `Allow` on the page.
 - The permission `page.{name}`, here `page.reports`, when the panel uses `Can` or roles. Each button has one too:
-  `page.reports.action.send`. See [Permissions](../permissions.md).
+  `page.reports.action.send`. A form needs `page.{name}.save` to save; without it, the form is shown read only. See
+  [Permissions](../permissions.md).
 
 ## A plugin's page
 

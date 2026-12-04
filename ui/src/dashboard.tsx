@@ -6,6 +6,7 @@ import { Guard, Slot, widget as component, type Parts } from './plugins';
 import { DateFilter, query, useDates } from './dates';
 import { tone } from './cell';
 import { useActions } from './table';
+import { PageForm } from './pageform';
 import { api, text, fail, type Chart, type ListData, type MenuPage, type Panel, type Point, type Series, type Stat, type Widget } from './api';
 
 const full = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -56,6 +57,7 @@ export function PanelPage({ page, panel }: { page: MenuPage; panel: Panel }) {
         </div>
         {page.actions?.map((a) => <button key={a.name} data-lk={'header-' + a.name} title={a.iconOnly ? a.label : undefined} aria-label={a.iconOnly ? a.label : undefined} className={'btn flex items-center gap-2' + tone(a.color, a.danger)} onClick={() => run(null, a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{!a.iconOnly && a.label}</button>)}
       </div>
+      {page.form && <div className={page.widgets?.length ? 'mb-6' : ''}><PageForm page={page.name ?? ''} fields={page.form.fields} canSave={page.form.canSave} /></div>}
       {page.widgets?.length ? <div key={round} data-lk="page-widgets" className="grid gap-4 lg:grid-cols-2">{page.widgets.map((w) => <Box key={w.name} widget={w} panel={panel} />)}</div> : null}
       {asked}
     </BaseContext></PanelContext>

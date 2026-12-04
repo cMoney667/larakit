@@ -4,6 +4,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+- A page of the panel can hold a form with a Save button, such as settings:
+  `NewPage("settings", "Settings").Form(larakit.NewPageForm(load, save, fields...))` in Go and
+  `Page::new("settings", "Settings").form([fields], load, save)` in Rust. Saving needs `page.{name}.save`.
 - A number next to a screen in the menu: `NavigationBadge(func(ctx) (int, error))` in Go and
   `.navigation_badge(|| async { ... })` in Rust. It is read again on every new page and after every change.
 - CI no longer runs on every push to main: only on version tags, pull requests, pushes whose message has `[ci]`, and

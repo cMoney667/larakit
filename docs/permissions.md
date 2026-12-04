@@ -150,6 +150,7 @@ in one place. It is asked before the rules in code, and both must agree. Without
 | `widget.{name}` | A dashboard widget |
 | `page.{page}` | A page of the panel, its widgets and its buttons, such as `page.reports` |
 | `page.{page}.action.{name}` | One button of a page of the panel |
+| `page.{page}.save` | Saving the form of a page of the panel |
 | `page.{plugin}/{page}` | A plugin's page, such as `page.stars/ratings` |
 | `notifications` | The bell in the topbar |
 
