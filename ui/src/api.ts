@@ -7,12 +7,12 @@ export type Field = { key: string; label: string; type: string; props?: Record<s
 export type Condition = { field: string; values?: string[]; not?: boolean };
 export type FieldLook = { helper?: string; hint?: string; placeholder?: string; prefix?: string; suffix?: string; hiddenLabel?: boolean; inlineLabel?: boolean; labelAbove?: boolean; autofocus?: boolean; readOnly?: boolean; required?: boolean; input?: string; inputMode?: string; autocomplete?: string; autocapitalize?: string; mask?: string; datalist?: string[]; revealable?: boolean; copyable?: boolean; step?: unknown; min?: unknown; max?: unknown; minLength?: number; maxLength?: number; rows?: number; autosize?: boolean; seconds?: boolean; inline?: boolean; grouped?: boolean; selectAll?: boolean; columns?: number; colors?: Record<string, string>; onColor?: string; offColor?: string; span?: number };
 export type Place = { field: string } | Group;
-export type Group = { type: 'section' | 'fieldset' | 'grid'; heading?: string; description?: string; columns?: number; span?: number; collapsible?: boolean; collapsed?: boolean; aside?: boolean; compact?: boolean; visibleWhen?: Condition[]; items: Place[] };
+export type Group = { type: 'section' | 'fieldset' | 'grid' | 'tabs' | 'tab'; heading?: string; description?: string; columns?: number; span?: number; collapsible?: boolean; collapsed?: boolean; aside?: boolean; compact?: boolean; visibleWhen?: Condition[]; items: Place[] };
 export type FormLayout = { columns?: number; width?: 'sm' | 'md' | 'lg' | 'xl' | 'full'; items: Place[] };
-export type Action = { name: string; label: string; confirm: string; danger: boolean; icon?: string };
+export type Action = { name: string; label: string; confirm: string; danger: boolean; icon?: string; form?: Field[] };
 export type Link = { label: string; href: string; icon: string; post: boolean };
 export type Notification = { id: string; title: string; body: string; icon: string; color: string; href: string; at: string; read: boolean };
-export type Resource = { name: string; label: string; icon?: string; group?: string; columns: Column[]; fields: Field[]; actions: Action[]; canCreate: boolean; form?: FormLayout;
+export type Resource = { name: string; label: string; icon?: string; group?: string; columns: Column[]; fields: Field[]; actions: Action[]; canCreate: boolean; form?: FormLayout; view?: boolean; headerActions?: Action[];
   filters?: Field[]; bulk?: Action[]; sort?: string; perPage?: number; perPages?: number[]; table?: { striped?: boolean; iconActions?: boolean; textButtons?: boolean; poll?: number; empty?: string; emptyDescription?: string } };
 export type Tokens = Record<string, string>;
 export type Theme = { preset: string; mode: 'system' | 'light' | 'dark'; tokens: Tokens; light: Tokens; dark: Tokens; stylesheets: string[] };
@@ -39,14 +39,31 @@ export class ApiError extends Error {
 export const root = document.getElementById('larakit')!;
 const base = (root.dataset.path ?? '') + '/api';
 
+/** What the visitor reads when they were signed out. What they typed stays in the form. */
+export const signedOut = 'You were signed out. What you typed is still here: sign in again in another tab, then come back and press the button again.';
+
 export async function api<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal, version?: string): Promise<T> {
-  const token = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.slice(11);
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (version) headers['X-Larakit-Version'] = version;
-  if (token && method !== 'GET') headers['X-XSRF-TOKEN'] = decodeURIComponent(token);
-  const res = await fetch(base + path, { method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body) });
+  const send = () => {
+    const token = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.slice(11);
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (version) headers['X-Larakit-Version'] = version;
+    if (token && method !== 'GET') headers['X-XSRF-TOKEN'] = decodeURIComponent(token);
+    return fetch(base + path, { method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body) });
+  };
+  let res = await send();
+  // An old token: any answer brings a new one, then it is tried once more.
+  if (res.status === 419) {
+    await fetch(base + '/panel', { headers: { Accept: 'application/json' }, signal }).catch(() => {});
+    res = await send();
+  }
+  // A login page that the application sent us to is not an answer.
+  if (res.redirected && !(res.headers.get('content-type') ?? '').includes('json')) throw new ApiError(401, signedOut);
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 || res.status === 419) throw new ApiError(401, signedOut, {}, data);
   if (!res.ok) throw new ApiError(res.status, data.message || `Request failed (${res.status})`, data.errors, data);
   return data as T;
 }
+
+/** Where to sign in again, when the server said. */
+export const loginOf = (e: unknown) => (e instanceof ApiError && e.status === 401 && typeof (e.data as { login?: unknown })?.login === 'string' ? (e.data as { login: string }).login : '');

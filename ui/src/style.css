@@ -164,4 +164,8 @@
   .dot { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--lk-series, var(--lk-chart)); border: 2px solid var(--lk-surface); pointer-events: none; }
   @media (forced-colors: active) { .fill, .dot { background: CanvasText; forced-color-adjust: none; } }
   .danger { color: var(--lk-danger); }
+  .tab { border-color: transparent; color: var(--lk-muted); }
+  .tab:hover { color: var(--lk-text); }
+  .tab[aria-selected="true"] { border-color: var(--lk-primary); color: var(--lk-text); }
+  .sign-in { background: light-dark(#fef3c7, #78350f); color: light-dark(#78350f, #fef3c7); border-radius: var(--lk-radius); }
 }

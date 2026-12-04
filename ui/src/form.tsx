@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { api, ApiError, fail, list, type Layout, type Place, type RecordData, type Resource } from './api';
+import { api, ApiError, fail, list, loginOf, type Layout, type Place, type RecordData, type Resource } from './api';
+import { say, sure } from './notice';
 import { Slot } from './plugins';
 import { FieldView, holds, toForm, toSend, type Known, type Val, type Vals } from './field';
 import { Fields } from './layout';
@@ -10,7 +11,8 @@ const same = (a?: Val, b?: Val) => JSON.stringify(a) === JSON.stringify(b);
 const FieldContext = createContext<(name: string) => ReactNode>(() => null);
 const FormField = ({ name }: { name: string }) => useContext(FieldContext)(name);
 
-export function Form({ resource, layout, id, close }: { resource: Resource; layout: Layout['form']; id: string | null; close: (saved: boolean) => void }) {
+/** Creates a record, or edits one. With `view` it only shows it, and offers to edit when the visitor may. */
+export function Form({ resource, layout, id, close, saved, view, edit }: { resource: Resource; layout: Layout['form']; id: string | null; close: (saved: boolean) => void; saved?: () => void; view?: boolean; edit?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [values, setValues] = useState<Vals>();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -18,13 +20,16 @@ export function Form({ resource, layout, id, close }: { resource: Resource; layo
   const [was, setWas] = useState<Record<string, Val>>({}); // what the server held when we last looked
   const [theirs, setTheirs] = useState<Record<string, Val>>({}); // fields both people changed
   const [problem, setProblem] = useState('');
+  const [login, setLogin] = useState('');
   const [busy, setBusy] = useState(false);
+  const [editable, setEditable] = useState(false);
+  const again = useRef(false); // Save and create another
   const url = `/${resource.name}` + (id === null ? '' : '/' + encodeURIComponent(id));
   useEffect(() => {
     dialog.current?.showModal();
     const start = (v: Record<string, unknown>) => { const s = strings(v); setValues(s); setWas(s); };
     if (id === null) start({});
-    else api<RecordData>(url).then((r) => { start(r.values); setVersion(r.version); }).catch((e) => setProblem(fail(e)));
+    else api<RecordData & { can?: { update?: boolean } }>(url).then((r) => { start(r.values); setVersion(r.version); setEditable(!!r.can?.update); }).catch((e) => { setProblem(fail(e)); setLogin(loginOf(e)); });
   }, []);
   // Values are text here. What the server sent goes back as it came, such as a number.
   const raw = useRef<Record<string, Known>>({});
@@ -50,14 +55,34 @@ export function Form({ resource, layout, id, close }: { resource: Resource; layo
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true); setErrors({}); setProblem('');
-    try { await api(url, id === null ? 'POST' : 'PUT', body(), undefined, version); close(true); }
+    if (view || busy) return;
+    setBusy(true); setErrors({}); setProblem(''); setLogin('');
+    try {
+      await api(url, id === null ? 'POST' : 'PUT', body(), undefined, version);
+      if (id === null && again.current && saved) {
+        // The same form, empty again, for the next record.
+        again.current = false;
+        saved(); say('Saved. You can create the next one.');
+        raw.current = {}; const s = strings({}); setValues(s); setWas(s); setBusy(false);
+        const to = fields.find((f) => f.look?.autofocus)?.key ?? fields.find((f) => f.type !== 'hidden')?.key;
+        if (to) setTimeout(() => document.getElementById('f-' + to)?.focus());
+        return;
+      }
+      close(true);
+    }
     catch (err) {
+      again.current = false;
       if (err instanceof ApiError && err.status === 422) setErrors(err.errors);
       else if (err instanceof ApiError && err.status === 409) merge(err.data as RecordData);
-      else setProblem(fail(err));
+      else { setProblem(fail(err)); setLogin(loginOf(err)); }
       setBusy(false);
     }
+  };
+  // Closing by mistake must not lose what was typed.
+  const changed = !view && !!values && Object.keys(values).some((k) => !same(values[k], was[k]));
+  const leave = async () => {
+    if (changed && !(await sure('Discard your changes?', 'Discard', true))) return;
+    close(false);
   };
   const shown = values ? fields.filter((f) => f.type !== 'hidden' && (holds(f.visibleWhen, values) || theirs[f.key] !== undefined)) : [];
   const places = (list: Place[]): Place[] => list.flatMap((p): Place[] => {
@@ -75,7 +100,7 @@ export function Form({ resource, layout, id, close }: { resource: Resource; layo
   const draw = (name: string) => {
     const f = shown.find((x) => x.key === name);
     if (!values || !f) return null;
-    return <FieldView id={'f-' + f.key} errorId={'e-' + f.key} url={`/${resource.name}/options/${f.key}`} field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={f.disabledOn?.includes(mode)}
+    return <FieldView id={'f-' + f.key} errorId={'e-' + f.key} url={`/${resource.name}/options/${f.key}`} field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={view || f.disabledOn?.includes(mode)}
       set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} onKnown={(c) => c.forEach((o) => know(f.key, String(o.value), o.value))}>
       {theirs[f.key] !== undefined && <p data-lk="conflict" className="danger mt-1 text-sm">They saved: {list(theirs[f.key]).length ? f.type === 'checkbox' || f.type === 'toggle' ? (theirs[f.key] === 'true' ? 'Yes' : 'No') : <Labels url={`/${resource.name}/options/${f.key}`} options={f.options} settings={f.select} value={list(theirs[f.key])} /> : '(empty)'} <button type="button" className="underline" onClick={() => {
         setValues({ ...values, [f.key]: theirs[f.key] });
@@ -89,16 +114,19 @@ export function Form({ resource, layout, id, close }: { resource: Resource; layo
   const wide = resource.form?.width ?? ((resource.form?.columns ?? 1) > 1 || several(resource.form?.items ?? []) ? 'lg' : 'md');
   const size = { sm: 'max-w-sm', md: layout === 'drawer' ? 'max-w-md' : 'max-w-lg', lg: 'max-w-3xl', xl: 'max-w-5xl', full: 'max-w-none' }[wide];
   return (
-    <dialog data-lk="form" ref={dialog} onClose={() => close(false)} aria-labelledby="form-title" data-layout={layout} className={(layout === 'drawer' ? 'my-0 mr-0 ml-auto h-dvh max-h-none ' : 'm-auto ') + size + ' w-full surface p-6 backdrop:bg-black/50'}>
+    <dialog data-lk="form" data-view={view || undefined} ref={dialog} onClose={() => close(false)} onCancel={(e) => { e.preventDefault(); void leave(); }} aria-labelledby="form-title" data-layout={layout} className={(layout === 'drawer' ? 'my-0 mr-0 ml-auto h-dvh max-h-none ' : 'm-auto ') + size + ' w-full surface p-6 backdrop:bg-black/50'}>
       <form onSubmit={submit} noValidate className="space-y-4">
-        <h2 id="form-title" data-lk="title" className="text-xl font-bold">{id === null ? 'New' : 'Edit'}</h2>
-        {problem && <p role="alert" data-lk="error" className="danger">{problem}</p>}
+        <h2 id="form-title" data-lk="title" className="text-xl font-bold">{id === null ? 'New' : view ? 'View' : 'Edit'}</h2>
+        {problem && login && <p role="alert" data-lk="signed-out" className="sign-in px-3 py-2 text-sm">{problem} <a href={login} target="_blank" rel="noopener" className="font-semibold underline">Sign in</a></p>}
+        {problem && !login && <p role="alert" data-lk="error" className="danger">{problem}</p>}
         {unseen.length > 0 && <div role="alert" data-lk="error" className="danger text-sm">{unseen.map((k) => <p key={k}>{errors[k].join(' ')}</p>)}</div>}
         {values && <FieldContext value={draw}><Slot part="form" own={Fields} props={{ resource: resource.name, id, fields: shown.filter((f) => drawn.includes(f.key)).map(({ key, label, type }) => ({ key, label, type })), Field: FormField,
           layout: { columns: resource.form?.columns ?? 1, items: tree, spans: Object.fromEntries(shown.map((f) => [f.key, f.look?.span ?? 1])), wrong: Object.keys(errors) } }} /></FieldContext>}
-        <div className="flex justify-end gap-2">
-          <button type="button" data-lk="cancel" className="btn" onClick={() => close(false)}>Cancel</button>
-          <button data-lk="save" className="btn primary" disabled={busy || !values}>Save</button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" data-lk="cancel" className="btn" onClick={() => void leave()}>{view ? 'Close' : 'Cancel'}</button>
+          {view && editable && edit && <button type="button" data-lk="edit" className="btn primary" onClick={edit}>Edit</button>}
+          {!view && id === null && saved && <button data-lk="save-another" className="btn" disabled={busy || !values} onClick={() => { again.current = true; }}>Save and create another</button>}
+          {!view && <button data-lk="save" className="btn primary" disabled={busy || !values}>Save</button>}
         </div>
       </form>
     </dialog>

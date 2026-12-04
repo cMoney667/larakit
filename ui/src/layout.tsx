@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Group, Place } from './api';
 import type { Parts } from './plugins';
 
@@ -13,7 +13,35 @@ function Items({ items, columns, ...all }: All & { items: Place[] }) {
   </div>;
 }
 
+/** One tab at a time. A tab with an error opens, so the error is seen. */
+function Tabs({ group: g, ...all }: All & { group: Group }) {
+  const id = useId(), tabs = g.items.filter((p): p is Group => 'items' in p);
+  const [open, setOpen] = useState(0);
+  const wrong = tabs.findIndex((t) => keys(t.items).some((k) => all.wrong.includes(k)));
+  useEffect(() => { if (wrong >= 0 && !keys(tabs[open]?.items ?? []).some((k) => all.wrong.includes(k))) setOpen(wrong); }, [all.wrong.join()]);
+  const now = Math.min(open, tabs.length - 1);
+  const move = (e: KeyboardEvent, i: number) => {
+    const to = e.key === 'ArrowRight' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' ? (i - 1 + tabs.length) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
+    if (to < 0) return;
+    e.preventDefault(); setOpen(to);
+    document.getElementById(id + 't' + to)?.focus();
+  };
+  return <div data-lk="tabs">
+    <div role="tablist" className="tabs mb-4 flex gap-1 overflow-x-auto border-b">
+      {tabs.map((t, i) => <button key={i} type="button" role="tab" id={id + 't' + i} data-lk="tab" aria-selected={i === now} aria-controls={id + 'p' + i} tabIndex={i === now ? 0 : -1}
+        className="tab -mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap" onClick={() => setOpen(i)} onKeyDown={(e) => move(e, i)}>
+        {t.heading}{keys(t.items).some((k) => all.wrong.includes(k)) && <span className="danger ml-1.5" aria-label="has errors">●</span>}</button>)}
+    </div>
+    {tabs.map((t, i) => <div key={i} role="tabpanel" id={id + 'p' + i} aria-labelledby={id + 't' + i} hidden={i !== now}><Items {...all} columns={t.columns ?? 1} items={t.items} /></div>)}
+  </div>;
+}
+
 function Box({ group: g, ...all }: All & { group: Group }) {
+  if (g.type === 'tabs') return <Tabs group={g} {...all} />;
+  return <Card group={g} {...all} />;
+}
+
+function Card({ group: g, ...all }: All & { group: Group }) {
   const id = useId();
   const [open, setOpen] = useState(!g.collapsed);
   const own = keys(g.items), wrong = own.some((k) => all.wrong.includes(k));

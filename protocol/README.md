@@ -18,7 +18,8 @@ Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel
 | `POST {p}/api/notifications/read` | `{ids}` (at most 100) or `{all: true}`. Answers as above, or 422 |
 | `POST {p}/api/{resource}` | 201 `{id}` |
 | `PUT {p}/api/{resource}/{id}` | 200 `{id}`, or 409 `{message, version, values}` |
-| `POST {p}/api/{resource}/{id}/actions/{action}` | 200 `{message}` |
+| `POST {p}/api/{resource}/{id}/actions/{action}` | 200 `{message}`, see Actions |
+| `POST {p}/api/{resource}/actions/{action}` | 200 `{message}`, an action above the table, see Actions |
 
 Rules every backend must follow:
 
@@ -38,6 +39,28 @@ Rules every backend must follow:
     is written and the answer is 409 with the current version and values.
 11. The version check and the write happen in one transaction, on a locked row.
     Order of answers: 404, 403, 428, 422, 409.
+
+## Signing in again
+
+`Access` decides who may enter. A panel with `Login` (Go) or `.login(...)` (Rust), such as `/login`, sends a visitor that
+it refuses from `GET {p}` to that address, and its requests under `{p}/api/` answer 401 `{message, login}`. Without it
+they answer 403. On 401, and when a request was sent to a page that is not JSON, the UI keeps an open form as it is and
+asks the visitor to sign in again in another tab, with a link to `login`. On 419 it asks for a new token once and tries again.
+A form that has changes asks before it closes.
+
+## Actions
+
+`actions` of a resource are buttons of a row, `headerActions` buttons above the table. Each is `{name, label, confirm, danger, icon, form}`.
+With `form`, a list of fields as in Forms, the UI asks for them first and sends them as the body. Invalid input answers 422.
+The fields of such a form are not remote, don't create options and are not hidden. A header action's permission is
+`{screen}.action.{name}` too, so its name differs from those of the row's actions. `headerActions` lists only those this visitor may run.
+
+`Deletable()` (Go) and `.deletable(delete)` (Rust) add the action and the bulk action `delete`, which ask first.
+`AllowDelete` decides which records may go. Go removes the links of `SelectMany` fields with the record, in one transaction;
+in Rust, `delete` does that, such as a function that calls `sync` and then `delete`.
+
+A resource with `view` true has a View button on every row. It shows the record in its form, which can't be changed,
+and an Edit button when the visitor may update it. A new record's form also has "Save and create another".
 
 ## Tables
 
@@ -78,7 +101,8 @@ Column types are `text`, `badge`, `boolean`, `image`, `color` and a plugin's own
 
 `form` of a resource has `items`, `columns` and `width` (`sm`, `md`, `lg`, `xl`, `full`). An item is `{field: key}` or a group:
 `{type, heading, description, columns, span, collapsible, collapsed, aside, compact, visibleWhen, items}`, where `type` is
-`section`, `fieldset` or `grid`. `span` -1 is the whole row. On a narrow screen there is one column.
+`section`, `fieldset`, `grid`, `tabs` or `tab`. `span` -1 is the whole row. On a narrow screen there is one column.
+`tabs` holds only `tab` groups, and a `tab` is only in `tabs`. One tab is shown at a time; a tab with an error opens and is marked.
 
 | Field type | Value |
 |---|---|
@@ -237,7 +261,7 @@ If the component breaks, `Default` is shown.
 |---|---|
 | `nav` | `{name, items: [{name, label, href, current, icon, group}], layout, mode, onMode, rail, logo, logoDark}`. Larakit has its own theme button. A replaced menu is never narrowed (`rail`). Without `onMode` the mode is fixed |
 | `topbar` | `{start, Tools}`. `start` is the menu or its button, `<Tools />` everything at the end |
-| `table` | `{resource, columns, rows, loading, actions, sort, onSort(key), onEdit(id), onAction(id, name), Cell, selected, onSelect(ids), empty, striped}`. Use `<Cell column row>`. `row.can` says which buttons to show |
+| `table` | `{resource, columns, rows, loading, actions, sort, onSort(key), onEdit(id), onView(id), onAction(id, name), Cell, selected, onSelect(ids), empty, striped}`. `onView` is there only with `view`. Use `<Cell column row>`. `row.can` says which buttons to show |
 | `form` | `{resource, id, fields, Field, layout}`. Use `<Field name>`. `id` is null for a new record |
 | `dashboard` | `{widgets, Widget}`. Use `<Widget name>` |
 

@@ -16,7 +16,7 @@ export type Parts = {
   /** `start` is the menu or the button that opens it, `Tools` the buttons, the bell and the user menu. */
   topbar: { start: React.ReactNode; Tools: React.ComponentType };
   table: { resource: string; columns: { key: string; label: string; type: string; sortable: boolean; align?: 'center' | 'end'; noWrap?: boolean }[]; rows: Row[]; loading: boolean; actions: Action[]; sort: string;
-    onSort: (key: string) => void; onEdit: (id: string) => void; onAction: (id: string, action: string) => void; Cell: React.ComponentType<{ column: string; row: Row }>;
+    onSort: (key: string) => void; onEdit: (id: string) => void; onView?: (id: string) => void; onAction: (id: string, action: string) => void; Cell: React.ComponentType<{ column: string; row: Row }>;
     /** The chosen ids. `row.can.bulk` says whether a row can be chosen. Without bulk actions nothing can. */
     selected: string[]; onSelect: (ids: string[]) => void; empty: { heading: string; description: string }; striped: boolean; iconActions?: boolean };
   form: { resource: string; id: string | null; fields: { key: string; label: string; type: string }[]; Field: React.ComponentType<{ name: string }>;

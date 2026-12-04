@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, ApiError, fail, root, type Layout, type Page, type Resource, type Row } from './api';
+import { api, ApiError, fail, root, type Action, type Layout, type Page, type Resource, type Row } from './api';
 import { Cell } from './cell';
+import { Ask } from './create';
 import { ask, Chips, Filters, Menu, start, type Chosen } from './filters';
 import { Form } from './form';
 import { Icon } from './icons';
@@ -19,7 +20,7 @@ function RowButton({ name, label, icon, danger, only, onClick }: { name: string;
   return <button type="button" data-lk={name} title={bare ? label : undefined} aria-label={bare ? label : undefined} className={'row-btn ' + (danger ? 'danger' : '')} onClick={onClick}>{icon && <Icon name={icon} className="size-4.5" />}{!bare && label}</button>;
 }
 
-function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onAction, Cell, selected, onSelect, empty, striped, iconActions }: Parts['table']) {
+function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onView, onAction, Cell, selected, onSelect, empty, striped, iconActions }: Parts['table']) {
   const free = rows.filter((r) => r.can.bulk?.length).map((r) => r.id), chosen = new Set(selected);
   const all = free.length > 0 && free.every((id) => chosen.has(id)), some = free.some((id) => chosen.has(id));
   const bulk = rows.some((r) => r.can.bulk !== undefined) && (free.length > 0 || selected.length > 0);
@@ -44,6 +45,7 @@ function Rows({ columns, rows, loading, actions, sort, onSort, onEdit, onAction,
                   onChange={() => onSelect(chosen.has(row.id) ? selected.filter((id) => id !== row.id) : [...selected, row.id])} /></td>}
                 {columns.map((c) => <td data-lk="cell" data-name={c.key} key={c.key} className={'px-4 py-3' + side(c) + (c.noWrap ? ' whitespace-nowrap' : '')}><Cell column={c.key} row={row} /></td>)}
                 <td className="px-4 py-2 whitespace-nowrap"><div className={'flex items-center justify-end ' + (iconActions ? 'gap-2' : 'gap-4')}>
+                  {onView && <RowButton name="view" label="View" icon="eye" only={iconActions} onClick={() => onView(row.id)} />}
                   {row.can.update && <RowButton name="edit" label="Edit" icon="edit" only={iconActions} onClick={() => onEdit(row.id)} />}
                   {actions.filter((a) => row.can.actions.includes(a.name)).map((a) => <RowButton key={a.name} name={'action-' + a.name} label={a.label} icon={a.icon} danger={a.danger} only={iconActions} onClick={() => onAction(row.id, a.name)} />)}
                 </div></td>
@@ -89,6 +91,8 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
   const [typed, setTyped] = useState('');
   const [version, setVersion] = useState(0);
   const [editing, setEditing] = useState<string | null>();
+  const [viewing, setViewing] = useState<string>();
+  const [asking, setAsking] = useState<{ action: Action; url: string }>(); // an action's form
   const [selected, setSelected] = useState<string[]>([]);
   const [every, setEvery] = useState(false); // all records that the search and filters find, on every page
   const [busy, setBusy] = useState(false);
@@ -130,11 +134,13 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
     const now = q.sort || resource.sort;
     return { ...q, page: 1, sort: now === key ? '-' + key : now === '-' + key && resource.sort !== now ? '' : key };
   });
-  const run = async (id: string, name: string) => {
-    const a = resource.actions.find((x) => x.name === name);
+  const run = async (id: string | null, name: string) => {
+    const a = (id === null ? resource.headerActions : resource.actions)?.find((x) => x.name === name);
     if (!a || (a.confirm && !(await sure(a.confirm, a.label, a.danger)))) return;
+    const url = `/${resource.name}` + (id === null ? '' : '/' + encodeURIComponent(id)) + `/actions/${a.name}`;
+    if (a.form?.length) return setAsking({ action: a, url });
     try {
-      const r = await api<{ message: string }>(`/${resource.name}/${encodeURIComponent(id)}/actions/${a.name}`, 'POST', {});
+      const r = await api<{ message: string }>(url, 'POST', {});
       say(r.message);
       setSelected((s) => s.filter((x) => x !== id));
     } catch (e) { complain(fail(e)); }
@@ -164,6 +170,7 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
     <>
       <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3">
         <h1 data-lk="title" className="mr-auto text-2xl font-bold">{resource.label}</h1>
+        {resource.headerActions?.map((a) => <button key={a.name} data-lk={'header-' + a.name} className={'btn flex items-center gap-2 ' + (a.danger ? 'danger' : '')} onClick={() => run(null, a.name)}>{a.icon && <Icon name={a.icon} className="size-4" />}{a.label}</button>)}
         {resource.canCreate && <button data-lk="new" className="btn primary flex items-center gap-2" onClick={() => setEditing(null)}><Icon name="plus" className="size-4" />New</button>}
       </div>
       <div data-lk="table-card" className="surface overflow-hidden border shadow-sm" aria-busy={!page}>
@@ -182,7 +189,7 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
       </div>}
       <ResourceContext value={resource}><Slot part="table" own={Rows} props={{ resource: resource.name,
         columns: columns.map(({ key, label, type, sortable, look }) => ({ key, label, type, sortable, align: look?.align, noWrap: look?.noWrap })), rows: page?.data ?? [], loading: !page, actions: resource.actions,
-        sort: query.sort || (resource.sort ?? ''), onSort: sort, onEdit: setEditing, onAction: run, Cell: TableCell,
+        sort: query.sort || (resource.sort ?? ''), onSort: sort, onEdit: setEditing, onView: resource.view ? setViewing : undefined, onAction: run, Cell: TableCell,
         selected, onSelect: (ids) => { setEvery(false); setSelected(ids); }, empty: { heading: look.empty ?? 'Nothing found.', description: look.emptyDescription ?? '' }, striped: !!look.striped, iconActions: !!look.iconActions }} /></ResourceContext>
       {page && page.total > 0 && <div data-lk="pages" className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
         <span className="muted">Showing {first.toLocaleString()} to {(first + page.data.length - 1).toLocaleString()} of {page.total.toLocaleString()}</span>
@@ -194,10 +201,15 @@ export function Table({ resource, form }: { resource: Resource; form: Layout['fo
         </nav>}
       </div>}
       </div>
-      {editing !== undefined && <Form resource={resource} layout={form} id={editing} close={(saved) => {
+      {editing !== undefined && <Form key={'edit' + editing} resource={resource} layout={form} id={editing} saved={() => setVersion((v) => v + 1)} close={(saved) => {
         setEditing(undefined);
         if (saved) { say('Saved.'); setVersion((v) => v + 1); }
       }} />}
+      {asking && <Ask url={asking.url} fields={asking.action.form ?? []} title={asking.action.label} button={asking.action.label} danger={asking.action.danger} close={(answer) => {
+        setAsking(undefined);
+        if (answer) { say((answer as { message?: string }).message ?? ''); setVersion((v) => v + 1); }
+      }} />}
+      {viewing !== undefined && <Form key={'view' + viewing} view resource={resource} layout={form} id={viewing} close={() => setViewing(undefined)} edit={() => { setViewing(undefined); setEditing(viewing); }} />}
     </>
   );
 }
