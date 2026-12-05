@@ -248,6 +248,30 @@ The screen keeps its own rules, on the server:
 
 The name `roles` is taken by the screen, so a screen or page of your own can't have it.
 
+### Roles in a person's form
+
+A users screen can give roles too, with one field:
+
+```go
+larakit.For[models.User]("users", "Users").
+	Columns(larakit.Text("name", "Name")).
+	Form(fill, larakit.TextInput("name", "Name"), larakit.RolesField("Roles"))
+```
+
+```rust
+Resource::new("users", "Users", User::query)
+    .columns([text("name", "Name", |u: &User| u.name.clone())])
+    .form([text_input("name", "Name", |u: &User| u.name.clone()), larakit::roles_field("Roles")], create, update)
+```
+
+It lists the roles as checkboxes and keeps them for the record's id, which must be the id that `User` gives. The
+form's input needs no field for it, and `fill` (Rust: `create` and `update`) leaves it alone: the panel saves the
+roles in the same transaction as the record.
+
+It needs the Roles screen, and keeps its rules: only someone with the `roles` permission sees the field, a role
+that can do something the visitor can't is shown but can't be ticked or unticked, and nobody can change their own
+roles. A form that doesn't send the field leaves the roles as they are.
+
 ### Giving roles in code
 
 Roles can also be created and given in code, such as in a seeder.

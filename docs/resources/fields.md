@@ -36,6 +36,7 @@ text_input("title", "Title", |p: &Post| p.title.clone())
 | `Radio(key, label, options...)` | `radio(key, label, options, read)` | One of a few options that are all in sight. |
 | `ToggleButtons(key, label, options...)` | `toggle_buttons(key, label, options, read)` | One of a few options that look like buttons. |
 | `CheckboxList(key, label, options...)` | `checkbox_list(key, label, options, read)` | Several of a few options. The value is a list. |
+| `RolesField(label)` | `roles_field(label)` | A person's roles, with roles in the database. See [Permissions](../permissions.md#roles-in-a-persons-form). |
 | `DatePicker(key, label)` | `date_picker(key, label, read)` | A day, with a calendar. |
 | `DateTimePicker(key, label)` | `date_time_picker(key, label, read)` | A day and a time. |
 | `TimePicker(key, label)` | `time_picker(key, label, read)` | A time of day. |
