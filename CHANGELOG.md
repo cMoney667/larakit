@@ -10,23 +10,22 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## 0.2.0 (2026-12-05)
 
-- **Localization (64 languages + RTL)**: Bundles all 64 Laravel Filament languages (`am` through `zh_TW`),
-  with automatic RTL layout direction for Arabic (`ar`), Central Kurdish (`ckb`), Persian (`fa`), Hebrew (`he`),
-  and Urdu (`ur`). Configure via `Locale` / `LocaleOf` in Go or `.locale(...)` / `.locale_by(...)` in Rust.
-- **Laravel-style language publishing & custom overrides**: Publish editable `<locale>.json` files into
-  `lang/vendor/larakit/` via `npx larakit lang list` and `npx larakit lang publish <code>`. Partial overrides,
-  custom new languages (with optional `"_dir": "rtl"`), embedded `LangFS`, and programmatic `Translations` /
-  `TranslationsOf` (Rust: `.lang_dir(...)`, `.translations(...)`, `.translations_by(...)`) layer cleanly on top
-  of built-in strings.
-- **Delayed loading skeletons & replaceable slots**: Responses faster than `LoadingDelay` (default `150` ms) render no
-  skeleton flash; slower loads display tailored placeholders. Plugins can now replace `loading` and `empty` parts
-  in addition to `nav`, `topbar`, `table`, `form`, and `dashboard`.
-- **Built-in rich text editor & color picker**: Added `RichEditor` (Rust: `rich_editor`) with strict HTML sanitization
-  and configurable `.Toolbar(...)` buttons, plus `TextInput(...).Color()` (Rust: `.color()`).
-- **Page forms with layout groups**: `NewPageForm` (Go) and `Page::form` (Rust) now accept `Section`, `Tabs`, `Fieldset`,
-  and `Grid` containers alongside `.Columns(...)` / `.form_columns(...)`.
-- **Lucide icons & visual polish**: Replaced custom UI paths with `lucide-react` icons and refined the default `ink`
-  theme contrast, elevation, and typography.
+- The panel speaks the 64 languages of Filament, from `am` to `zh_TW`. Pick one with `Locale` in Go and `.locale(...)`
+  in Rust, or one for each visitor with `LocaleOf` and `.locale_by(...)`. Arabic, Central Kurdish, Persian, Hebrew
+  and Urdu are shown right to left. See [Localization](docs/panel/localization.md).
+- Change the panel's texts as in Laravel: `npx larakit lang publish tr` copies `tr.json` into `lang/vendor/larakit/`,
+  where you edit it, and `npx larakit lang list` lists the languages. A file can change a few texts or add a
+  language of its own, with `"_dir": "rtl"` if it is written right to left. Texts can also come from code:
+  `Translations` and `TranslationsOf` in Go, `.translations(...)` and `.translations_by(...)` in Rust, and files
+  from `LangFS` in Go or `.lang_dir(...)` in Rust.
+- A loading placeholder appears only when an answer takes longer than `LoadingDelay`, 150 ms by default, so fast
+  pages don't flicker. Plugins can replace the `loading` and `empty` parts too.
+- A rich editor: `RichEditor` in Go and `rich_editor` in Rust, with the buttons of its toolbar set by
+  `.Toolbar(...)`. Its HTML is cleaned in the browser.
+- A color picker: `TextInput(...).Color()` in Go and `.color()` in Rust.
+- A page's form can be arranged with `Section`, `Tabs`, `Fieldset` and `Grid`, and `.Columns(...)` in Go or
+  `.form_columns(...)` in Rust, as a resource's form can.
+- The icons are [Lucide](https://lucide.dev) icons now, and the `ink` theme has clearer contrast, shadows and type.
 
 ## 0.1.0 (2026-12-05)
 
