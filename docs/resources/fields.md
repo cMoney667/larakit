@@ -46,8 +46,7 @@ text_input("title", "Title", |p: &Post| p.title.clone())
 The selects that get their choices from the database, `SelectFrom`, `SelectMany` and `SelectSearch`, are on the
 [selects and relations](selects-and-relations.md) page.
 
-Larakit has no color picker field. A [color column](columns.md) shows a color in the table, and [toggle
-buttons](#radio-toggle-buttons-and-checkbox-list) let users choose one of a few.
+A color is a text input with `Color()`, see [colors](#colors). A [color column](columns.md) shows it in the table.
 
 ## Text input
 
@@ -67,6 +66,7 @@ separate number or email field: they are text inputs with an option.
 | `Mask(pattern)` | `mask(pattern)` | Shapes what is typed: `9` is a digit, `a` is a letter, `*` is either, the rest is text. |
 | `Copyable()` | `copyable()` | Adds a button that copies the text. |
 | `Datalist(texts...)` | `datalist(&[texts])` | Suggests texts as the user types. They can still type something else. |
+| `Color()` | `color()` | A color, with a swatch that opens the color picker. See [colors](#colors). |
 
 ```go
 larakit.TextInput("price", "Price").Numeric().Step(0.01).Min(0).Suffix("EUR"),
@@ -84,6 +84,23 @@ text_input("city", "City", |p: &Post| p.city.clone()).datalist(&["Berlin", "Lisb
 
 These options only check in the browser. `Email` doesn't make an address valid: your rules check it, with
 `rule.Email` in Go or `#[validate(email)]` in Rust.
+
+### Colors
+
+`Color()` turns a text input into a color: a swatch opens the browser's color picker, and the text next to it shows
+the value, such as `#0e7a4d`, which can be typed too.
+
+```go
+larakit.TextInput("color", "Color").Color().Default("#0e7a4d"),
+```
+
+```rust
+text_input("color", "Color", |t: &Tag| t.color.clone()).color().default_value("#0e7a4d"),
+```
+
+The value is text, so the column is a string. Like the other options, it only checks in the browser; check the value
+with your rules if it must be a color. Show it in the table with a [color column](columns.md), `Color(key, label)` in
+Go and `color(key, label, read)` in Rust.
 
 ### Passwords
 
