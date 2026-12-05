@@ -44,6 +44,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - The HTML of a rich editor is now cleaned on the server too, before the input is validated, with the same tags the
   panel allows. Until now only the browser cleaned it, so a request sent around the panel could save a script. Go
   uses [bluemonday](https://github.com/microcosm-cc/bluemonday), Rust uses [ammonia](https://crates.io/crates/ammonia).
+- Dependencies are checked for known vulnerabilities on every pull request and once a week: `govulncheck`,
+  `cargo audit` and `npm audit`. [SECURITY.md](SECURITY.md) says what to report and what helps.
 
 ## 0.2.0 (2026-12-05)
 
