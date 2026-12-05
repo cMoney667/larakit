@@ -398,6 +398,13 @@ If the permissions can't be read, nothing is given. A role that is given or take
 The panel brings the migration of these tables itself, only when roles are on. `larakit install` and
 `larakit roles install` / `roles remove` write and remove the setting; removing it keeps the tables and rows.
 
+With the Roles screen on, `/api/panel` has `roles: {icon}`, and these addresses need the `roles` permission:
+`GET`/`POST {p}/api/roles`, `PUT`/`DELETE {p}/api/roles/{role}`, `GET {p}/api/roles/people?q=` (people to choose),
+`GET`/`POST {p}/api/roles/{role}/users`, `DELETE {p}/api/roles/{role}/users/{user}`, and
+`GET {p}/api/roles/person?id=` with `{person: {id, name, detail}, super, roles: [{name, label, permissions}]}`: what
+someone can do and why. `super` is true for an id among the super admins in code, and for the visitor when the check in
+code says so; for anyone else such a check can't be asked. See `conformance/roles.json`.
+
 ## Layout
 
 `layout` in the panel definition has `nav` (`side`, `top`), `topbar` (`on`, `off`), `width` (`full`, `narrow`), `form` (`dialog`, `drawer`, `page`), `groups` (`fixed`, `collapsible`) and `loadingDelay` (`0`..`10000` ms, default `150`). With `collapsible`, a click on a heading of the side menu folds its group away, and

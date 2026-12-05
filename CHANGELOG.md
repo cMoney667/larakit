@@ -15,6 +15,10 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   [Permissions](docs/permissions.md#the-roles-screen).
 - Saving a role on the Roles screen first shows what changes: the permissions it gets and loses, and how many people
   have it.
+- A "People" tab on the Roles screen shows what someone can do and why: their roles, and each permission with the roles
+  that give it. Its address is `#/roles?person=<id>`, and the names in a role's people open it.
+- Rust: `.super_admins([...])` now adds to `.super_admin(...)` instead of replacing it, as `SuperAdmins` and `Super`
+  do in Go.
 - A roles field for a person's form: `RolesField("Roles")` in Go and `roles_field("Roles")` in Rust. It lists the
   roles as checkboxes and saves them with the record, with the rules of the Roles screen. See
   [Roles in a person's form](docs/permissions.md#roles-in-a-persons-form).

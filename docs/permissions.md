@@ -229,6 +229,11 @@ only" and "None". A role can be created, copied and deleted there, and given to 
 Saving a role whose permissions changed first shows what changes: the permissions it gets and loses, by group, and how
 many people have the role. Nothing is saved until the visitor agrees.
 
+The "People" tab shows what someone can do and why: their roles, and every permission with the roles that give it. Pick
+someone with the search, or a name in a role's people; the address, such as `#/roles?person=3`, can be shared. A super
+admin by id (`SuperAdmins`, Rust: `.super_admins(...)`) is shown as one. A check in code (`Super`, Rust: `.super_admin(...)`)
+can only answer for the visitor, so for anyone else the tab shows what their roles give.
+
 People come from the `users` table: its `id`, `name` and `email`. The id is the one `User` gives. Another table or
 other columns are one setting:
 

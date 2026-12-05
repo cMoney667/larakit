@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, fail } from './api';
 import { useT } from './i18n';
 import { Icon } from './icons';
@@ -18,9 +18,13 @@ const keyOf = (label: string) => label.normalize('NFKD').replace(/[̀-ͯ]/g, '')
 
 const draftOf = (role: Role): Draft => ({ name: role.name, label: role.label, chosen: new Set(role.permissions), fresh: false });
 
-/** The Roles screen: roles on one side, what the chosen one may do and who has it on the other. */
-export function Roles() {
+/** The Roles screen: roles on one side, what the chosen one may do and who has it on the other. With
+ * `person` in the address it shows what someone can do instead, and why. */
+export function Roles({ given = '' }: { given?: string }) {
   const t = useT();
+  const asked = new URLSearchParams(given);
+  const person = asked.get('person');
+  const wanted = asked.get('role');
   const [data, setData] = useState<Data>();
   const [error, setError] = useState('');
   const [again, setAgain] = useState(0);
@@ -41,6 +45,12 @@ export function Roles() {
     return () => stop.abort();
   }, [again]);
   const reload = () => setAgain((n) => n + 1);
+  // A role in the address, such as from someone's roles, is chosen.
+  const applied = useRef<string | null>(null);
+  useEffect(() => {
+    const r = wanted && wanted !== applied.current && data?.roles.find((x) => x.name === wanted);
+    if (r) { applied.current = wanted; setDraft(draftOf(r)); }
+  }, [wanted, data]);
   // On a phone the role sits below the list, so it comes into view.
   const choose = (r: Role) => {
     setDraft(draftOf(r));
@@ -55,10 +65,14 @@ export function Roles() {
     <div data-lk="roles">
       <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3">
         <h1 data-lk="title" className="mr-auto text-2xl font-semibold tracking-[-0.025em]">{t('roles.title')}</h1>
-        {data && <button type="button" data-lk="new-role" className="btn primary flex items-center gap-2" onClick={() => add()}><Icon name="plus" className="size-4" />{t('roles.new')}</button>}
+        {data && person === null && <button type="button" data-lk="new-role" className="btn primary flex items-center gap-2" onClick={() => add()}><Icon name="plus" className="size-4" />{t('roles.new')}</button>}
       </div>
+      <nav data-lk="role-tabs" aria-label={t('roles.title')} className="mb-6 flex gap-1 border-b">
+        <a href="#/roles" data-lk="tab" aria-current={person === null ? 'page' : undefined} className="tab -mb-px border-b-2 px-3 py-2 text-sm font-medium">{t('roles.title')}</a>
+        <a href="#/roles?person=" data-lk="tab" aria-current={person !== null ? 'page' : undefined} className="tab -mb-px border-b-2 px-3 py-2 text-sm font-medium">{t('roles.people')}</a>
+      </nav>
       {error && <p role="alert" data-lk="error" className="danger mb-3 text-sm">{error} <button className="underline" onClick={reload}>{t('page.tryAgain')}</button></p>}
-      {!data ? wait && <Loading kind="page" /> : data.roles.length === 0 && !draft ? (
+      {!data ? wait && <Loading kind="page" /> : person !== null ? <Who key={person + again} id={person} data={data} /> : data.roles.length === 0 && !draft ? (
         <div data-lk="no-roles" className="surface mx-auto mt-10 max-w-md border p-8 text-center">
           <span className="tone-gray mx-auto mb-3 grid size-12 place-items-center rounded-full"><Icon name="shield" className="size-6" /></span>
           <h2 className="font-semibold">{t('roles.none')}</h2>
@@ -290,7 +304,7 @@ function Members({ role, reload }: { role: Role; reload: () => void }) {
       {users && users.length === 0 && <p className="muted text-sm">{t('roles.nobody')}</p>}
       <ul data-lk="people" className="divide-y">
         {users?.map((u) => <li key={u.id} className="flex items-center gap-3 py-2">
-          <PersonLine person={u} />
+          <a href={'#/roles?person=' + encodeURIComponent(u.id)} data-lk="person-link" className="min-w-0 flex-1 rounded-md hover:underline"><PersonLine person={u} /></a>
           {u.id === you ? <span className="muted text-xs">{t('roles.you')}</span>
             : editable && <button type="button" data-lk="take" className="icon-btn" aria-label={t('form.removeItem', { label: u.name })} onClick={() => change(u, false)}><Icon name="x" className="size-4" /></button>}
         </li>)}
@@ -325,4 +339,105 @@ function Changes({ added, removed, users }: { added: Permission[]; removed: Perm
     {list(t('roles.removed'), removed, 'tone-text-danger', 'role-removed')}
     {users > 0 && <p data-lk="role-affects" className="muted">{t('roles.affects', { count: users })}</p>}
   </>;
+}
+
+type Held = { person: Person; super: boolean; roles: { name: string; label: string; permissions: string[] }[] };
+
+/** What someone can do and why: their roles, and next to each permission the roles that give it. */
+function Who({ id, data }: { id: string; data: Data }) {
+  const t = useT();
+  const field = useId();
+  const [held, setHeld] = useState<Held>();
+  const [problem, setProblem] = useState('');
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<Person[]>([]);
+  const [search, setSearch] = useState('');
+  const [only, setOnly] = useState(true);
+  const wait = useDelayed(!!id && !held && !problem);
+  useEffect(() => {
+    if (!id) return;
+    const stop = new AbortController();
+    api<Held>('/roles/person?id=' + encodeURIComponent(id), 'GET', undefined, stop.signal)
+      .then(setHeld).catch((e) => { if (!stop.signal.aborted) setProblem(e instanceof ApiError && e.status === 404 ? t('roles.noPerson') : fail(e)); });
+    return () => stop.abort();
+  }, [id]);
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) { setFound([]); return; }
+    const stop = new AbortController();
+    const wait = setTimeout(() => api<{ people: Person[] }>('/roles/people?q=' + encodeURIComponent(q), 'GET', undefined, stop.signal)
+      .then((d) => setFound(d.people)).catch(() => {}), 250);
+    return () => { clearTimeout(wait); stop.abort(); };
+  }, [query]);
+  // Each permission with the roles that give it.
+  const from = useMemo(() => {
+    const out = new Map<string, string[]>();
+    for (const r of held?.roles ?? []) for (const p of r.permissions) out.set(p, [...(out.get(p) ?? []), r.label]);
+    return out;
+  }, [held]);
+  const groups = useMemo(() => {
+    const q = search.trim().toLocaleLowerCase();
+    const out = new Map<string, Permission[]>();
+    for (const p of data.permissions) {
+      if (q && !(p.label + ' ' + p.group + ' ' + p.name).toLocaleLowerCase().includes(q)) continue;
+      if (only && !held?.super && !from.has(p.name)) continue;
+      out.set(p.group, [...(out.get(p.group) ?? []), p]);
+    }
+    return [...out];
+  }, [data.permissions, from, held, search, only]);
+  const can = (p: Permission) => !!held?.super || from.has(p.name);
+  const all = data.permissions;
+  return (
+    <div data-lk="person-view" className="space-y-6">
+      <div className="relative max-w-md">
+        <Icon name="search" className="muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+        <input type="search" data-lk="person-search" className="input pl-9 text-sm" placeholder={t('roles.choosePerson')} aria-label={t('roles.choosePerson')} value={query}
+          autoFocus={!id} aria-controls={field + 'found'} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} />
+        {query.trim() && <ul id={field + 'found'} data-lk="people-found" aria-live="polite" className="surface mt-2 space-y-1 border p-1">
+          {found.length === 0 && <li className="muted px-2 py-1 text-sm">{t('roles.nobodyFound')}</li>}
+          {found.map((p) => <li key={p.id}><a href={'#/roles?person=' + encodeURIComponent(p.id)} className="flex rounded-md px-2 py-1.5 hover:bg-black/5 dark:hover:bg-white/5" onClick={() => setQuery('')}><PersonLine person={p} /></a></li>)}
+        </ul>}
+      </div>
+      {!id ? <p className="muted text-sm">{t('roles.whoHint')}</p>
+        : problem ? <p role="alert" data-lk="error" className="danger text-sm">{problem}</p>
+          : !held ? wait && <Loading kind="page" />
+            : <section data-lk="person" aria-labelledby={field + 'name'} className="surface space-y-5 border p-5">
+              <div>
+                <h2 id={field + 'name'} className="text-lg font-semibold">{held.person.name}</h2>
+                {held.person.detail && held.person.detail !== held.person.name && <p className="muted text-sm">{held.person.detail}</p>}
+              </div>
+              {held.super && <p data-lk="person-super" className="tone-info flex items-start gap-2 rounded-md px-3 py-2 text-sm"><Icon name="shield" className="mt-0.5 size-4" />{t('roles.superAll')}</p>}
+              <div>
+                <h3 className="mb-2 text-sm font-semibold">{t('roles.title')}</h3>
+                {held.roles.length === 0 ? <p className="muted text-sm">{t('roles.noRolesHeld')}</p>
+                  : <ul data-lk="person-roles" className="flex flex-wrap gap-2">
+                    {held.roles.map((r) => <li key={r.name}><a href={'#/roles?role=' + encodeURIComponent(r.name)} className="tone-gray inline-flex rounded-full px-3 py-1 text-sm font-medium hover:underline">{r.label}</a></li>)}
+                  </ul>}
+              </div>
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h3 className="mr-auto text-sm font-semibold">{t('roles.permissions')}</h3>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} />{t('roles.onlyHeld')}</label>
+                  <div className="relative w-full sm:w-64">
+                    <Icon name="search" className="muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                    <input type="search" aria-label={t('roles.searchPermissions')} placeholder={t('roles.searchPermissions')} className="input pl-9 text-sm" value={search} onChange={(e) => setSearch(e.target.value)} />
+                  </div>
+                </div>
+                {groups.length === 0 ? <p className="muted text-sm">{only && !search.trim() ? t('roles.nothingHeld') : t('roles.noPermissions')}</p>
+                  : <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {groups.map(([group, list]) => <div key={group} data-lk="person-group" className="min-w-0 rounded-md border p-3">
+                      <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><span className="mr-auto">{group}</span><span className="muted text-xs font-normal tabular-nums">{all.filter((p) => p.group === group && can(p)).length}/{all.filter((p) => p.group === group).length}</span></p>
+                      <ul className="space-y-1.5">
+                        {list.map((p) => <li key={p.name} data-lk="person-permission" data-held={can(p) || undefined} className={'flex items-start gap-2 text-sm' + (can(p) ? '' : ' muted')}>
+                          <Icon name={can(p) ? 'check' : 'x'} className={'mt-0.5 size-4 shrink-0 ' + (can(p) ? 'tone-text-success' : '')} />
+                          <span className="sr-only">{can(p) ? t('roles.canDo') : t('roles.cantDo')}</span>
+                          <span className="min-w-0">{p.label}{can(p) && <span className="muted block text-xs">{held.super ? t('roles.super') : from.get(p.name)?.join(', ')}</span>}</span>
+                        </li>)}
+                      </ul>
+                    </div>)}
+                  </div>}
+              </div>
+            </section>}
+    </div>
+  );
 }
