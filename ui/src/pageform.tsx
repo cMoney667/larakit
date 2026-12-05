@@ -21,7 +21,7 @@ export function PageForm({ page, fields, items, columns = 1, canSave }: { page: 
     .catch((e) => { setProblem(fail(e)); setLogin(loginOf(e)); });
   useEffect(() => { read(); }, [url]);
   if (!values) return problem ? <p role="alert" data-lk="error" className="danger">{problem}</p> : showSkeleton ? <Loading kind="form" /> : null;
-  const shown = fields.filter((f) => f.type !== 'hidden' && holds(f.visibleWhen, values));
+  const shown = fields.filter((f) => f.type !== 'hidden' && !f.hiddenOn?.includes('edit') && holds(f.visibleWhen, values));
   const places = (list: Place[]): Place[] => list.flatMap((p): Place[] => {
     if ('field' in p) return shown.some((f) => f.key === p.field) ? [p] : [];
     const sub = places(p.items).filter((x) => holds(p.visibleWhen, values) || 'items' in x);
@@ -48,7 +48,7 @@ export function PageForm({ page, fields, items, columns = 1, canSave }: { page: 
   const drawField = ({ name }: { name: string }) => {
     const f = shown.find((x) => x.key === name);
     if (!f) return null;
-    return <FieldView id={own + f.key} errorId={own + f.key + 'e'} url="" field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={!canSave} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />;
+    return <FieldView id={own + f.key} errorId={own + f.key + 'e'} url="" field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={!canSave || !!f.disabledOn?.includes('edit')} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />;
   };
   const alerts = <>
     {problem && login && <p role="alert" data-lk="signed-out" className="sign-in px-3 py-2 text-sm">{problem} <a href={login} target="_blank" rel="noopener" className="font-semibold underline">{t('page.signIn')}</a></p>}
@@ -67,7 +67,7 @@ export function PageForm({ page, fields, items, columns = 1, canSave }: { page: 
   }
   return <form data-lk="page-form" onSubmit={submit} noValidate className={'card ' + containerClass + ' space-y-4 p-6'}>
     {alerts}
-    {shown.map((f) => <FieldView key={f.key} id={own + f.key} errorId={own + f.key + 'e'} url="" field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={!canSave} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />)}
+    {shown.map((f) => <FieldView key={f.key} id={own + f.key} errorId={own + f.key + 'e'} url="" field={f} value={values[f.key]} values={values} errors={errors[f.key]} disabled={!canSave || !!f.disabledOn?.includes('edit')} onKnown={() => {}} set={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />)}
     {canSave && <div className="flex justify-end"><button data-lk="save" className="btn primary" disabled={busy}>{t('form.save')}</button></div>}
   </form>;
 }

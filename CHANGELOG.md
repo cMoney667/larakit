@@ -20,6 +20,22 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - "See the panel as this role" on the Roles screen opens the panel as a role sees it, with a bar that ends the
   preview. Nothing can be saved during it, and it works only for a role the visitor fully has. The UI sends
   `X-Larakit-As`, and `/api/panel` answers with `preview`.
+- Security review (LA-248). `protocol/conformance/attacks.json` tries what someone might do to get more than they were
+  given, in both languages. Fixed on the way:
+  - A file is sent only through a record the visitor may see that has it, or to the visitor who uploaded it. The UI
+    asks with `&record=`.
+  - Keys that are no field of the form no longer reach the input struct.
+  - A page's form keeps the rules of its fields (`AllowSee`, `AllowChange`). An action's form refuses them, as they
+    would mean nothing there.
+  - A `List` widget that opens a screen is shown only to visitors who may see that screen.
+  - HTML, SVG, XML and JavaScript uploads need their exact kind in `Accept`; `image/*` no longer takes SVG.
+  - "You can't change your own roles" also holds for an id with a space or another letter case.
+  - The options of a remote select are only for those who fill in the form. A visitor who only looks gets the labels
+    of what a record they see has, with `&record=`, which the UI sends.
+  - Adding an option to a select also asks `AllowCreate`.
+  - A table search is at most 100 characters, as the global search.
+  - Screens can't be named `page` or `widget`.
+  - Rust: the panel's page keeps its security policy at `/admin/` too.
 - Rust: `.super_admins([...])` now adds to `.super_admin(...)` instead of replacing it, as `SuperAdmins` and `Super`
   do in Go.
 - A roles field for a person's form: `RolesField("Roles")` in Go and `roles_field("Roles")` in Rust. It lists the

@@ -64,7 +64,7 @@ function TableCell({ column, row }: { column: string; row: Row }) {
   if (!resource || !found) return null;
   // A picture that a file field uploaded is a path on a disk, which the panel serves.
   const v = row.cells[column], stored = found.type === 'image' && typeof v === 'string' && v !== '' && !/^([a-z][a-z\d+.-]*:|\/)/i.test(v);
-  const cells = stored && resource.fields.some((f) => f.key === column && f.type === 'file') ? { ...row.cells, [column]: fileUrl(resource.name, column, v) } : row.cells;
+  const cells = stored && resource.fields.some((f) => f.key === column && f.type === 'file') ? { ...row.cells, [column]: fileUrl(resource.name, column, v, row.id) } : row.cells;
   return <Cell column={withLabels(resource, found)} row={cells} />;
 }
 

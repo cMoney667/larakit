@@ -7,7 +7,7 @@ import { Icon } from './icons';
 import { Loading, useDelayed } from './loading';
 import { say, sure } from './notice';
 import { Slot } from './plugins';
-import { FieldView, holds, toForm, toSend, type Known, type Val, type Vals } from './field';
+import { FieldView, holds, RecordId, toForm, toSend, type Known, type Val, type Vals } from './field';
 import { Fields } from './layout';
 import { Labels } from './select';
 
@@ -145,7 +145,7 @@ export function Form({ resource, layout, id, close, saved, view, edit, run, show
     {problem && !login && <p role="alert" data-lk="error" className="danger">{problem}</p>}
     {unseen.length > 0 && <div role="alert" data-lk="error" className="danger text-sm">{unseen.map((k) => <p key={k}>{errors[k].join(' ')}</p>)}</div>}
   </>;
-  const drawnFields = fieldsPart;
+  const drawnFields = <RecordId.Provider value={id ?? ''}>{fieldsPart}</RecordId.Provider>;
   if (page) {
     const crumb = id === null ? t('form.create') : view ? null : t('form.edit');
     return <section data-lk="form" data-view={view || undefined} data-layout="page" aria-labelledby="form-title" className={size + ' mx-auto w-full'}>

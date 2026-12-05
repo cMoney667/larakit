@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError, base, fail, list, text, type Choice, type Condition, type Field } from './api';
 import { useT } from './i18n';
 import { InlineSkeleton, useDelayed } from './loading';
@@ -6,7 +6,7 @@ import { field as fieldPart, Guard } from './plugins';
 import { DatePicker } from './picker';
 import { RichEditor } from './rich';
 import { Icon } from './icons';
-import { FieldSelect, useLabels } from './select';
+import { FieldSelect, RecordId, useLabels } from './select';
 
 /** What a field holds in the browser: text, or several texts. */
 export type Val = string | string[];
@@ -160,8 +160,9 @@ function Choices({ id, url, field: f, value, set, invalid, describedBy, required
   </div>;
 }
 
-/** Where a stored file of a field is read. */
-export const fileUrl = (resource: string, key: string, path: string) => `${base}/${resource}/files/${key}?${new URLSearchParams({ path })}`;
+export { RecordId };
+/** Where a stored file of a field is read: through its record, or as an upload of this visitor. */
+export const fileUrl = (resource: string, key: string, path: string, record = '') => `${base}/${resource}/files/${key}?${new URLSearchParams(record ? { path, record } : { path })}`;
 const bytes = (n: number) => (n >= 1048576 ? `${+(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 
 /** Uploads files at once, so the form only sends their paths. */
@@ -170,6 +171,7 @@ function FileBox({ id, url, field: f, value, set, invalid, describedBy, required
   const s = f.file ?? { maxSize: 10240 }, chosen = list(value), many = !!s.multiple;
   const [busy, setBusy] = useState(0), [problem, setProblem] = useState(''), [names, setNames] = useState<Record<string, string>>({}), [over, setOver] = useState(false);
   const [, resource, key] = url.match(/^\/([^/]+)\/options\/([^/]+)$/) ?? [];
+  const record = useContext(RecordId);
   const room = many ? (s.maxFiles ? s.maxFiles - chosen.length : Infinity) : 1;
   // A kind such as "pdf" is an extension to the browser.
   const accept = s.accept?.map((k) => (k.includes('/') || k.startsWith('.') ? k : '.' + k)).join(',');
@@ -200,8 +202,8 @@ function FileBox({ id, url, field: f, value, set, invalid, describedBy, required
   return <div data-lk="files" className="space-y-2">
     {chosen.length > 0 && <ul className="space-y-2">
       {chosen.map((p) => <li key={p} data-lk="file" className="file-item flex items-center gap-3">
-        {s.image && resource && <img src={fileUrl(resource, key, p)} alt="" className="picture size-12 rounded object-cover" />}
-        <a href={resource && fileUrl(resource, key, p)} target="_blank" rel="noopener" className="min-w-0 flex-1 truncate text-sm underline">{names[p] ?? p.split('/').pop()}</a>
+        {s.image && resource && <img src={fileUrl(resource, key, p, record)} alt="" className="picture size-12 rounded object-cover" />}
+        <a href={resource && fileUrl(resource, key, p, record)} target="_blank" rel="noopener" className="min-w-0 flex-1 truncate text-sm underline">{names[p] ?? p.split('/').pop()}</a>
         <button type="button" data-lk="remove-file" className="row-btn danger" onClick={() => drop(p)}>{t('form.remove')}</button>
       </li>)}
     </ul>}

@@ -204,7 +204,9 @@ fn settings() -> Page {
 
 In Rust, `load` returns anything that turns into a JSON object, such as `json!` or a struct that derives `Serialize`.
 The fields are those of an action's form, so a field can't upload files, be hidden or load its options from the server.
-A password field starts empty. A page can have a form, widgets and buttons together; the form comes first.
+A password field starts empty. `AllowSee` and `AllowChange` (Rust: `allow_see`, `allow_change`) work as in a screen's
+form: a field someone may not see isn't sent to them, and one they may not change keeps the value `load` gives. A page
+can have a form, widgets and buttons together; the form comes first.
 
 #### Arrange the form
 

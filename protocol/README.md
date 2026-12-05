@@ -25,7 +25,7 @@ Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel
 | `POST {p}/api/{resource}/{id}/actions/{action}` | 200 `{message}`, see Actions |
 | `POST {p}/api/{resource}/actions/{action}` | 200 `{message}`, an action above the table, see Actions |
 | `POST {p}/api/{resource}/uploads/{field}` | `multipart/form-data` with `file`. 201 `{value, name, size}`, see Files |
-| `GET {p}/api/{resource}/files/{field}?path` | The stored file, see Files |
+| `GET {p}/api/{resource}/files/{field}?path&record` | The stored file, see Files |
 
 Rules every backend must follow:
 
@@ -169,7 +169,9 @@ The server remembers the last 50 paths each visitor uploaded, in the session. A 
 already has; any other path is 422, so nobody can attach another person's file by guessing its path. Only visitors who may create
 or update records may upload.
 
-`files/{field}?path` sends a file of that field's folder to those who see the screen. Pictures (PNG, JPEG, GIF, WebP) are shown;
+`files/{field}?path&record` sends a file of that field's folder. It is sent only when the record of `record` is one the
+visitor may see (the screen's query and record rule), the field is in their edit form and the record has that path, or
+when the visitor uploaded the path themselves and may use the field. Anything else is 404. Pictures (PNG, JPEG, GIF, WebP) are shown;
 every other file is downloaded. Both come with `Content-Security-Policy: sandbox` and `nosniff`, so an uploaded page can't run.
 An `image` column whose value is a path of a `file` field with the same key shows the picture from there.
 
@@ -194,7 +196,10 @@ A value is text, a whole number, true or false, and a form sends it back as that
 
 A remote select asks `GET {p}/api/{resource}/options/{field}` with `?search=` and gets at most 50 options; `more` says
 that there are others. With `?value=1&value=2` it gets the labels of values that are already chosen. Over 200 values
-answer 422, a field that is unknown or not remote 404. Everyone who may list the resource may ask, so the field itself limits what it finds.
+answer 422, a field that is unknown or not remote 404. The options are for those who fill in the form: a visitor who
+may create records and change the field there, or update them and change it there. Anyone else gets 403, except for
+labels with `&record={id}`: when the visitor may see that record and the field, and every value asked for is one the
+record has in the field, its labels are sent. A view page asks so.
 
 `POST {p}/api/{resource}/options/{field}` adds an option and answers 201 `{option: {value, label}}`. Invalid input answers 422,
 a visitor who may not 403, a field without `create` 404. The option stays when the record is not saved after all.
