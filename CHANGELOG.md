@@ -17,6 +17,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   have it.
 - A "People" tab on the Roles screen shows what someone can do and why: their roles, and each permission with the roles
   that give it. Its address is `#/roles?person=<id>`, and the names in a role's people open it.
+- "See the panel as this role" on the Roles screen opens the panel as a role sees it, with a bar that ends the
+  preview. Nothing can be saved during it, and it works only for a role the visitor fully has. The UI sends
+  `X-Larakit-As`, and `/api/panel` answers with `preview`.
 - Rust: `.super_admins([...])` now adds to `.super_admin(...)` instead of replacing it, as `SuperAdmins` and `Super`
   do in Go.
 - A roles field for a person's form: `RolesField("Roles")` in Go and `roles_field("Roles")` in Rust. It lists the

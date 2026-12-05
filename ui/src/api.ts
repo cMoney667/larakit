@@ -22,7 +22,7 @@ export type Resource = { name: string; label: string; icon?: string; group?: str
 export type Tokens = Record<string, string>;
 export type Theme = { preset: string; mode: 'system' | 'light' | 'dark'; tokens: Tokens; light: Tokens; dark: Tokens; stylesheets: string[] };
 export type Layout = { nav: 'side' | 'top'; topbar?: 'on' | 'off'; width: 'full' | 'narrow'; form: 'dialog' | 'drawer' | 'page'; groups?: 'fixed' | 'collapsible'; loadingDelay?: number };
-export type Panel = { logo?: string; logoDark?: string; icons?: Record<string, string>; locale?: string; dir?: 'ltr' | 'rtl'; messages?: Record<string, string>; user?: { name: string; detail: string; avatar: string } | null; userMenu?: Link[]; links?: Link[]; notifications?: { poll: number } | null; protocol: number; name: string; theme: Theme; layout: Layout; dates: number; dashboard: Widget[]; pages: MenuPage[]; roles?: { icon: string } | null; plugins: { id: string; name: string; version: string; script: string; style: string; replaces: string[]; bars?: string[] }[]; resources: Resource[] };
+export type Panel = { logo?: string; logoDark?: string; icons?: Record<string, string>; locale?: string; dir?: 'ltr' | 'rtl'; messages?: Record<string, string>; user?: { name: string; detail: string; avatar: string } | null; userMenu?: Link[]; links?: Link[]; notifications?: { poll: number } | null; protocol: number; name: string; theme: Theme; layout: Layout; dates: number; dashboard: Widget[]; pages: MenuPage[]; roles?: { icon: string } | null; preview?: { role: string; label: string } | null; plugins: { id: string; name: string; version: string; script: string; style: string; replaces: string[]; bars?: string[] }[]; resources: Resource[] };
 /** A page in the menu: a plugin's, with a type, or the panel's own, with a name, widgets and actions. */
 export type MenuPage = { type?: string; name?: string; label: string; icon?: string; group?: string; description?: string; actions?: Action[]; widgets?: Widget[]; form?: { fields: Field[]; items?: Place[]; columns?: number; canSave: boolean } };
 export type Widget = { name: string; label: string; type: string; wide: boolean; poll: number; screen?: string; links?: { label: string; href: string }[] };
@@ -51,6 +51,17 @@ let delayMs = (() => {
   return Number.isFinite(n) && n >= 0 ? n : 150;
 })();
 
+// The role this tab looks at the panel as. It stays with the tab, and the server decides if it counts.
+const asKey = 'larakit.as:' + base;
+export const previewing = () => { try { return sessionStorage.getItem(asKey) ?? ''; } catch { return ''; } };
+export const keepPreview = (role: string) => { try { if (role) sessionStorage.setItem(asKey, role); else sessionStorage.removeItem(asKey); } catch { /* No preview, then. */ } };
+/** Starts or ends a preview, then opens the panel again at an address. */
+export function preview(role: string, at: string) {
+  keepPreview(role);
+  history.replaceState(null, '', at);
+  location.reload();
+}
+
 /** How long (in ms) before a loading placeholder appears. Fast responses show nothing. */
 export const loadingDelay = () => delayMs;
 export function setLoadingDelay(ms?: number) {
@@ -64,6 +75,8 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
     const form = body instanceof FormData;
     if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
     if (version) headers['X-Larakit-Version'] = version;
+    const as = previewing();
+    if (as) headers['X-Larakit-As'] = as;
     if (token && method !== 'GET') headers['X-XSRF-TOKEN'] = decodeURIComponent(token);
     return fetch(base + path, { method, headers, signal, body: body === undefined ? undefined : form ? body : JSON.stringify(body) });
   };

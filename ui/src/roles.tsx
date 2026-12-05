@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { api, ApiError, fail } from './api';
+import { api, ApiError, fail, preview } from './api';
 import { useT } from './i18n';
 import { Icon } from './icons';
 import { Loading, useDelayed } from './loading';
@@ -211,6 +211,7 @@ function Editor({ data, draft, role, setDraft, reload, copy, cancel }: { data: D
           {!locked && <button data-lk="save" className="btn primary" disabled={busy || !changed}>{draft.fresh ? t('form.create') : t('form.save')}</button>}
           {draft.fresh && <button type="button" data-lk="cancel" className="btn" onClick={cancel}>{t('form.cancel')}</button>}
           {copy && <button type="button" data-lk="copy" className="btn flex items-center gap-2" onClick={copy}><Icon name="copy" className="size-4" />{t('roles.copy')}</button>}
+          {role && !locked && !draft.fresh && !changed && <button type="button" data-lk="preview-role" className="btn flex items-center gap-2" onClick={() => preview(role.name, '#/')}><Icon name="eye" className="size-4" />{t('roles.preview')}</button>}
           {role && !locked && <button type="button" data-lk="delete" className="btn danger ml-auto flex items-center gap-2" onClick={remove}><Icon name="trash" className="size-4" />{t('roles.delete')}</button>}
         </div>
       </form>

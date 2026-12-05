@@ -405,6 +405,12 @@ With the Roles screen on, `/api/panel` has `roles: {icon}`, and these addresses 
 someone can do and why. `super` is true for an id among the super admins in code, and for the visitor when the check in
 code says so; for anyone else such a check can't be asked. See `conformance/roles.json`.
 
+A preview shows the panel as a role sees it. The UI sends `X-Larakit-As: {role}` with every API request. It counts
+only when the visitor may use the Roles screen and has every permission of that role; otherwise it is ignored. Then
+the visitor has exactly that role's permissions and is not a super admin, `/api/panel` has
+`preview: {role, label}` (otherwise `null`), and every API request other than `GET` and `HEAD` answers 403 with a
+`message`, so nothing is saved. Rules in code that look at who the visitor is still see the visitor.
+
 ## Layout
 
 `layout` in the panel definition has `nav` (`side`, `top`), `topbar` (`on`, `off`), `width` (`full`, `narrow`), `form` (`dialog`, `drawer`, `page`), `groups` (`fixed`, `collapsible`) and `loadingDelay` (`0`..`10000` ms, default `150`). With `collapsible`, a click on a heading of the side menu folds its group away, and

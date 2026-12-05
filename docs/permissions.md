@@ -256,6 +256,12 @@ The screen keeps its own rules, on the server:
 
 The name `roles` is taken by the screen, so a screen or page of your own can't have it.
 
+"See the panel as this role", on a role you fully have, opens the panel as that role would see it: the same menu,
+screens, columns and buttons. A bar at the top says so, and "End preview" takes you back to the role. It is only a
+preview: the server refuses anything that would save, and it never gives more than you have. It lasts until you end
+it or close the tab. Rules in code that look at who the visitor is, such as "only their own posts", still see you,
+so records chosen that way are yours, not the role's.
+
 ### Roles in a person's form
 
 A users screen can give roles too, with one field:

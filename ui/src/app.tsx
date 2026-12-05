@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api, changed, fail, root, setLoadingDelay, type Panel } from './api';
+import { api, changed, fail, keepPreview, preview, previewing, root, setLoadingDelay, type Panel } from './api';
 import { Dashboard, PanelPage } from './dashboard';
 import { I18nProvider, setI18n, useT } from './i18n';
 import { Icon, IconContext } from './icons';
@@ -24,6 +24,8 @@ function App() {
       if (p.protocol !== 1) return setError(`This UI can't read protocol ${p.protocol}.`);
       setI18n(p.locale ?? 'en', p.dir, p.messages ?? {});
       setLoadingDelay(p.layout.loadingDelay ?? 150);
+      // A role that may not be previewed any more is forgotten.
+      if (previewing() && !p.preview) keepPreview('');
       setBroken(await load(p));
       setPanel(p);
     }).catch((e) => setError(fail(e)));
@@ -77,6 +79,11 @@ function App() {
         <title>{title ? `${title} · ${panel.name}` : panel.name}</title>
         <Shell panel={panel} theme={theme} items={items} name={resource?.name ?? (sub && own?.name) ?? page?.type ?? page?.name ?? (roles ? 'roles' : 'dashboard')}>
           {broken.length > 0 && <p role="alert" data-lk="plugin-problem" className="danger mb-4 text-sm">{t('page.couldNotLoad', { names: broken.join(', ') })}</p>}
+          {panel.preview && <div role="status" data-lk="preview" className="card mb-6 flex flex-wrap items-center gap-3 border-[var(--lk-primary)] px-4 py-3 text-sm">
+            <Icon name="eye" className="size-4 shrink-0" />
+            <span className="min-w-0 flex-1">{t('roles.previewing', { role: panel.preview.label })}</span>
+            <button type="button" data-lk="end-preview" className="btn" onClick={() => preview('', '#/roles?role=' + encodeURIComponent(panel.preview!.role))}>{t('roles.endPreview')}</button>
+          </div>}
           {missing ? <Missing /> : roles ? <Roles given={given} /> : sub && own ? <PanelPage key={path} page={sub} panel={panel} at={`${own.name}/${encodeURIComponent(rest[0])}/pages/${sub.name}`} back={{ href: '#/' + own.name, label: own.label }} /> : resource ? record ? <RecordPage key={path} resource={resource} path={rest} /> : <Table key={resource.name + '?' + given} resource={resource} form={panel.layout.form} open={opened} given={given} /> : page ? page.type ? <PluginPage key={page.type} page={{ ...page, type: page.type }} path={asked ? name.slice(page.type.length + 1) : ''} /> : <PanelPage key={page.name} page={page} panel={panel} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">{t('page.chooseScreen')}</p>
             : <div data-lk="nothing-yet" className="card mx-auto mt-10 max-w-md p-6 text-center"><h2 className="font-semibold">{t('page.nothingYet')}</h2><p className="muted mt-2 text-sm">{t('page.nothingYetHint')}</p></div>}
         </Shell>
