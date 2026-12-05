@@ -193,12 +193,14 @@ npx larakit roles install --super 1
 panel. The command writes one line into `admin/admin.go` (Go) or `src/admin.rs` (Rust):
 
 ```go
-Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}, Screen: true},
 ```
 
 ```rust
-.roles(larakit::Roles::logged_in().super_admins(["1"]))
+.roles(larakit::Roles::logged_in().super_admins(["1"]).screen())
 ```
+
+`Screen` adds the [Roles screen](#the-roles-screen). Answer "no" to its question, or add `--no-screen`, to leave it out.
 
 Then run the migrations (`go run . migrate`, `cargo run -- migrate`). The panel brings the migration itself, and only
 when roles are on. It creates three tables: `larakit_roles`, `larakit_role_permissions` and `larakit_role_users`.
@@ -212,13 +214,43 @@ A panel takes roles or `Can`, not both. In Go, `Roles` also needs `User`.
 | `auth.ID` as `User` | `Roles::logged_in()` | Uses the id of the user who is logged in |
 | `Roles.SuperAdmins` | `.super_admins(["1"])` | Users who may do everything, by id |
 | `Roles.Super` | `.super_admin(\|request\| async { ... })` | Decides in code who may do everything |
+| `Roles.Screen` | `.screen()` | Adds the Roles screen |
+| `Roles.People` | `.people("users", "name", "email")` | Where the Roles screen finds people: the table, the name column and the column shown under the name |
 
 Super admins come from code, never from the database. They have every permission, and the rules in code still apply
 to them. Without a super admin, nobody can do anything until a role is given.
 
-### Giving roles
+### The Roles screen
 
-Roles have no screen yet. Create and give them in code, such as in a seeder.
+With `Screen`, the menu has "Roles". On the left are the roles, each with how many people have it. On the right are
+the chosen role's permissions, grouped by screen, page and widget, with a search and three shortcuts: "All", "View
+only" and "None". A role can be created, copied and deleted there, and given to people or taken from them.
+
+People come from the `users` table: its `id`, `name` and `email`. The id is the one `User` gives. Another table or
+other columns are one setting:
+
+```go
+Roles: &larakit.Roles{User: auth.ID, Screen: true, People: larakit.People{Table: "members", Name: "full_name", Detail: "phone"}},
+```
+
+```rust
+.roles(larakit::Roles::logged_in().screen().people("members", "full_name", "phone"))
+```
+
+The screen keeps its own rules, on the server:
+
+- It needs the `roles` permission, which is in the list with the others. A super admin always has it.
+- Nobody can give a permission they don't have. A permission they lack shows a lock and can't be ticked, and saving
+  keeps it as it was.
+- A role that can do something the visitor can't is only shown. They can't change it, delete it, or give it to
+  anyone.
+- Nobody can change their own roles, so nobody can lock themselves out or give themselves more.
+
+The name `roles` is taken by the screen, so a screen or page of your own can't have it.
+
+### Giving roles in code
+
+Roles can also be created and given in code, such as in a seeder.
 
 | Go | Rust | What it does |
 |---|---|---|

@@ -30,7 +30,7 @@ them there. An unknown command or option prints the help and exits with code 2.
 ## install
 
 ```bash
-npx larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--lang go|rust] [--local path] [--yes]
+npx larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--no-screen] [--lang go|rust] [--local path] [--yes]
 ```
 
 Adds an admin panel to the Laravel Go or Rust project in the current directory. It asks for what the options leave
@@ -42,6 +42,7 @@ out. [Installation](getting-started/installation.md) shows what it writes.
 | `--roles` | Keeps roles and permissions in the database |
 | `--no-roles` | Doesn't. Without either, the command asks; the answer defaults to yes. With `--yes` or without a terminal, roles stay off |
 | `--super id,id` | The user ids of the super admins, who may do everything. Only with roles. Without it, the command asks |
+| `--no-screen` | Leaves out the [Roles screen](permissions.md#the-roles-screen). Without it, the command asks; the answer defaults to yes. With `--yes` or without a terminal, the screen is added |
 | `--lang go`, `--lang rust` | The project's language. Only needed when a project is both |
 | `--local path` | Uses a Larakit checkout on this computer in place of the published package. In Go it adds a `require` and a `replace` to `go.mod`; in Rust a `path` dependency |
 | `--yes`, `-y` | Changes the files without asking |
@@ -65,7 +66,7 @@ With roles on and no super admin, the panel is empty for everyone, and the comma
 ## roles install
 
 ```bash
-npx larakit roles install [--super id,id] [--lang go|rust] [--yes]
+npx larakit roles install [--super id,id] [--no-screen] [--lang go|rust] [--yes]
 ```
 
 Turns roles on in a panel that `larakit install` made. It writes one setting between the `// larakit:roles` and
@@ -73,12 +74,12 @@ Turns roles on in a panel that `larakit install` made. It writes one setting bet
 
 ```go
 // Roles keep who may do what in the database. Super admins may do everything.
-Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}, Screen: true},
 ```
 
 ```rust
 // Roles keep who may do what in the database. Super admins may do everything.
-.roles(larakit::Roles::logged_in().super_admins(["1"]))
+.roles(larakit::Roles::logged_in().super_admins(["1"]).screen())
 ```
 
 | Option | What it does |

@@ -50,7 +50,7 @@ test('Go: install with roles, then again', () => {
   assert.match(panel, /user := auth\.User\[models\.User\]\(r\)/);
   assert.match(panel, /Logout: auth\.Logout,/);
   assert.match(panel, /"app\/models"/);
-  assert.match(panel, /Roles: &larakit\.Roles\{User: auth\.ID, SuperAdmins: \[\]string\{"1", "ada@example\.com"\}\}/);
+  assert.match(panel, /Roles: &larakit\.Roles\{User: auth\.ID, SuperAdmins: \[\]string\{"1", "ada@example\.com"\}, Screen: true\}/);
   const app = read(dir, 'bootstrap/app.go');
   assert.match(app, /Packages: +\[\]laravel\.Package\{admin\.Panel\(\)\},/);
   // Among the application's own imports, where gofmt keeps them.
@@ -69,9 +69,9 @@ test('Go: "no" to roles leaves no roles, and they can come later and go again', 
   const without = read(dir, 'admin/admin.go');
   assert.doesNotMatch(without, /Roles:/);
 
-  const on = cli(dir, 'roles', 'install', '--super', '7', '--yes');
+  const on = cli(dir, 'roles', 'install', '--super', '7', '--no-screen', '--yes');
   assert.equal(on.code, 0, on.out);
-  assert.match(read(dir, 'admin/admin.go'), /SuperAdmins: \[\]string\{"7"\}/);
+  assert.match(read(dir, 'admin/admin.go'), /SuperAdmins: \[\]string\{"7"\}\}/);
   assert.match(cli(dir, 'roles', 'install', '--yes').out, /installed already/);
 
   const off = cli(dir, 'roles', 'remove', '--yes');
@@ -113,7 +113,7 @@ test('Rust: install with roles, then again', () => {
   assert.match(panel, /Panel::new\("Admin", "\/admin", \|request\| larakit::user_id\(request\)\.is_some\(\)\)/);
   assert.match(panel, /let user: Option<User> = request\.user\(\)\.await\?;/);
   assert.match(panel, /\.logout::<User>\(\)/);
-  assert.match(panel, /\.roles\(larakit::Roles::logged_in\(\)\.super_admins\(\["1"\]\)\)/);
+  assert.match(panel, /\.roles\(larakit::Roles::logged_in\(\)\.super_admins\(\["1"\]\)\.screen\(\)\)/);
   assert.match(read(dir, 'src/app.rs'), /Application::configure\(\)\n {8}\.with_providers\(\|providers\| \{\n {12}providers\.add\(crate::admin::panel\(\)\);\n {8}\}\)\n {8}\.with_migrations/);
   assert.match(read(dir, 'src/lib.rs'), /^pub mod admin;$/m);
   assert.ok(read(dir, 'Cargo.toml').includes(`[dependencies]\nlarakit = "${VERSION}"\nlaravel-rust`));

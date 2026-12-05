@@ -4,6 +4,12 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+- A Roles screen: `Screen: true` in Go and `.screen()` in Rust, next to roles in the database. It shows the roles with
+  how many people have each, their permissions grouped and searchable with "All", "View only" and "None", and the
+  people who have a role. Roles can be created, copied and deleted, and given or taken there. It needs the `roles`
+  permission; nobody can give a permission they don't have or change their own roles. People come from `users` by
+  default, and `People` (Rust: `.people(...)`) picks another table. `larakit install` asks whether to add it. See
+  [Permissions](docs/permissions.md#the-roles-screen).
 - The HTML of a rich editor is now cleaned on the server too, before the input is validated, with the same tags the
   panel allows. Until now only the browser cleaned it, so a request sent around the panel could save a script. Go
   uses [bluemonday](https://github.com/microcosm-cc/bluemonday), Rust uses [ammonia](https://crates.io/crates/ammonia).

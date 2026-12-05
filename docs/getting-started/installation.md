@@ -228,12 +228,12 @@ That adds one setting to the panel, between the `larakit:roles` lines:
 
 ```go
 // Roles keep who may do what in the database. Super admins may do everything.
-Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}, Screen: true},
 ```
 
 ```rust
 // Roles keep who may do what in the database. Super admins may do everything.
-.roles(larakit::Roles::logged_in().super_admins(["1"]))
+.roles(larakit::Roles::logged_in().super_admins(["1"]).screen())
 ```
 
 The panel brings the migration for its three tables itself, so run your migrations afterwards. A visitor without a

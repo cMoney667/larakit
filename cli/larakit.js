@@ -5,12 +5,13 @@ import { test } from './check.js';
 import { apply, planInstall, planRolesInstall, planRolesRemove, questions } from './install.js';
 import { listLocales, publishLocales } from './lang.js';
 
-const help = `larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--lang go|rust] [--local path] [--yes]
+const help = `larakit install [--path /admin] [--roles | --no-roles] [--super id,id] [--no-screen] [--lang go|rust] [--local path] [--yes]
     Adds an admin panel to the Laravel Go or Rust project in this directory. It asks what it needs,
     shows the files it will change and asks before changing them. --yes changes them without asking.
     --roles keeps roles and permissions in the database. --super names the users who may do everything.
+    The panel gets a Roles screen to change them without code, unless you add --no-screen.
 
-larakit roles install [--super id,id] [--yes]
+larakit roles install [--super id,id] [--no-screen] [--yes]
 larakit roles remove [--yes]
     Turns roles on or off in a panel made by larakit install. Removing them keeps their tables and rows.
 
@@ -29,12 +30,12 @@ larakit plugin test [directory] [--skip go,rust,browser]
 try {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     lang: { type: 'string' }, module: { type: 'string' }, local: { type: 'string' }, skip: { type: 'string' },
-    path: { type: 'string' }, roles: { type: 'boolean' }, 'no-roles': { type: 'boolean' }, super: { type: 'string' },
+    path: { type: 'string' }, roles: { type: 'boolean' }, 'no-roles': { type: 'boolean' }, 'no-screen': { type: 'boolean' }, super: { type: 'string' },
     dir: { type: 'string' }, all: { type: 'boolean' }, force: { type: 'boolean' },
     yes: { type: 'boolean', short: 'y' }, help: { type: 'boolean', short: 'h' } } });
   const [group, command, target, ...rest] = positionals;
-  const allowed = group === 'install' ? ['lang', 'path', 'roles', 'no-roles', 'super', 'local', 'yes']
-    : group === 'roles' ? (command === 'install' ? ['lang', 'super', 'yes'] : ['lang', 'yes'])
+  const allowed = group === 'install' ? ['lang', 'path', 'roles', 'no-roles', 'no-screen', 'super', 'local', 'yes']
+    : group === 'roles' ? (command === 'install' ? ['lang', 'super', 'no-screen', 'yes'] : ['lang', 'yes'])
     : group === 'lang' ? (command === 'publish' ? ['dir', 'all', 'force'] : [])
     : command === 'new' ? ['lang', 'module', 'local'] : ['skip'];
   const foreign = Object.keys(values).find((v) => v !== 'help' && !allowed.includes(v));
