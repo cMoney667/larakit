@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from './i18n';
 import { Icon } from './icons';
 
 type Toast = { id: number; text: string; bad: boolean };
-type Question = { text: string; button: string; danger: boolean; answer: (yes: boolean) => void };
+type Question = { text: string; button: string; danger: boolean; detail?: ReactNode; answer: (yes: boolean) => void };
 let next = 1, show: (t: Toast) => void = () => {}, put: (q: Question) => void = () => {};
 
 /** Tells the visitor something for a few seconds. */
 export const say = (text: string) => { if (text) show({ id: next++, text, bad: false }); };
 export const complain = (text: string) => show({ id: next++, text, bad: true });
-/** Asks before something happens. */
-export const sure = (text: string, button: string, danger: boolean) => new Promise<boolean>((answer) => put({ text, button, danger, answer }));
+/** Asks before something happens. The detail, if any, says more under the question. */
+export const sure = (text: string, button: string, danger: boolean, detail?: ReactNode) => new Promise<boolean>((answer) => put({ text, button, danger, detail, answer }));
 
 function Line({ toast, close }: { toast: Toast; close: () => void }) {
   const t = useT();
@@ -31,9 +31,10 @@ function Ask({ q, done }: { q: Question; done: () => void }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null), yes = useRef(false);
   useEffect(() => dialog.current?.showModal(), []);
-  return <dialog ref={dialog} data-lk="confirm" aria-labelledby="confirm-text" className="surface m-auto w-full max-w-md border p-6 text-center shadow-lg backdrop:bg-black/50" onClose={() => { q.answer(yes.current); done(); }}>
+  return <dialog ref={dialog} data-lk="confirm" aria-labelledby="confirm-text" aria-describedby={q.detail ? 'confirm-detail' : undefined} className="surface m-auto w-full max-w-md border p-6 text-center shadow-lg backdrop:bg-black/50" onClose={() => { q.answer(yes.current); done(); }}>
     <span className={'mx-auto mb-4 grid size-12 place-items-center rounded-full ' + (q.danger ? 'tone-danger' : 'tone-info')}><Icon name={q.danger ? 'warning' : 'help'} className="size-6" /></span>
     <p id="confirm-text" className="mb-6 text-lg font-semibold break-words">{q.text}</p>
+    {q.detail && <div id="confirm-detail" data-lk="confirm-detail" className="-mt-2 mb-6 max-h-72 overflow-y-auto text-start text-sm">{q.detail}</div>}
     <div className="grid grid-cols-2 gap-3">
       <button type="button" data-lk="confirm-no" className="btn" onClick={() => dialog.current?.close()}>{t('form.cancel')}</button>
       <button type="button" data-lk="confirm-yes" className={'btn ' + (q.danger ? 'primary-danger' : 'primary')} onClick={() => { yes.current = true; dialog.current?.close(); }}>{q.button}</button>

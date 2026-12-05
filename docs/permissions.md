@@ -226,6 +226,9 @@ With `Screen`, the menu has "Roles". On the left are the roles, each with how ma
 the chosen role's permissions, grouped by screen, page and widget, with a search and three shortcuts: "All", "View
 only" and "None". A role can be created, copied and deleted there, and given to people or taken from them.
 
+Saving a role whose permissions changed first shows what changes: the permissions it gets and loses, by group, and how
+many people have the role. Nothing is saved until the visitor agrees.
+
 People come from the `users` table: its `id`, `name` and `email`. The id is the one `User` gives. Another table or
 other columns are one setting:
 

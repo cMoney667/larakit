@@ -126,6 +126,13 @@ function Editor({ data, draft, role, setDraft, reload, copy, cancel }: { data: D
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (busy || locked) return;
+    // A role that people have changes what they can do, so it says what changes first.
+    if (role) {
+      const added = data.permissions.filter((p) => draft.chosen.has(p.name) && !role.permissions.includes(p.name));
+      const removed = data.permissions.filter((p) => !draft.chosen.has(p.name) && role.permissions.includes(p.name));
+      if ((added.length || removed.length) && !await sure(t('roles.saveSure', { label: draft.label || role.label }), t('form.save'), false,
+        <Changes added={added} removed={removed} users={role.users} />)) return;
+    }
     setBusy(true); setErrors({}); setProblem('');
     const body = { name: draft.name, label: draft.label, permissions: [...draft.chosen] };
     try {
@@ -297,4 +304,25 @@ function PersonLine({ person }: { person: Person }) {
     <span className="block truncate text-sm font-medium">{person.name}</span>
     {person.detail && person.detail !== person.name && <span className="muted block truncate text-xs">{person.detail}</span>}
   </span>;
+}
+
+/** What saving a role changes: the permissions it gets and loses, by group, and how many people have it. */
+function Changes({ added, removed, users }: { added: Permission[]; removed: Permission[]; users: number }) {
+  const t = useT();
+  const list = (title: string, items: Permission[], tone: string, what: string) => {
+    if (!items.length) return null;
+    const groups = new Map<string, string[]>();
+    for (const p of items) groups.set(p.group, [...(groups.get(p.group) ?? []), p.label]);
+    return <div data-lk={what}>
+      <p className={'mb-1 font-semibold ' + tone}>{title} ({items.length})</p>
+      <ul className="mb-3 space-y-0.5">
+        {[...groups].map(([group, labels]) => <li key={group}><span className="muted">{group}:</span> {labels.join(', ')}</li>)}
+      </ul>
+    </div>;
+  };
+  return <>
+    {list(t('roles.added'), added, 'tone-text-success', 'role-added')}
+    {list(t('roles.removed'), removed, 'tone-text-danger', 'role-removed')}
+    {users > 0 && <p data-lk="role-affects" className="muted">{t('roles.affects', { count: users })}</p>}
+  </>;
 }
