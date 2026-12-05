@@ -38,7 +38,7 @@ export type RecordData = { id: string; version: string; values: Record<string, u
 export const text = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 /** One value or several, as a list of texts. */
 export const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : v === undefined || v === null || v === '' ? [] : [String(v)]);
-export const fail = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.');
+export const fail = (e: unknown) => (e instanceof Error ? e.message : t('page.wentWrong'));
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}, public data?: unknown) { super(message); }
@@ -56,9 +56,6 @@ export const loadingDelay = () => delayMs;
 export function setLoadingDelay(ms?: number) {
   if (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0) delayMs = ms;
 }
-
-/** What the visitor reads when they were signed out. What they typed stays in the form. */
-export const signedOut = 'You were signed out. What you typed is still here: sign in again in another tab, then come back and press the button again.';
 
 export async function api<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal, version?: string): Promise<T> {
   const send = () => {

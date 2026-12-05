@@ -128,7 +128,7 @@ function Nav({ name, items, layout, mode, rail = false, logo, logoDark, collapsi
     setFolded(now);
     try { localStorage.setItem(foldedKey, JSON.stringify(now)); } catch { /* It is forgotten, nothing else. */ }
   };
-  return <nav data-lk="nav" aria-label="Main" className={top ? 'flex min-w-0 flex-1 items-center gap-4' : 'flex min-h-0 flex-col'}>
+  return <nav data-lk="nav" aria-label={translate('nav.main')} className={top ? 'flex min-w-0 flex-1 items-center gap-4' : 'flex min-h-0 flex-col'}>
     <div className={top ? 'max-w-40 shrink-0' : 'flex h-14 shrink-0 items-center ' + (rail ? 'justify-center' : 'px-5')}>{brand}</div>
     <div className={top ? 'flex min-w-0 items-center gap-1 overflow-x-auto p-1' : 'min-h-0 flex-1 overflow-y-auto p-3'}>
       {groups.map((g, n) => <Fragment key={g}>

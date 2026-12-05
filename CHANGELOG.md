@@ -4,6 +4,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+- The server's own messages are in the visitor's language: validation errors, the Roles screen's messages, the
+  default Delete action and its confirmation, and the built-in permission names. They come from the same language files,
+  under keys that start with `server.` and `roles.`. Every text is now in all 64 languages, and a test keeps it so.
 - A Roles screen: `Screen: true` in Go and `.screen()` in Rust, next to roles in the database. It shows the roles with
   how many people have each, their permissions grouped and searchable with "All", "View only" and "None", and the
   people who have a role. Roles can be created, copied and deleted, and given or taken there. It needs the `roles`

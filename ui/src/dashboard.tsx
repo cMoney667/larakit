@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Cell } from './cell';
-import { intlLocale, useT } from './i18n';
+import { intlLocale, t as translate, useT } from './i18n';
 import { Icon } from './icons';
 import { Loading, useDelayed } from './loading';
 import { href as record } from './search';
@@ -289,7 +289,7 @@ const Key = ({ line }: { line: boolean }) => line
   : <span className="fill inline-block size-3 rounded-[min(var(--lk-radius),0.125rem)]" aria-hidden="true" />;
 
 function Stats({ stats, panel }: { stats: Stat[]; panel: Panel }) {
-  if (stats.length === 0) return <p className="muted text-sm">No data yet.</p>;
+  if (stats.length === 0) return <p className="muted text-sm">{translate('dashboard.noData')}</p>;
   return (
     <dl className="grid grid-cols-2 gap-6 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
       {stats.map((s, i) => {
