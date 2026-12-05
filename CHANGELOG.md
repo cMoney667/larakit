@@ -2,7 +2,7 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## Unreleased
+## 0.4.0 (2026-12-05)
 
 - The server's own messages are in the visitor's language: validation errors, the Roles screen's messages, the
   default Delete action and its confirmation, and the built-in permission names. They come from the same language files,
