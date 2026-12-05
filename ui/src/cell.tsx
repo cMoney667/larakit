@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { text, type Look, type Resource } from './api';
+import { useEffect, useRef, useState } from 'react';
+import { text, type ColumnEditable, type Look, type Resource } from './api';
+import { Badge } from './button';
 import { intlLocale, useT } from './i18n';
 import { Icon } from './icons';
-import { column, Guard } from './plugins';
+import { column, Guard, Slot, type Parts } from './plugins';
 
 const day = /^\d{4}-\d{2}-\d{2}$/;
 const STEPS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31557600], ['month', 2629800], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
@@ -44,7 +45,7 @@ export function shown(value: unknown, look: Look = {}): string {
   return wrap(raw);
 }
 
-function Copy({ value, children }: { value: string; children: React.ReactNode }) {
+export function Copy({ value, children }: { value: string; children: React.ReactNode }) {
   const t = useT();
   const [done, setDone] = useState('');
   useEffect(() => {
@@ -72,26 +73,188 @@ function Inner({ type, value, look }: { type: string; value: unknown; look: Look
   const whole = look.labels?.[text(value)] ?? shown(value, look), cut = look.limit && [...whole].length > look.limit ? [...whole].slice(0, look.limit).join('') + '…' : whole;
   const tone = look.colors?.[text(value)];
   const title = look.tooltip ?? (cut !== whole ? whole : undefined);
-  return type === 'badge' ? <span data-lk="badge" data-value={text(value)} title={title} className={'badge px-2 py-0.5 text-xs whitespace-nowrap ' + (tone ? 'tone-' + tone : '')}>{cut}</span> : <span title={title}>{cut}</span>;
+  return type === 'badge' ? <Badge label={cut} value={text(value)} color={tone} title={title} /> : <span title={title}>{cut}</span>;
 }
 
-type Shown = { key: string; type: string; props?: Record<string, unknown> | null; look?: Look };
+type Shown = { key: string; label?: string; type: string; props?: Record<string, unknown> | null; look?: Look; editable?: ColumnEditable };
 
-export function Cell({ column: c, row }: { column: Shown; row: Record<string, unknown> }) {
+function InlineEditCell({ column: c, value, onSave }: { column: Shown; value: unknown; onSave: (value: unknown) => Promise<void> | void }) {
+  const ed = c.editable!;
+  const label = c.label || c.key;
+  const [saving, setSaving] = useState(false);
+  const [draft, setDraft] = useState(() => text(value));
+  const skipBlurRef = useRef(false);
+
+  useEffect(() => {
+    setDraft(text(value));
+  }, [value]);
+
+  const commit = async (next: unknown) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await onSave(next);
+    } catch {
+      setDraft(text(value));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (ed.type === 'toggle') {
+    const on = value === true || value === 1 || value === '1' || value === 'true';
+    return (
+      <div data-lk="inline-edit" className="inline-flex items-center" onClick={(e) => e.stopPropagation()}>
+        <input
+          type="checkbox"
+          role="switch"
+          data-lk="cell-toggle"
+          aria-label={label}
+          className="switch on-primary"
+          checked={on}
+          disabled={saving}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => void commit(e.target.checked)}
+        />
+      </div>
+    );
+  }
+
+  if (ed.type === 'select') {
+    const options = ed.options ?? [];
+    const current = text(value);
+    const hasCurrent = options.some((o) => String(o.value) === current);
+    return (
+      <div data-lk="inline-edit" className="inline-flex items-center" onClick={(e) => e.stopPropagation()}>
+        <select
+          data-lk="cell-select"
+          aria-label={label}
+          className="input w-auto max-w-48 py-1 text-sm"
+          value={current}
+          disabled={saving}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => {
+            const raw = e.target.value;
+            const match = options.find((o) => String(o.value) === raw);
+            void commit(match ? match.value : raw);
+          }}
+        >
+          {(!hasCurrent || ed.placeholder) && (
+            <option value="" disabled={hasCurrent && !ed.placeholder}>
+              {ed.placeholder ?? '—'}
+            </option>
+          )}
+          {options.map((o) => (
+            <option key={String(o.value)} value={String(o.value)} disabled={o.disabled}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  }
+
+  const submit = () => {
+    if (draft === text(value)) return;
+    if (ed.type === 'number') {
+      const trimmed = draft.trim();
+      if (trimmed === '') {
+        void commit(null);
+        return;
+      }
+      const num = Number(trimmed);
+      if (Number.isNaN(num)) {
+        setDraft(text(value));
+        return;
+      }
+      void commit(num);
+      return;
+    }
+    void commit(draft);
+  };
+
+  return (
+    <div data-lk="inline-edit" className="inline-flex items-center" onClick={(e) => e.stopPropagation()}>
+      <input
+        data-lk="cell-input"
+        type={ed.type === 'number' ? 'number' : 'text'}
+        aria-label={label}
+        className="input min-w-24 py-1 text-sm"
+        value={draft}
+        placeholder={ed.placeholder}
+        min={ed.min as number | string | undefined}
+        max={ed.max as number | string | undefined}
+        step={ed.step as number | string | undefined}
+        disabled={saving}
+        onClick={(e) => e.stopPropagation()}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            skipBlurRef.current = true;
+            submit();
+            e.currentTarget.blur();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            skipBlurRef.current = true;
+            setDraft(text(value));
+            e.currentTarget.blur();
+          }
+        }}
+        onBlur={() => {
+          if (skipBlurRef.current) {
+            skipBlurRef.current = false;
+            return;
+          }
+          submit();
+        }}
+      />
+    </div>
+  );
+}
+
+function DefaultCell({ column: c, row, editable, onSave }: Parts['cell']) {
   const value = row[c.key], look = c.look ?? {}, Part = column(c.type);
   const none = value === null || value === undefined || value === '';
-  let main = Part ? <Guard fallback={text(value)}><Part value={value} row={row} props={c.props ?? {}} /></Guard>
-    : none && c.type !== 'boolean' ? (look.placeholder ? <span data-lk="placeholder" className="muted">{look.placeholder}</span> : <></>)
-    : <Inner type={c.type} value={value} look={look} />;
-  if (look.copyable && !none) main = <Copy value={text(value)}>{main}</Copy>;
+  const canInline = !!c.editable && !!onSave && editable !== false;
+  let main: React.ReactNode;
+  if (canInline) {
+    main = <InlineEditCell column={c} value={value} onSave={onSave!} />;
+  } else {
+    main = Part ? <Guard fallback={text(value)}><Part value={value} row={row} props={c.props ?? {}} /></Guard>
+      : none && c.type !== 'boolean' ? (look.placeholder ? <span data-lk="placeholder" className="muted">{look.placeholder}</span> : <></>)
+      : <Inner type={c.type} value={value} look={look} />;
+    if (look.icon && (!none || c.type === 'boolean' || !!look.placeholder)) {
+      const iconTone = look.iconColors?.[text(value)];
+      const iconEl = <Icon name={look.icon} className={'size-4 shrink-0' + (iconTone ? ' tone-text-' + iconTone : '')} />;
+      main = (
+        <span data-lk="cell-with-icon" className="inline-flex items-center gap-1.5">
+          {!look.iconAfter && iconEl}
+          {main}
+          {look.iconAfter && iconEl}
+        </span>
+      );
+    }
+    if (look.copyable && !none) main = <Copy value={text(value)}>{main}</Copy>;
+  }
   const below = look.description ? text(row[c.key + ':description']) : '';
   return below ? <>{main}<span data-lk="description" className="muted block text-xs">{below}</span></> : main;
 }
 
+export function Cell({ column: c, row, editable, onSave }: { column: Shown; row: Record<string, unknown>; editable?: boolean; onSave?: (value: unknown) => Promise<void> | void }) {
+  return <Slot part="cell" own={DefaultCell} props={{ column: c, row, value: row[c.key], editable, onSave }} />;
+}
+
 /** A badge shows what the form's options call a value, such as Pending for pending. */
-export function withLabels<C extends { key: string; type: string; look?: Look }>(resource: Resource, c: C): C {
-  if (c.type !== 'badge' || c.look?.labels) return c;
+export function withLabels<C extends { key: string; label?: string; type: string; look?: Look; editable?: ColumnEditable }>(resource: Resource, c: C): C {
   const options = [...resource.fields, ...(resource.filters ?? [])].find((f) => f.key === c.key && f.options?.length)?.options;
-  return options ? { ...c, look: { ...c.look, labels: Object.fromEntries(options.map((o) => [String(o.value), o.label])) } } : c;
+  let next = c;
+  if (c.type === 'badge' && !c.look?.labels && options) {
+    next = { ...next, look: { ...c.look, labels: Object.fromEntries(options.map((o) => [String(o.value), o.label])) } };
+  }
+  if (c.editable?.type === 'select' && !c.editable.options?.length && options) {
+    next = { ...next, editable: { ...c.editable, options } };
+  }
+  return next;
 }
 

@@ -31,7 +31,7 @@ Every command shows the files it will change and asks before changing them. `lar
 ## What `install` does
 
 - Finds out whether the project is Go or Rust.
-- Asks for the panel's address, `/admin` by default, whether to keep roles in the database, and whether the panel gets a Roles screen to change them.
+- Asks for the panel's address, `/admin` by default, and whether to keep roles in the database.
 - Writes the panel to `admin/admin.go` or `src/admin.rs`, and registers it with one line.
 - Adds the crate to `Cargo.toml` in Rust. In Go, `go mod tidy` fetches the module.
 - Tells you what to run next, such as the migrations.

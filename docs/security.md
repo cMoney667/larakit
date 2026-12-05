@@ -146,8 +146,8 @@ widgets.
 
 [`protocol/conformance/attacks.json`](../protocol/conformance/attacks.json) holds what someone might try to get more
 than they were given, and both test suites run it: every address without a role, a role that may only look trying to
-write, people giving themselves roles or a stronger role, growing their own role, a preview that tries to save, records
-a rule hides, files without a record, and searches that are too long. A new way in becomes a new case there.
+write, people giving themselves roles or a stronger role, growing their own role or one stronger than them, records a
+rule hides, files without a record, and searches that are too long. A new way in becomes a new case there.
 
 Some things are known and left as they are:
 

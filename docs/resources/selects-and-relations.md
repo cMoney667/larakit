@@ -28,8 +28,8 @@ For labels that differ from the values, descriptions or groups, give the options
 
 ```go
 larakit.Select("status", "Status").Choices(
-	larakit.Choice{Value: "draft", Label: "Draft", Description: "Only you can see it"},
-	larakit.Choice{Value: "published", Label: "Published", Description: "Everyone can read it"},
+	larakit.Choice{Value: "draft", Label: "Draft", Description: "Only you can see it", Icon: "edit"},
+	larakit.Choice{Value: "published", Label: "Published", Description: "Everyone can read it", Icon: "check"},
 	larakit.Choice{Value: "archived", Label: "Archived", Disabled: true},
 ).Default("draft")
 ```
@@ -37,8 +37,8 @@ larakit.Select("status", "Status").Choices(
 ```rust
 select("status", "Status", &[], |p: &Post| p.status.clone())
     .choices([
-        Choice::new("draft", "Draft").description("Only you can see it"),
-        Choice::new("published", "Published").description("Everyone can read it"),
+        Choice::new("draft", "Draft").description("Only you can see it").icon("edit"),
+        Choice::new("published", "Published").description("Everyone can read it").icon("check"),
         Choice::new("archived", "Archived").disabled(),
     ])
     .default_value("draft")
@@ -48,6 +48,7 @@ select("status", "Status", &[], |p: &Post| p.status.clone())
 | --- | --- | --- |
 | `Value` | `Choice::new(value, label)` | What the form sends: text, a whole number, true or false. |
 | `Label` | `Choice::new(value, label)` | What people read. |
+| `Icon` | `icon(name)` | An icon shown beside the option. |
 | `Group` | `group(text)` | The heading above the option. Options with the same group are together. |
 | `Description` | `description(text)` | Small text below the label. |
 | `Disabled` | `disabled()` | Shows the option, but nobody can choose it. |

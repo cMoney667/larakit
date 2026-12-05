@@ -1,15 +1,22 @@
-import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError, base, fail, list, text, type Choice, type Condition, type Field } from './api';
 import { useT } from './i18n';
 import { InlineSkeleton, useDelayed } from './loading';
-import { field as fieldPart, Guard } from './plugins';
+import { field as fieldPart, Guard, Slot, type Parts } from './plugins';
 import { DatePicker } from './picker';
 import { RichEditor } from './rich';
 import { Icon } from './icons';
 import { FieldSelect, RecordId, useLabels } from './select';
+import { CodeEditor } from './fields/CodeEditor';
+import { KeyValue } from './fields/KeyValue';
+import { MarkdownEditor } from './fields/MarkdownEditor';
+import { OneTimeCode } from './fields/OneTimeCode';
+import { Repeater, type RepeaterItem } from './fields/Repeater';
+import { Slider } from './fields/Slider';
+import { TagsInput } from './fields/TagsInput';
 
-/** What a field holds in the browser: text, or several texts. */
-export type Val = string | string[];
+/** What a field holds in the browser: text, list of texts, key-value map, or repeater rows. */
+export type Val = string | string[] | Record<string, string> | Record<string, unknown>[];
 export type Vals = Record<string, Val>;
 /** The server's own value for a text, such as a number for "1". */
 export type Known = Record<string, unknown>;
@@ -29,6 +36,43 @@ function local(v: string, seconds?: boolean) {
 /** Turns what the server sent into what the form holds, and remembers the server's own value. */
 export function toForm(f: Field, v: unknown, know: (shown: string, own: unknown) => void): Val {
   if (f.type === 'file') return f.file?.multiple ? list(v) : text(v);
+  if (f.type === 'tags') return list(v);
+  if (f.type === 'keyvalue') {
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, val]) => [String(k), text(val)]));
+    }
+    return {};
+  }
+  if (f.type === 'repeater') {
+    const subFields = f.look?.fields ?? [];
+    if (!Array.isArray(v)) return [];
+    return v.map((row) => {
+      const src = row && typeof row === 'object' ? (row as Record<string, unknown>) : {};
+      const out: Record<string, unknown> = { ...src };
+      for (const cf of subFields) {
+        const has = cf.key in src && src[cf.key] !== undefined;
+        out[cf.key] = toForm(cf, has ? src[cf.key] : cf.default, () => {});
+      }
+      return out;
+    });
+  }
+  if (f.type === 'slider') {
+    const minVal = f.look?.min !== undefined && f.look?.min !== null ? String(f.look.min) : '0';
+    const maxVal = f.look?.max !== undefined && f.look?.max !== null ? String(f.look.max) : '100';
+    if (f.look?.range) {
+      if (Array.isArray(v)) {
+        const a = v[0] !== undefined && v[0] !== null && v[0] !== '' ? String(v[0]) : minVal;
+        const b = v[1] !== undefined && v[1] !== null && v[1] !== '' ? String(v[1]) : maxVal;
+        return [a, b];
+      }
+      if (typeof v === 'string' && v.includes(',')) {
+        const [a = '', b = ''] = v.split(',');
+        return [a.trim() || minVal, b.trim() || maxVal];
+      }
+      return [minVal, maxVal];
+    }
+    return v === undefined || v === null || v === '' ? minVal : text(v);
+  }
   if (check(f)) return v === true || v === 'true' || v === 1 ? 'true' : 'false';
   if (options(f)) {
     const all = Array.isArray(v) ? v : v === undefined || v === null || v === '' ? [] : [v];
@@ -45,10 +89,42 @@ export function toForm(f: Field, v: unknown, know: (shown: string, own: unknown)
 
 /** Turns what the form holds into what the server gets. */
 export function toSend(f: Field, v: Val, known: Known = {}): unknown {
+  if (f.type === 'tags') return Array.isArray(v) ? v.map(String) : list(v);
+  if (f.type === 'keyvalue') {
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      return Object.fromEntries(Object.entries(v).filter(([k]) => k !== '').map(([k, val]) => [k, text(val)]));
+    }
+    return {};
+  }
+  if (f.type === 'repeater') {
+    const subFields = f.look?.fields ?? [];
+    if (!Array.isArray(v)) return [];
+    return v.map((row) => {
+      const src = row && typeof row === 'object' ? (row as Record<string, unknown>) : {};
+      const out: Record<string, unknown> = { ...src };
+      for (const cf of subFields) {
+        out[cf.key] = toSend(cf, (src[cf.key] ?? '') as Val);
+      }
+      return out;
+    });
+  }
+  if (f.type === 'slider') {
+    const toNum = (raw: unknown) => {
+      const s = text(raw);
+      if (s === '') return null;
+      const n = Number(s);
+      return Number.isFinite(n) && (!Number.isInteger(n) || Number.isSafeInteger(n)) ? n : s;
+    };
+    if (f.look?.range) {
+      const pair = Array.isArray(v) ? v : list(v);
+      return pair.map((x) => toNum(x));
+    }
+    return toNum(v);
+  }
   if (check(f)) return v === 'true';
   if (options(f)) {
     const of = (x: string) => f.options?.find((o) => String(o.value) === x)?.value ?? known[x] ?? x;
-    return Array.isArray(v) ? v.map(of) : v && of(v);
+    return Array.isArray(v) ? v.map((x) => of(String(x))) : v ? of(String(v)) : '';
   }
   if (picker(f)) {
     if (!v) return null;
@@ -65,14 +141,15 @@ export function toSend(f: Field, v: Val, known: Known = {}): unknown {
 }
 
 /** Whether all conditions hold. */
-export const holds = (when: Condition[] | undefined, values: Vals) => (when ?? []).every((c) => {
-  const now = list(values[c.field]);
+export const holds = (when: Condition[] | undefined, values: Record<string, unknown>) => (when ?? []).every((c) => {
+  const raw = values[c.field];
+  const now = raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.keys(raw) : list(raw);
   const yes = c.values ? now.some((v) => c.values!.includes(v)) || (!now.length && c.values.includes('')) : now.some((v) => v !== 'false');
   return yes !== !!c.not;
 });
 
 /** Shapes a text: 9 is a digit, a is a letter, * is either. */
-function shape(pattern: string, typed: string) {
+export function shape(pattern: string, typed: string) {
   let out = '', i = 0;
   const fits: Record<string, RegExp> = { 9: /\d/, a: /\p{L}/u, '*': /[\p{L}\d]/u };
   for (const p of pattern) {
@@ -89,7 +166,7 @@ function shape(pattern: string, typed: string) {
   return out;
 }
 
-type Props = { id: string; url: string; field: Field; value: Val; set: (v: Val) => void; invalid: boolean; describedBy?: string; required: boolean; onKnown: (c: Choice[]) => void; labelledBy?: string };
+type Props = { id: string; url: string; uploadUrl?: string; fileBaseUrl?: string; field: Field; value: Val; set: (v: Val) => void; invalid: boolean; describedBy?: string; required: boolean; onKnown: (c: Choice[]) => void; labelledBy?: string };
 const columns = (n?: number) => (n ? { className: 'choice-grid', style: { '--cols': n } as React.CSSProperties } : {});
 
 function TextBox({ id, field: f, value, set, invalid, describedBy, required }: Props) {
@@ -148,12 +225,12 @@ function Choices({ id, url, field: f, value, set, invalid, describedBy, required
       {!s.maxItems && <button type="button" data-lk="all" className="underline" onClick={() => set([...new Set([...chosen, ...free])])}>{t('form.selectAll')}</button>}
       <button type="button" data-lk="none" className="underline" onClick={() => set([])}>{t('form.selectNone')}</button></div>}
     {problem ? <p role="alert" className="danger text-sm">{t('form.optionsError')}</p> : s.remote && !found ? (wait ? <InlineSkeleton /> : null) : !shown.length ? <p role="status" className="muted text-sm">{t('table.empty')}</p> : null}
-    <div {...grid} className={grid.className ?? (buttons ? (l.grouped ? 'grouped flex flex-wrap' : 'flex flex-wrap gap-2') : l.inline ? 'flex flex-wrap gap-x-5 gap-y-2' : 'space-y-2')}>
+    <div {...grid} className={grid.className ?? (buttons ? (l.grouped ? (l.fullWidth ? 'grouped flex w-full flex-wrap' : 'grouped flex flex-wrap') : l.fullWidth ? 'flex w-full flex-wrap gap-2' : 'flex flex-wrap gap-2') : l.inline ? 'flex flex-wrap gap-x-5 gap-y-2' : 'space-y-2')}>
       {shown.map((o, i) => {
         const v = String(o.value), on = chosen.includes(v), about = o.description ? `${id}-d${i}` : undefined;
         const input = <input type={many ? 'checkbox' : 'radio'} name={name} value={v} checked={on} disabled={off(o)} aria-describedby={about} className={buttons ? 'sr-only' : 'check mt-0.5' + (many ? '' : ' rounded-full')} onChange={(e) => pick(v, e.target.checked)} />;
-        return buttons ? <label key={v} data-lk="choice" data-on={on || undefined} className={`btn choice relative ${on ? 'tone-' + (l.colors?.[v] ?? 'primary') : ''}`}>{input}{o.label}{o.description && <span id={about} className="sr-only">{o.description}</span>}</label>
-          : <label key={v} data-lk="choice" className={'flex items-start gap-2 text-sm ' + (off(o) ? 'opacity-50' : 'cursor-pointer')}>{input}<span className="min-w-0"><span className="block break-words">{o.label}</span>{o.description && <span id={about} className="muted block text-xs">{o.description}</span>}</span></label>;
+        return buttons ? <label key={v} data-lk="choice" data-on={on || undefined} data-variant={on ? (l.variant ?? 'soft') : undefined} data-color={on ? (l.colors?.[v] ?? 'primary') : undefined} data-size={l.size ?? 'md'} className={`btn choice relative inline-flex items-center justify-center ${l.fullWidth ? 'flex-1 ' : ''}${on ? 'tone-' + (l.colors?.[v] ?? 'primary') : ''}`}>{input}{o.icon && <Icon name={o.icon} className="size-4 shrink-0" />}<span>{o.label}</span>{o.description && <span id={about} className="sr-only">{o.description}</span>}</label>
+          : <label key={v} data-lk="choice" className={'flex items-start gap-2 text-sm ' + (off(o) ? 'opacity-50' : 'cursor-pointer')}>{input}<span className="min-w-0"><span className="inline-flex items-center gap-1.5 break-words">{o.icon && <Icon name={o.icon} className="size-4 shrink-0" />}<span>{o.label}</span></span>{o.description && <span id={about} className="muted block text-xs">{o.description}</span>}</span></label>;
       })}
     </div>
     {found?.more && <p className="muted mt-2 text-xs">{s.searchable ? t('form.searchMore') : t('form.moreAvailable')}</p>}
@@ -162,21 +239,21 @@ function Choices({ id, url, field: f, value, set, invalid, describedBy, required
 
 export { RecordId };
 /** Where a stored file of a field is read: through its record, or as an upload of this visitor. */
-export const fileUrl = (resource: string, key: string, path: string, record = '') => `${base}/${resource}/files/${key}?${new URLSearchParams(record ? { path, record } : { path })}`;
+export const fileUrl = (resource: string, key: string, path: string, baseUrl?: string, record = '') => `${base}${baseUrl ?? `/${resource}`}/files/${key}?${new URLSearchParams(record ? { path, record } : { path })}`;
 const bytes = (n: number) => (n >= 1048576 ? `${+(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 
 /** Uploads files at once, so the form only sends their paths. */
-function FileBox({ id, url, field: f, value, set, invalid, describedBy, required }: Props) {
+function FileBox({ id, uploadUrl, fileBaseUrl, field: f, value, set, invalid, describedBy, required }: Props) {
   const t = useT();
   const s = f.file ?? { maxSize: 10240 }, chosen = list(value), many = !!s.multiple;
   const [busy, setBusy] = useState(0), [problem, setProblem] = useState(''), [names, setNames] = useState<Record<string, string>>({}), [over, setOver] = useState(false);
-  const [, resource, key] = url.match(/^\/([^/]+)\/options\/([^/]+)$/) ?? [];
   const record = useContext(RecordId);
+  const fileLink = (p: string) => (fileBaseUrl ? `${fileBaseUrl}?${new URLSearchParams(record ? { path: p, record } : { path: p })}` : undefined);
   const room = many ? (s.maxFiles ? s.maxFiles - chosen.length : Infinity) : 1;
   // A kind such as "pdf" is an extension to the browser.
   const accept = s.accept?.map((k) => (k.includes('/') || k.startsWith('.') ? k : '.' + k)).join(',');
   async function add(files: FileList | null) {
-    if (!files?.length || !resource) return;
+    if (!files?.length || !uploadUrl) return;
     setProblem('');
     const picked = [...files].slice(0, Math.max(0, room));
     if (files.length > picked.length) setProblem(t('form.maxFiles', { count: s.maxFiles ?? 0 }));
@@ -187,7 +264,7 @@ function FileBox({ id, url, field: f, value, set, invalid, describedBy, required
       body.append('file', file);
       setBusy((n) => n + 1);
       try {
-        const done = await api<{ value: string; name: string }>(`/${resource}/uploads/${key}`, 'POST', body);
+        const done = await api<{ value: string; name: string }>(uploadUrl, 'POST', body);
         setNames((old) => ({ ...old, [done.value]: done.name }));
         now = many ? [...now, done.value] : [done.value];
         set(many ? now : done.value);
@@ -202,8 +279,8 @@ function FileBox({ id, url, field: f, value, set, invalid, describedBy, required
   return <div data-lk="files" className="space-y-2">
     {chosen.length > 0 && <ul className="space-y-2">
       {chosen.map((p) => <li key={p} data-lk="file" className="file-item flex items-center gap-3">
-        {s.image && resource && <img src={fileUrl(resource, key, p, record)} alt="" className="picture size-12 rounded object-cover" />}
-        <a href={resource && fileUrl(resource, key, p, record)} target="_blank" rel="noopener" className="min-w-0 flex-1 truncate text-sm underline">{names[p] ?? p.split('/').pop()}</a>
+        {s.image && fileBaseUrl && <img src={fileLink(p)} alt="" className="picture size-12 rounded object-cover" />}
+        <a href={fileLink(p)} target="_blank" rel="noopener" className="min-w-0 flex-1 truncate text-sm underline">{names[p] ?? p.split('/').pop()}</a>
         <button type="button" data-lk="remove-file" className="row-btn danger" onClick={() => drop(p)}>{t('form.remove')}</button>
       </li>)}
     </ul>}
@@ -220,10 +297,58 @@ function FileBox({ id, url, field: f, value, set, invalid, describedBy, required
   </div>;
 }
 
+const supportsFieldSizing = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('field-sizing', 'content');
+
+function AutosizeTextarea({ id, field: f, value, set, invalid, describedBy, required }: {
+  id: string; field: Field; value: string; set: (v: string) => void; invalid: boolean; describedBy?: string; required: boolean;
+}) {
+  const l = f.look ?? {};
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !l.autosize || supportsFieldSizing) return;
+    el.style.height = 'auto';
+    if (el.scrollHeight > 0) el.style.height = `${el.scrollHeight}px`;
+  }, [value, l.autosize]);
+
+  return <textarea ref={ref} id={id} className={'input' + (l.autosize ? ' autosize' : '')} rows={l.rows ?? 3} value={value} placeholder={l.placeholder} readOnly={l.readOnly} minLength={l.minLength} maxLength={l.maxLength} autoCapitalize={l.autocapitalize} autoComplete={l.autocomplete}
+    aria-invalid={invalid} aria-describedby={describedBy} aria-required={required || undefined} onChange={(e) => set(e.target.value)} />;
+}
+
 function Control(p: Props) {
-  const { id, url, field: f, value, set, invalid, describedBy, required } = p, l = f.look ?? {};
+  const { id, url, field: f, value, set, invalid, describedBy, required, labelledBy } = p, l = f.look ?? {};
   if (f.type === 'file') return <FileBox {...p} />;
-  if (f.type === 'rich') return <RichEditor id={id} value={String(value)} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} required={required} readOnly={l.readOnly} placeholder={l.placeholder} toolbar={l.toolbar} />;
+  if (f.type === 'tags') return <TagsInput id={id} value={list(value)} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} required={required} readOnly={l.readOnly} placeholder={l.placeholder} color={l.color} separator={l.separator} suggestions={l.suggestions} maxItems={l.maxItems} />;
+  if (f.type === 'keyvalue') {
+    const map = value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, string>) : {};
+    return <KeyValue id={id} value={map} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} labelledBy={labelledBy} readOnly={l.readOnly} keyLabel={l.keyLabel} valueLabel={l.valueLabel} keyPlaceholder={l.keyPlaceholder} valuePlaceholder={l.valuePlaceholder} addLabel={l.addLabel} editableKeys={l.editableKeys} editableValues={l.editableValues} reorderable={l.reorderable} minItems={l.minItems} maxItems={l.maxItems} />;
+  }
+  if (f.type === 'repeater') {
+    const subFields = l.fields ?? [];
+    const rows = Array.isArray(value) ? (value as RepeaterItem[]) : [];
+    const makeItem = (): RepeaterItem => Object.fromEntries(subFields.map((cf) => [cf.key, toForm(cf, cf.default, () => {})]));
+    return <Repeater id={id} fields={subFields} value={rows} set={(v) => set(v)} makeItem={makeItem} invalid={invalid} describedBy={describedBy} labelledBy={labelledBy} readOnly={l.readOnly} columns={l.columns} itemLabel={l.itemLabel} addLabel={l.addLabel} collapsible={l.collapsible} collapsed={l.collapsed} cloneable={l.cloneable} reorderable={l.reorderable} table={l.table} minItems={l.minItems} maxItems={l.maxItems}
+      renderField={({ field: cf, id: cfId, errorId: cfErrId, value: cfVal, item, compact, onChange }) => {
+        if (!holds(cf.visibleWhen, item as Vals)) return null;
+        const viewField = compact ? { ...cf, look: { ...cf.look, hiddenLabel: true } } : cf;
+        const normalized = cfVal === undefined ? toForm(cf, cf.default, () => {}) : (cfVal as Val);
+        return <FieldView id={cfId} errorId={cfErrId} url={url ? `${url}/${cf.key}` : ''} field={viewField} value={normalized} values={item as Vals} disabled={l.readOnly} onKnown={() => {}} set={(next) => onChange(next)} />;
+      }} />;
+  }
+  if (f.type === 'slider') {
+    const min = l.min !== undefined ? Number(l.min) : 0;
+    const max = l.max !== undefined ? Number(l.max) : 100;
+    const step = l.step !== undefined ? Number(l.step) : 1;
+    const val: string | [string, string] = l.range
+      ? (Array.isArray(value) ? [String(value[0] ?? min), String(value[1] ?? max)] : [String(min), String(max)])
+      : text(value);
+    return <Slider id={id} label={f.label} value={val} set={(v) => set(v)} min={Number.isFinite(min) ? min : 0} max={Number.isFinite(max) ? max : 100} step={Number.isFinite(step) && step > 0 ? step : 1} range={l.range} marks={l.marks} color={l.color} prefix={l.prefix} suffix={l.suffix} readOnly={l.readOnly} invalid={invalid} describedBy={describedBy} labelledBy={labelledBy} />;
+  }
+  if (f.type === 'code') return <CodeEditor id={id} value={text(value)} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} required={required} readOnly={l.readOnly} placeholder={l.placeholder} language={l.language} wrap={l.wrap} minHeight={l.minHeight} maxHeight={l.maxHeight} />;
+  if (f.type === 'markdown') return <MarkdownEditor id={id} value={text(value)} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} required={required} readOnly={l.readOnly} placeholder={l.placeholder} toolbar={l.toolbar} minHeight={l.minHeight} maxHeight={l.maxHeight} />;
+  if (f.type === 'otp') return <OneTimeCode id={id} value={text(value)} set={(v) => set(v)} length={l.length} numeric={l.numeric} submitOnCompletion={l.submitOnCompletion} readOnly={l.readOnly} invalid={invalid} describedBy={describedBy} required={required} />;
+  if (f.type === 'rich') return <RichEditor id={id} value={String(value)} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} required={required} readOnly={l.readOnly} placeholder={l.placeholder} toolbar={l.toolbar} minHeight={l.minHeight} maxHeight={l.maxHeight} />;
   if (f.type === 'date' || f.type === 'datetime') {
     // A moment's limits are in UTC, the picker is in this person's time.
     const limit = (v: unknown) => (v === undefined || v === null ? undefined : f.type === 'datetime' ? local(String(v)) : String(v));
@@ -234,20 +359,23 @@ function Control(p: Props) {
   if (options(f)) return <Choices {...p} />;
   if (check(f)) return <input id={id} type="checkbox" role={f.type === 'toggle' ? 'switch' : undefined} checked={value === 'true'} aria-invalid={invalid} aria-describedby={describedBy} aria-required={required || undefined} onChange={(e) => set(e.target.checked ? 'true' : 'false')}
     className={f.type === 'toggle' ? `switch on-${l.onColor ?? 'primary'} off-${l.offColor ?? 'gray'}` : 'check'} />;
-  if (f.type === 'textarea') return <textarea id={id} className={'input' + (l.autosize ? ' autosize' : '')} rows={l.rows ?? 3} value={String(value)} placeholder={l.placeholder} readOnly={l.readOnly} minLength={l.minLength} maxLength={l.maxLength} autoCapitalize={l.autocapitalize} autoComplete={l.autocomplete}
-    aria-invalid={invalid} aria-describedby={describedBy} aria-required={required || undefined} onChange={(e) => set(e.target.value)} />;
+  if (f.type === 'textarea') return <AutosizeTextarea id={id} field={f} value={String(value)} set={(v) => set(v)} invalid={invalid} describedBy={describedBy} required={required} />;
   const Part = fieldPart(f.type), plain = <TextBox {...p} />;
   return Part ? <Guard fallback={plain}><Part id={id} value={String(value)} invalid={invalid} describedBy={describedBy} props={f.props ?? {}} onChange={(v) => set(String(v))} /></Guard> : plain;
 }
 
 type View = Omit<Props, 'invalid' | 'describedBy' | 'required' | 'labelledBy'> & { errors?: string[]; errorId: string; values: Vals; disabled?: boolean; children?: ReactNode };
 
+function DefaultField({ field: f, id, errorId, value, errors, disabled, required, children }: Parts['field'] & { body: ReactNode }) {
+  return <div data-lk="field" data-name={f.key} data-type={f.type} data-disabled={disabled || undefined} data-invalid={!!errors || undefined} data-required={required || undefined}>{disabled ? <fieldset disabled className="min-w-0">{children}</fieldset> : children}</div>;
+}
+
 /** A field with its label, help and error. */
 export function FieldView({ errors, errorId, values, disabled, children, ...p }: View) {
   const { field: f, id } = p, l = f.look ?? {};
   if (f.type === 'hidden') return null;
   const required = !!l.required || (!!f.requiredWhen?.length && holds(f.requiredWhen, values));
-  const group = options(f) && f.type !== 'select', beside = check(f) && !l.labelAbove, bad = !!errors;
+  const group = (options(f) && f.type !== 'select') || f.type === 'keyvalue' || f.type === 'repeater' || (f.type === 'slider' && !!l.range), beside = check(f) && !l.labelAbove, bad = !!errors;
   const about = [l.hint && id + '-hint', l.helper && id + '-help', bad && errorId].filter(Boolean).join(' ') || undefined;
   const star = required && <span data-lk="required" aria-hidden="true" className="danger"> *</span>;
   const name = group ? <span data-lk="label" id={id + '-label'} className="text-sm font-medium">{f.label}{star}</span> : <label data-lk="label" id={id + '-label'} htmlFor={id} className={'text-sm font-medium ' + (beside ? 'cursor-pointer' : '')}>{f.label}{star}</label>;
@@ -257,5 +385,5 @@ export function FieldView({ errors, errorId, values, disabled, children, ...p }:
   const body = beside ? <><div className="flex items-center gap-2">{control}<span className={l.hiddenLabel ? 'sr-only' : ''}>{name}</span>{hint}</div>{help}</>
     : <div className={l.inlineLabel ? 'inline-label' : ''}><div className={l.hiddenLabel && !hint ? 'sr-only' : 'mb-1 flex flex-wrap items-baseline gap-x-2'}><span className={l.hiddenLabel ? 'sr-only' : ''}>{name}</span>{hint}</div><div className="min-w-0">{control}{help}</div></div>;
   const locked = disabled || (!!f.disabledWhen?.length && holds(f.disabledWhen, values));
-  return <div data-lk="field" data-name={f.key} data-disabled={locked || undefined}>{locked ? <fieldset disabled className="min-w-0">{body}</fieldset> : body}</div>;
+  return <Slot part="field" own={DefaultField as React.ComponentType<Parts['field']>} props={{ field: f, id, errorId, value: p.value, errors, disabled: locked, required, children: body }} />;
 }

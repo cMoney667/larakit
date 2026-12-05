@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, fail, type MenuPage } from './api';
+import { PageHeader } from './button';
 import { useT } from './i18n';
 import { Loading, useDelayed } from './loading';
 import { Guard, page as component } from './plugins';
@@ -26,7 +27,7 @@ export function PluginPage({ page: { type, label }, path }: { page: MenuPage & {
   const reload = () => setAgain((n) => n + 1);
   return (
     <div aria-busy={busy}>
-      <div data-lk="toolbar" className="mb-6 flex flex-wrap items-center gap-3"><h1 data-lk="title" className="mr-auto text-2xl font-semibold tracking-[-0.025em]">{label}</h1></div>
+      <PageHeader title={label} />
       {error && <p role="alert" data-lk="error" className="danger mb-3 text-sm">{error} <button className="underline" onClick={reload}>{t('page.tryAgain')}</button></p>}
       {!Part ? problem : data === undefined ? busy && wait && <Loading kind="page" />
         : <Guard key={path} fallback={problem}><Part data={data} path={path} href={(p) => '#/' + type + (p ? '/' + p : '')} reload={reload} /></Guard>}

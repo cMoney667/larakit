@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline/promises';
 const MADE = 'Created by larakit install.';
 const START = '// larakit:roles', END = '// larakit:roles end';
 // The Rust crate's version that a new panel asks for. Go takes the newest with go mod tidy.
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 const files = {
   go: { panel: 'admin/admin.go', app: 'bootstrap/app.go' },
@@ -30,14 +30,13 @@ function detect(dir, lang) {
 
 const goModule = (dir) => readFileSync(join(dir, 'go.mod'), 'utf8').match(/^module\s+(\S+)/m)?.[1] ?? 'app';
 
-function rolesCode(lang, ids, screen = true) {
-  const list = ids.map((i) => JSON.stringify(i)).join(', ');
+function rolesCode(lang, ids) {
   if (lang === 'go') {
     return `\t\t// Roles keep who may do what in the database. Super admins may do everything.\n` +
-      `\t\tRoles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{${list}}${screen ? ', Screen: true' : ''}},\n`;
+      `\t\tRoles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{${ids.map((i) => JSON.stringify(i)).join(', ')}}},\n`;
   }
   return `        // Roles keep who may do what in the database. Super admins may do everything.\n` +
-    `        .roles(larakit::Roles::logged_in().super_admins([${list}])${screen ? '.screen()' : ''})\n`;
+    `        .roles(larakit::Roles::logged_in().super_admins([${ids.map((i) => JSON.stringify(i)).join(', ')}]))\n`;
 }
 
 /** Whether the project has the User model of a new application, with a name and an email. */
@@ -148,7 +147,7 @@ function register(lang, text, module) {
 const indentAt = (text, index) => text.slice(text.lastIndexOf('\n', index) + 1).match(/^[ \t]*/)[0];
 
 /** The changes `larakit install` makes, without making them. */
-export function planInstall(dir, { lang, path = '/admin', roles = false, superAdmins = [], screen = true, local }) {
+export function planInstall(dir, { lang, path = '/admin', roles = false, superAdmins = [], local }) {
   lang = detect(dir, lang);
   if (!/^\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(path)) throw new Error(`"${path}" can't be the panel's address. Use something like /admin.`);
   checkIds(superAdmins);
@@ -157,7 +156,7 @@ export function planInstall(dir, { lang, path = '/admin', roles = false, superAd
   if (existsSync(panelPath)) {
     if (!readFileSync(panelPath, 'utf8').includes(MADE)) throw new Error(`${f.panel} exists already and larakit install did not make it. Move it away first.`);
   } else {
-    changes.push({ file: f.panel, why: 'the panel', text: panelCode(lang, path, roles ? rolesCode(lang, superAdmins, screen) : undefined, !hasUser(dir, lang) ? undefined : lang === 'go' ? goModule(dir) : 'crate') });
+    changes.push({ file: f.panel, why: 'the panel', text: panelCode(lang, path, roles ? rolesCode(lang, superAdmins) : undefined, !hasUser(dir, lang) ? undefined : lang === 'go' ? goModule(dir) : 'crate') });
   }
   const appPath = join(dir, f.app);
   const app = existsSync(appPath) ? readFileSync(appPath, 'utf8') : undefined;
@@ -216,11 +215,11 @@ function region(dir, lang) {
 }
 
 /** The change `larakit roles install` makes. */
-export function planRolesInstall(dir, { lang, superAdmins = [], screen = true }) {
+export function planRolesInstall(dir, { lang, superAdmins = [] }) {
   checkIds(superAdmins);
   const r = region(dir, lang);
   if (r.text.slice(r.from, r.to).trim()) return { lang: r.lang, changes: [], manual: [], already: 'Roles are installed already.' };
-  return { lang: r.lang, manual: [], changes: [{ file: r.file, why: 'turn roles on', text: r.text.slice(0, r.from) + rolesCode(r.lang, superAdmins, screen) + r.text.slice(r.to) }] };
+  return { lang: r.lang, manual: [], changes: [{ file: r.file, why: 'turn roles on', text: r.text.slice(0, r.from) + rolesCode(r.lang, superAdmins) + r.text.slice(r.to) }] };
 }
 
 /** The change `larakit roles remove` makes. The tables and their rows stay. */
@@ -295,6 +294,5 @@ export async function questions(values, { install }) {
   if (ids === undefined && tty) {
     options.superAdmins = (await ask('User id of the first super admin, who may do everything:', '')).split(',').map((s) => s.trim()).filter(Boolean);
   }
-  options.screen = values['no-screen'] ? false : tty ? await confirm('Show a Roles screen in the panel, to change roles without code?', true) : true;
   return options;
 }

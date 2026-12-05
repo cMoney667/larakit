@@ -2,6 +2,7 @@ import { list, text, type Field, type Resource } from './api';
 import { Cell, shown, withLabels } from './cell';
 import { useContext } from 'react';
 import { fileUrl, RecordId, type Val } from './field';
+import { markdownToHtml } from './fields/MarkdownEditor';
 import { useT } from './i18n';
 import { Icon } from './icons';
 import { RichView } from './rich';
@@ -10,9 +11,10 @@ import { Labels } from './select';
 const choosing = (f: Field) => ['select', 'radio', 'checkboxes', 'buttons'].includes(f.type);
 
 /** A field of a record that is only shown: its label, and its value as a person reads it. */
-export function Entry({ resource, field: f, value, cells }: { resource: Resource; field: Field; value: Val; cells?: Record<string, unknown> }) {
+export function Entry({ resource, field: f, value, cells, baseUrl }: { resource: Resource; field: Field; value: Val; cells?: Record<string, unknown>; baseUrl?: string }) {
   const t = useT(), record = useContext(RecordId);
-  const l = f.look ?? {}, all = list(value), url = `/${resource.name}/options/${f.key}`;
+  const prefix = baseUrl ?? `/${resource.name}`;
+  const l = f.look ?? {}, all = list(value), url = `${prefix}/options/${f.key}`;
   // A column of the same name knows how the value looks, such as money or a colored badge.
   const column = cells && resource.columns.find((c) => c.key === f.key && c.type !== 'image' && !c.props);
   let body: React.ReactNode;
@@ -20,12 +22,32 @@ export function Entry({ resource, field: f, value, cells }: { resource: Resource
     const on = value === 'true';
     body = <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={'grid size-5 place-items-center rounded-full ' + (on ? 'tone-success' : 'tone-gray')}>
       <Icon name={on ? 'check' : 'x'} className="size-3" strokeWidth={2.5} /></span>{on ? t('table.yes') : t('table.no')}</span>;
+  } else if (f.type === 'tags') {
+    body = all.length ? <span className="flex flex-wrap gap-1.5">{all.map((v) => <span key={v} className={`badge tone-${l.color ?? 'primary'} px-2 py-0.5 text-xs`}>{v}</span>)}</span>
+      : <span data-lk="placeholder" className="muted">—</span>;
+  } else if (f.type === 'keyvalue') {
+    const entries = value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value) : [];
+    body = entries.length ? <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">{entries.map(([k, v]) => <span key={k} className="contents"><dt className="muted font-medium">{k}</dt><dd className="min-w-0 break-words">{text(v)}</dd></span>)}</dl>
+      : <span data-lk="placeholder" className="muted">—</span>;
+  } else if (f.type === 'repeater') {
+    const rows = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
+    body = rows.length ? <ul className="space-y-1 text-sm">{rows.map((r, i) => <li key={i} className="surface-fill border px-2.5 py-1.5" style={{ borderRadius: 'var(--lk-radius)' }}>{Object.entries(r).map(([k, v]) => `${k}: ${text(v)}`).join(' · ')}</li>)}</ul>
+      : <span data-lk="placeholder" className="muted">—</span>;
+  } else if (f.type === 'slider') {
+    const label = Array.isArray(value) ? `${value[0] ?? ''} – ${value[1] ?? ''}` : text(value);
+    body = label ? <span className="tabular-nums">{[l.prefix, label, l.suffix].filter(Boolean).join('')}</span> : <span data-lk="placeholder" className="muted">—</span>;
+  } else if (f.type === 'code') {
+    const src = text(value);
+    body = src ? <pre className="rich-content overflow-x-auto rounded border p-2 font-mono text-xs"><code>{src}</code></pre> : <span data-lk="placeholder" className="muted">—</span>;
+  } else if (f.type === 'markdown') {
+    const md = text(value);
+    body = md ? <RichView html={markdownToHtml(md)} /> : <span data-lk="placeholder" className="muted">—</span>;
   } else if (!all.length) {
     body = <span data-lk="placeholder" className="muted">—</span>;
   } else if (f.type === 'file') {
     body = <ul className="flex flex-wrap gap-3">{all.map((p) => <li key={p}>{f.file?.image
-      ? <a href={fileUrl(resource.name, f.key, p, record)} target="_blank" rel="noopener"><img src={fileUrl(resource.name, f.key, p, record)} alt="" className="picture size-24 border object-cover" /></a>
-      : <a href={fileUrl(resource.name, f.key, p, record)} target="_blank" rel="noopener" className="underline">{p.split('/').pop()}</a>}</li>)}</ul>;
+      ? <a href={fileUrl(resource.name, f.key, p, baseUrl, record)} target="_blank" rel="noopener"><img src={fileUrl(resource.name, f.key, p, baseUrl, record)} alt="" className="picture size-24 border object-cover" /></a>
+      : <a href={fileUrl(resource.name, f.key, p, baseUrl, record)} target="_blank" rel="noopener" className="underline">{p.split('/').pop()}</a>}</li>)}</ul>;
   } else if (column) {
     body = <Cell column={withLabels(resource, column)} row={cells!} />;
   } else if (choosing(f)) {

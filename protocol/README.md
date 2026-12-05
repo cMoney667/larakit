@@ -8,24 +8,50 @@ Every backend (Go, Rust) serves the same JSON to the same UI. `{p}` is the panel
 | `GET {p}/api/panel` | Panel definition, see `panel.schema.json` |
 | `GET {p}/api/search?q=` | `{groups: [{screen, label, results: [{id, title, details}]}]}`, see Global search |
 | `GET {p}/api/badges` | `{badges: {resource: number}}`, see Menu badges |
-| `GET {p}/api/dashboard/{widget}` | What a widget shows, see Dashboard |
+| `GET {p}/api/dashboard/{widget}?from&to&filter.{name}` | What a widget shows, see Dashboard |
 | `GET {p}/api/plugins/{id}/pages/{page}` | What a plugin's page shows, see Pages |
 | `GET {p}/api/{page}/widgets/{widget}` | What a widget of a page of the panel shows, see Pages of the panel |
 | `POST {p}/api/{page}/actions/{action}` | 200 `{message}`, a button of a page of the panel, see Pages of the panel |
-| `GET {p}/api/{resource}?page&perPage&search&sort&filter.{name}` | `{data: [{id, cells, can}], total, page, lastPage}`, see Tables |
+| `GET {p}/api/{resource}?page&perPage&search&sort&tab&group&groupDir&filter.{name}` | `{data: [{id, cells, can}], total, page, lastPage, summaries?, tabCounts?}`, see Tables |
+| `GET {p}/api/{resource}/export?search&sort&tab&group&groupDir&filter.{name}` | CSV download (`text/csv; charset=utf-8`), see Tables |
+| `POST {p}/api/{resource}/import` | `multipart/form-data` with CSV `file`. `200 {imported, skipped, errors}`, see Tables |
+| `POST {p}/api/{resource}/reorder` | `{ids}`. `200 {message}`, see Tables |
 | `GET {p}/api/{resource}/filters/{filter}` | `{options, more}`, as for Selects |
 | `POST {p}/api/{resource}/bulk/{action}` | 200 `{message, done, skipped}`, see Tables |
-| `GET {p}/api/{resource}/{id}` | `{id, version, values, cells, can}`; `cells` are as a table row shows them |
+| `GET {p}/api/{resource}/{id}` | `{id, version, values, cells, can, infolist?}`; `cells` are as a table row shows them; `infolist` holds entry values when `infolist` is set, see Infolists |
+| `PATCH {p}/api/{resource}/{id}/cell` | `{column, value}`. `200 {id, cells}`, inline cell edit, see Tables |
 | `GET {p}/api/{resource}/options/{field}` | `{options, more}`, see Selects |
 | `POST {p}/api/{resource}/options/{field}` | 201 `{option}`, see Selects |
 | `GET {p}/api/notifications` | `{data, unread}`, see Topbar |
 | `POST {p}/api/notifications/read` | `{ids}` (at most 100) or `{all: true}`. Answers as above, or 422 |
+| `POST {p}/api/topbar/actions/{action}` | `200 {message?}`, a topbar action (permission `topbar.action.{name}`), see Topbar |
+| `POST {p}/api/hooks/actions/{action}` | `200 {message?}`, a render hook action (permission `hook.action.{name}`), see Render hooks |
+| `GET {p}/api/roles` | `{roles: [{id, name, label, permissions, users?}], permissions: [{name, label, group}], canManage?}`, see Roles & Permissions screen |
+| `POST {p}/api/roles` | `{name, label, permissions}`. `201 {id}`, see Roles & Permissions screen |
+| `PUT {p}/api/roles/{id}` | `{name?, label, permissions}`. `200 {id}`, see Roles & Permissions screen |
+| `DELETE {p}/api/roles/{id}` | `200 {message}`, see Roles & Permissions screen |
 | `POST {p}/api/{resource}` | 201 `{id}` |
 | `PUT {p}/api/{resource}/{id}` | 200 `{id}`, or 409 `{message, version, values}` |
 | `POST {p}/api/{resource}/{id}/actions/{action}` | 200 `{message}`, see Actions |
 | `POST {p}/api/{resource}/actions/{action}` | 200 `{message}`, an action above the table, see Actions |
 | `POST {p}/api/{resource}/uploads/{field}` | `multipart/form-data` with `file`. 201 `{value, name, size}`, see Files |
 | `GET {p}/api/{resource}/files/{field}?path&record` | The stored file, see Files |
+| `GET {p}/api/{resource}/{id}/relations/{relation}?page&perPage&search&sort&tab&group&groupDir&filter.{name}` | `{data: [{id, cells, can}], total, page, lastPage, summaries?, tabCounts?}`, see Relation managers |
+| `GET {p}/api/{resource}/{id}/relations/{relation}/export?search&sort&tab&group&groupDir&filter.{name}` | CSV download (`text/csv; charset=utf-8`), see Relation managers |
+| `POST {p}/api/{resource}/{id}/relations/{relation}/import` | `multipart/form-data` with CSV `file`. `200 {imported, skipped, errors}`, see Relation managers |
+| `POST {p}/api/{resource}/{id}/relations/{relation}/reorder` | `{ids}`. `200 {message}`, see Relation managers |
+| `GET {p}/api/{resource}/{id}/relations/{relation}/filters/{filter}` | `{options, more}`, see Relation managers |
+| `POST {p}/api/{resource}/{id}/relations/{relation}/bulk/{action}` | `200 {message, done, skipped}`, see Relation managers |
+| `GET {p}/api/{resource}/{id}/relations/{relation}/{childId}` | `{id, version, values, cells, can, infolist?}`, see Relation managers |
+| `PATCH {p}/api/{resource}/{id}/relations/{relation}/{childId}/cell` | `{column, value}`. `200 {id, cells}`, see Relation managers |
+| `GET {p}/api/{resource}/{id}/relations/{relation}/options/{field}` | `{options, more}`, see Relation managers |
+| `POST {p}/api/{resource}/{id}/relations/{relation}/options/{field}` | 201 `{option}`, see Relation managers |
+| `POST {p}/api/{resource}/{id}/relations/{relation}` | 201 `{id}`, see Relation managers |
+| `PUT {p}/api/{resource}/{id}/relations/{relation}/{childId}` | 200 `{id}`, or 409 `{message, version, values}`, see Relation managers |
+| `POST {p}/api/{resource}/{id}/relations/{relation}/{childId}/actions/{action}` | 200 `{message}`, see Relation managers |
+| `POST {p}/api/{resource}/{id}/relations/{relation}/actions/{action}` | 200 `{message}`, see Relation managers |
+| `POST {p}/api/{resource}/{id}/relations/{relation}/uploads/{field}` | `multipart/form-data` with `file`. 201 `{value, name, size}`, see Relation managers |
+| `GET {p}/api/{resource}/{id}/relations/{relation}/files/{field}?path&record` | The stored file, see Relation managers |
 
 Rules every backend must follow:
 
@@ -46,6 +72,8 @@ Rules every backend must follow:
     is written and the answer is 409 with the current version and values.
 11. The version check and the write happen in one transaction, on a locked row.
     Order of answers: 404, 403, 428, 422, 409.
+12. When multi-tenancy is enabled, API requests carry the active tenant id in `X-Larakit-Tenant`.
+    Invalid or unauthorized tenant ids answer 403.
 
 ## Signing in again
 
@@ -82,6 +110,11 @@ With `form`, a list of fields as in Forms, the UI asks for them first and sends 
 The fields of such a form are not remote, don't create options and are not hidden. A header action's permission is
 `{screen}.action.{name}` too, so its name differs from those of the row's actions. `headerActions` lists only those this visitor may run.
 
+An action (row, header, bulk or page) may also set modal options when opening a confirmation prompt or `form` modal:
+`eyebrow` (small kicker text above the modal heading), `description` (supporting text below the heading),
+`slideOver` (`true` to open as a side drawer instead of a centered dialog), `modalWidth` (`sm`, `md`, `lg`, `xl`, `2xl` or `full`),
+`submitLabel` (custom label for the confirm/submit button) and `cancelLabel` (custom label for the cancel button).
+
 `Deletable()` (Go) and `.deletable(delete)` (Rust) add the action and the bulk action `delete`, which ask first.
 `AllowDelete` decides which records may go. Go removes the links of `SelectMany` fields with the record, in one transaction;
 in Rust, `delete` does that, such as a function that calls `sync` and then `delete`.
@@ -103,9 +136,25 @@ An empty value is no filter. An unknown filter or value answers 422. Filters, se
 | `dates` | Always two days, `2026-01-31`. Either may be empty. Both are included, and days start at midnight UTC |
 
 `perPages` are the sizes a page may have and `perPage` the first one. `sort` is the order without a choice.
-`table` has `striped`, `poll` (seconds), `empty` and `emptyDescription`, `iconActions` (icons only) and `textButtons` (written out filter and column buttons), each only when it is set.
+`table` has `striped`, `poll` (seconds), `empty` and `emptyDescription`, `iconActions` (icons only), `textButtons` (written out filter and column buttons), `defaultGroup`, `defaultGroupDir` (`asc` or `desc`), `reorderable` (order column/field key), `exportable`, `importable` (`{columns: [{key, label, required}]}`), `deferFilters` and `filtersLayout` (`popover`, `above` or `modal`), each only when it is set.
 `viewButton` and `editButton` change a row's View and Edit buttons: `{label, icon, color, iconOnly, noIcon, inMenu}`, each only when
 it is set. Go: `ViewButton(larakit.Button{IconOnly: true})`. Rust: `.view_button(Button { icon_only: true, ..Default::default() })`.
+
+With `deferFilters` true, changing filter controls does not immediately reload the table; the visitor clicks Apply to send `filter.{key}` (or Reset to clear them). `filtersLayout` chooses where filter controls appear: `popover` (default, toolbar popover), `above` (inline bar above the table) or `modal` (dialog).
+
+A resource may define `tabs`, a list of `{name, label, icon, color, default}` (`name` and `label` required; `color` is a tone; `default` marks the initial tab). `GET {p}/api/{resource}` (and `export`) accepts `?tab={name}`; an unknown `tab` answers 422. When `tabs` are set, the list response may include `tabCounts` (`{tabName: number}`) giving each tab's record count under the active search and filters (excluding the tab itself).
+
+A resource may define `groups`, a list of `{key, label, collapsible}` (`key` and `label` required). `table.defaultGroup` chooses the initial group `key` and `table.defaultGroupDir` (`asc` or `desc`, default `asc`) its direction. `GET {p}/api/{resource}` accepts `?group={key}&groupDir=asc|desc`; an unknown `group` or invalid `groupDir` answers 422. The server orders rows by the group key in `groupDir` before `sort` so rows of a group stay contiguous, and the UI renders group headers (foldable when `collapsible` is true).
+
+A column may define `summaries`, a list of `{kind, label, hiddenLabel, format, decimals, currency, cents, prefix, suffix}` where `kind` is `sum`, `avg`, `min`, `max` or `count`. Formatting keys behave as in `look`; `label` overrides the default label and `hiddenLabel` hides it. When any column has `summaries`, `GET {p}/api/{resource}` includes `summaries: {columnKey: {kind: value}}` computed over all records matching the active tab, search and filters (not only the current page).
+
+A column may define `editable`: `{type, options, placeholder}` where `type` is `toggle`, `select`, `text` or `number` (`options` is as in Selects). Visitors who may update the record (`can.edit`) can edit the cell inline; others see a normal cell and requests answer 403. `PATCH {p}/api/{resource}/{id}/cell` takes `{column, value}` (with `X-XSRF-TOKEN`, and optionally `X-Larakit-Version`), validates and persists that field, and answers `200 {id, cells}` (or `422` `{message, errors: {column: [text]}}` on an unknown/non-editable column or invalid value, `403`, `404` or `409`).
+
+With `table.reorderable` set to the order key, visitors who may update the resource (`{screen}.update`) can drag rows and send `POST {p}/api/{resource}/reorder` with `{ids: [string]}` (and `X-XSRF-TOKEN`). All order updates run in one transaction and answer `200 {message}` (`403` if unauthorized, `422` if `ids` is empty or invalid, `404` if any record is missing).
+
+With `table.exportable` true, `GET {p}/api/{resource}/export` streams a CSV (`Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="{resource}.csv"`) applying the same `tab`, `search`, `sort`, `group`, `groupDir` and `filter.{key}` parameters and enforcing `{screen}.view` and record scoping. The file begins with a UTF-8 BOM (`\xEF\xBB\xBF`) so Excel opens Unicode text cleanly, and neutralizes spreadsheet formulas by prefixing any cell whose value starts with `=`, `+`, `-`, `@`, `\t` or `\r` with a single quote (`'`).
+
+With `table.importable` (`{columns: [{key, label, required}]}`), visitors who may create records (`{screen}.create`) may upload a CSV via `POST {p}/api/{resource}/import` (`multipart/form-data` with `file`). The server strips an optional UTF-8 BOM, matches headers by `key` or `label`, checks `required` columns, validates every row against the resource's rules, and answers `200 {imported, skipped, errors}` where `errors` is `[{row, message}]` (1-based data row index). A missing file, malformed CSV, or missing required header answers 422; unauthorized visitors answer 403.
 
 `bulk` are actions for several records, with the keys of `actions`. `can.bulk` of a row says which of them may run on it.
 The request is `{ids: [text]}` with at most 500, or `{all: true}` for every record that the address's search and filters find, at most 5000.
@@ -124,22 +173,35 @@ A column's `look` holds how it shows a value. Every key is optional:
 | `copyable` | A click copies the value |
 | `description` | Small text below, in the cell `{key}:description` |
 | `toggleable`, `hidden` | People may hide it; it starts hidden |
-| `colors` | For a badge: value to `gray`, `primary`, `info`, `success`, `warning` or `danger` |
+| `colors` | For a badge: value to `gray`, `primary`, `info`, `success`, `warning`, `danger`, `indigo`, `purple`, `rose`, `orange`, `teal` or `cyan` |
 | `labels` | For a badge: value to the text it shows. Without it, a badge of a field with options shows their labels |
+| `icon`, `iconAfter`, `iconColors` | Panel icon name shown beside the value; place it after the text; value to a tone for the icon |
 | `size`, `round` | For a picture |
 
 Column types are `text`, `badge`, `boolean`, `image`, `color` and a plugin's own.
 
+## Data resources
+
+A resource in `resources` does not have to come from a database model. A non-model `Data` resource is backed by any source (an in-memory list, computed rows, external API or custom store) and serves the exact same `/api/panel` definition and resource endpoints (`GET {p}/api/{resource}`, `GET {p}/api/{resource}/{id}`, and optionally create, update, delete, cell edit, reorder, actions, export and import when handlers are provided).
+
+- Every row's `id` is still a string (Rule 1).
+- Pagination, `sort`, `search`, `filters`, `tabs`, `groups` and `summaries` follow the same protocol rules: unknown parameters answer 422, missing records answer 404, and access checks answer 403.
+- Read-only `Data` resources set `canCreate` false and `can.edit` / `can.delete` false, with an empty `form.items` list.
+
 ## Forms
 
 `form` of a resource has `items`, `columns` and `width` (`sm`, `md`, `lg`, `xl`, `full`). An item is `{field: key}` or a group:
-`{type, heading, description, columns, span, collapsible, collapsed, aside, compact, visibleWhen, items}`, where `type` is
-`section`, `fieldset`, `grid`, `tabs` or `tab`. `span` -1 is the whole row. On a narrow screen there is one column.
+`{type, heading, description, icon, color, badge, badgeColor, columns, span, collapsible, collapsed, aside, compact, skippable, visibleWhen, items}`, where `type` is
+`section`, `fieldset`, `grid`, `tabs`, `tab`, `callout`, `wizard` or `step`. `span` -1 is the whole row. On a narrow screen there is one column.
 `tabs` holds only `tab` groups, and a `tab` is only in `tabs`. One tab is shown at a time; a tab with an error opens and is marked.
+`wizard` holds only `step` groups, and a `step` is only in `wizard`. One step is shown at a time with Back/Next navigation; `skippable` lets the visitor advance past a step without filling its fields, and a step with an error opens and is marked.
+`callout` shows a notice box with optional `heading`, `description`, `icon`, `color` (a tone) and optional `items`.
+`section`, `tab` and `step` groups support `icon`, `badge` and `badgeColor` (a tone).
 
 | Field type | Value |
 |---|---|
 | `text`, `textarea` | Text. With `look.input` `number` a number, or null |
+| `rich` | Sanitized HTML prose (`toolbar`, `minHeight`, `maxHeight`) |
 | `checkbox`, `toggle` | `true` or `false` |
 | `select`, `radio`, `buttons`, `checkboxes` | See Selects. A list with `multiple`, which `checkboxes` always has |
 | `date` | `2026-01-31` or null |
@@ -147,17 +209,73 @@ Column types are `text`, `badge`, `boolean`, `image`, `color` and a plugin's own
 | `time` | `12:00`, `12:00:30` or null |
 | `hidden` | Goes back as it came. It is not secret |
 | `file` | A path on a storage disk, or a list of them with `file.multiple`; `""` for none. See Files |
+| `tags` | A list of strings (`separator`, `suggestions`, `minItems`, `maxItems`, `color`, `reorderable`) |
+| `keyvalue` | An object mapping string keys to string values (`keyLabel`, `valueLabel`, `keyPlaceholder`, `valuePlaceholder`, `addLabel`, `editableKeys`, `editableValues`, `reorderable`, `minItems`, `maxItems`) |
+| `repeater` | A list of objects matching `look.fields` (`fields`, `addLabel`, `itemLabel`, `minItems`, `maxItems`, `collapsible`, `collapsed`, `reorderable`, `cloneable`, `table`) |
+| `slider` | A number, or `[min, max]` with `look.range` (`min`, `max`, `step`, `range`, `marks`, `color`) |
+| `code` | Source code or structured text (`language`, `wrap`, `minHeight`, `maxHeight`, `copyable`) |
+| `markdown` | Markdown text (`toolbar`, `minHeight`, `maxHeight`) |
+| `otp` | One-time verification code text (`length`, `numeric`, `submitOnCompletion`) |
 
 A condition is `{field, values, not}`: the field has one of the values, or any without `values`. All conditions of a list must hold.
 `look` has only what is set: `helper`, `hint`, `placeholder`, `prefix`, `suffix`, `hiddenLabel`, `inlineLabel`, `labelAbove`, `autofocus`,
 `readOnly`, `required`, `input`, `inputMode`, `autocomplete`, `autocapitalize`, `mask`, `datalist`, `revealable`, `copyable`, `step`, `min`,
-`max`, `minLength`, `maxLength`, `rows`, `autosize`, `seconds`, `inline`, `grouped`, `selectAll`, `columns`, `colors`, `onColor`, `offColor`,
-`span`. These help the visitor; the form's rules must check the value.
+`max`, `minLength`, `maxLength`, `rows`, `autosize`, `minHeight`, `maxHeight`, `seconds`, `inline`, `grouped`, `selectAll`, `columns`, `colors`,
+`color`, `variant`, `size`, `onColor`, `offColor`, `span`, `fullWidth`, `toolbar`, `separator`, `suggestions`, `minItems`, `maxItems`,
+`keyLabel`, `valueLabel`, `keyPlaceholder`, `valuePlaceholder`, `addLabel`, `editableKeys`, `editableValues`, `reorderable`, `fields`,
+`itemLabel`, `collapsible`, `collapsed`, `cloneable`, `table`, `range`, `marks`, `language`, `wrap`, `length`, `numeric`, `submitOnCompletion`.
+`fullWidth` spans the field across all columns of the form; `minHeight` and `maxHeight` bound editor height in pixels. These help the visitor; the form's rules must check the value.
 
 `hiddenOn` and `disabledOn` list `create` and `edit`. The server decides them for each request. A field that is hidden on both is
 not in the definition, and its value is never sent. For a field the visitor may not change, a new record gets the default and an
 old one keeps its value, whatever was sent. Such a form must be a JSON object that is not empty: otherwise 415 or 422.
 If a kept value changes before the write, the answer is 409. A `password` is never sent to the browser and not part of `version`.
+
+## Infolists
+
+A resource may define a standalone `infolist` for viewing records: `{columns, entries, items}`.
+`columns` (`1`..`12`) sets the layout grid width, `entries` is the list of `infolistEntry` definitions and `items` (optional) arranges
+them using the same `place` layout items and groups as Forms (`section`, `fieldset`, `grid`, `tabs`, `tab`, `callout`, `wizard`, `step`),
+with `{field: key}` referencing an entry's `key`. When `items` is omitted, all `entries` appear in order.
+
+Each `infolistEntry` has `{key, label, type, look, visibleWhen, items}` (`key`, `label`, `type` required):
+
+| Entry type | Shows |
+|---|---|
+| `text` | Formatted text, dates, numbers or money (`format`, `decimals`, `currency`, `cents`, `prefix`, `suffix`, `limit`, `copyable`, `tooltip`, `placeholder`, `icon`, `iconAfter`) |
+| `badge` | Colored pill using `look.colors`, `look.labels`, `look.icon` and `look.iconColors` |
+| `boolean` | Check/cross or custom `look.labels` / `look.colors` |
+| `icon` | A panel icon name (from the value or `look.icon`) with optional `look.color` or `look.colors` |
+| `image` | A stored picture or image URL (`look.size`, `look.round`) |
+| `color` | A color swatch and code |
+| `keyvalue` | A map of string keys to string values (`look.keyLabel`, `look.valueLabel`, `look.empty`) |
+| `repeatable` | A list of nested objects rendered with `items` (an array of child `infolistEntry` definitions; supports `look.itemLabel`, `look.collapsible`, `look.collapsed`, `look.empty`) |
+| `rich` | Sanitized HTML prose |
+| `markdown` | Rendered Markdown text |
+| `code` | Monospaced source code (`look.language`, `look.wrap`, `look.copyable`, `look.minHeight`, `look.maxHeight`) |
+
+Entries also support layout and label options in `look` (`span`, `fullWidth`, `hiddenLabel`, `inlineLabel`, `labelAbove`) and
+client-side `visibleWhen` conditions (`[{field, values, not}]`) evaluated against the record's values.
+
+When `infolist` is set on a resource, `GET {p}/api/{resource}/{id}` includes `infolist` (`{key: value}` mapping entry keys to their
+resolved values, with the UI falling back to `cells` and `values` for keys not separately populated in `infolist`), and the View
+dialog, drawer or page renders `infolist` instead of the default field/column view.
+
+## Relation managers
+
+A resource may define `relations`, an array of child resource definitions (using the same schema as `resources[]`: `name`, `label`,
+`columns`, `fields`, `form`, `actions`, `canCreate`, `filters`, `bulk`, `sort`, `perPage`, `perPages`, `table`, and optional `icon`,
+`view`, `headerActions`, `tabs`, `groups`, `infolist`). Only relations the visitor may view are included in `/api/panel`.
+
+On a parent record's View (and Edit) screen, each entry in `relations` renders an embedded child table and CRUD/infolist/action UI
+scoped to the parent record `{id}`. Every endpoint under `{p}/api/{resource}/{id}/relations/{relation}/...` mirrors the
+corresponding `{p}/api/{resource}/...` endpoint with these additional rules:
+
+1. The server first checks `{resource}.view` (403) and resolves the parent record `{id}` under the parent resource's scoping rules (404 if missing or hidden).
+2. An unknown `{relation}` answers 404.
+3. All queries, exports, imports, creates, updates, cell edits, reorders, options, file uploads/downloads and actions are scoped to parent `{id}`.
+4. Reading, updating or acting on a `{childId}` that does not exist or does not belong to parent `{id}` answers 404.
+5. Relation permissions (`{resource}.relation.{relation}.view`, `.create`, `.update`, `.action.{name}`, `.bulk.{name}`) are enforced on every request (403).
 
 ## Files
 
@@ -175,11 +293,15 @@ when the visitor uploaded the path themselves and may use the field. Anything el
 every other file is downloaded. Both come with `Content-Security-Policy: sandbox` and `nosniff`, so an uploaded page can't run.
 An `image` column whose value is a path of a `file` field with the same key shows the picture from there.
 
-A file that is replaced or whose record is deleted stays on the disk. Delete it yourself when you need to.
+When a file from a `file` field is removed or replaced, or its record is deleted, the server deletes the old file from the
+field's folder after the database change commits (only paths in the field's own folder are deleted; if the database change fails,
+the file stays, and a deletion error does not undo the saved change). Configure `KeepFiles` (Go) / `keep_files` (Rust) — the
+`keepFiles` behavior — to keep old files on disk when replaced, removed, or when the record is deleted (this option stays on
+the server and is not emitted in the `file` JSON object). Files uploaded before a form is saved stay on disk if the form is never saved.
 
 ## Selects
 
-A `select` field has `options`, a list of `{value, label, group, description, disabled}`. Only the first two are required.
+A `select` field (and `radio`, `buttons`, `checkboxes`) has `options`, a list of `{value, label, group, description, disabled, icon}`. Only the first two are required; `icon` is an optional panel icon name shown with the choice.
 A value is text, a whole number, true or false, and a form sends it back as that same type. `multiple` sends a list.
 `default` is what a new record starts with: text, or a list of texts with `multiple`. How a select works is in `select`:
 
@@ -226,15 +348,24 @@ An unknown widget answers 404, one the visitor may not see 403. `panel`, `dashbo
 | Type | Answer |
 |---|---|
 | `stats` | `{stats: [{label, value, note, screen, href, icon, color, chart}]}`. `value` is a number or text. `color` is a tone or empty and colors `note` and `chart`, a list of finite numbers drawn as a small line. The text may be empty |
-| `bar`, `line`, `column`, `doughnut` | `{points: [{label, value, href}]}`. `value` is a finite number, for `doughnut` not below zero. `href` may be empty |
-| `bar`, `line`, `column` with series | `{labels: [...], series: [{label, values: [...]}]}`. At most 4 series, each with one finite number per label |
+| `bar`, `line`, `column`, `doughnut`, `pie` | `{points: [{label, value, href}]}`. `value` is a finite number, for `doughnut` and `pie` not below zero. `href` may be empty |
+| `bar`, `line`, `column`, `area` with series | `{labels: [...], series: [{label, values: [...], color?}]}` (or for `area`, `{labels?: [...], series: [{label, data: [...], color?}], stacked?: boolean}`). At most 4 series, each with one finite number per label |
 | `list` | `{columns: [{key, label, type}], rows: [{id, cells}]}` |
 
-A list loads its relationships up front (rule 9) and never has more rows than its limit. A `doughnut` past 4 slices
+A list loads its relationships up front (rule 9) and never has more rows than its limit. A `doughnut` or `pie` past 4 slices
 shows the smallest together as "Other"; its table shows each one.
 
-A widget in the panel definition also has `screen` and `links`. With a `screen` that the visitor may see, a list's rows
-open their records there. `links` are `[{label, href}]` at the widget's top corner, such as "View all".
+A widget in the panel definition also has `screen`, `links`, and optional `empty`, `filters`, `deferFilters` and `assistive`.
+With a `screen` that the visitor may see, a list's rows open their records there. `links` are `[{label, href}]` at the
+widget's top corner, such as "View all". `empty` overrides the default empty-state text when the widget has no data.
+`assistive` provides an accessible screen-reader description for the widget or chart.
+
+`filters` on a widget is a list of `{name, label, type?, options?, select?, default?}` (matching panel filter/choice options;
+`key` may be used equivalently to `name`, and `type` defaults to `select`). With `deferFilters` true, changing widget filters
+waits until Apply is clicked before reloading. When requesting `GET {p}/api/dashboard/{widget}` (or
+`GET {p}/api/{page}/widgets/{widget}`), chosen filter values are sent alongside `?from=...&to=...` using `filter.{name}=...`
+(repeated for multi-value filters, matching table `filter.{key}`); backends may also accept `filter_{name}=...` or a JSON
+`filters` query parameter. Unknown filter names or invalid values answer 422.
 
 An `href` is an address in the panel, such as `orders/12`, or one starting with `http:`, `https:`, `mailto:`, `/` or `#`.
 A screen's address can choose what its table starts with: `orders?search=ada&sort=-total&filter.status=pending`. Filters
@@ -277,7 +408,7 @@ protocol version or an unknown component type stops the application.
 Names that a plugin brings start with its id: component `stars/average`, preset `stars/night`.
 A custom component may have `props`, an object from the server.
 
-`plugins` in the panel definition lists `{id, name, version, script, style}`. The last two are paths, or empty.
+`plugins` in the panel definition lists `{id, name, version, script, style, replaces, bars, hooks?}`. `script` and `style` are paths, or empty.
 The script is a JavaScript module. Its default export is called once with:
 
 | Name | What it is |
@@ -289,6 +420,7 @@ The script is a JavaScript module. Its default export is called once with:
 | `widget(name, component)` | Gets `{data}`, what the widget's server code answered |
 | `page(name, component)` | Gets `{data, path, href, reload}`, see Pages |
 | `bar(name, component)` | A button in the topbar. Gets `{place}`, `topbar` or `side`, see Topbar |
+| `hook(name, component)` | Registers a component at a render hook location; gets `{hook, ...context}`, see Render hooks |
 | `api(path, {method, body, signal})` | Asks one of the plugin's own routes, such as `/hello`, and sends the CSRF token. Fails with `status`, `message` and `errors` |
 | `replace(part, component)` | Replaces a part of the UI, see below |
 
@@ -352,23 +484,38 @@ If the component breaks, `Default` is shown.
 |---|---|
 | `nav` | `{name, items: [{name, label, href, current, icon, group}], layout, mode, onMode, rail, logo, logoDark, collapsible}`. Larakit has its own theme button. A replaced menu is never narrowed (`rail`). Without `onMode` the mode is fixed |
 | `topbar` | `{start, Tools}`. `start` is the menu or its button, `<Tools />` everything at the end |
+| `header` | `{title, description, breadcrumb, actions}` rendered at the top of resources, pages and dashboards |
+| `breadcrumb` | `{items: [{label, href, onClick, current}]}` on record view/edit pages |
 | `table` | `{resource, columns, rows, loading, actions, sort, onSort(key), onEdit(id), onView(id), onAction(id, name), Cell, selected, onSelect(ids), empty, striped, iconActions, viewButton, editButton}`. `onView` is there only with `view`. Use `<Cell column row>`. `row.can` says which buttons to show |
-| `form` | `{resource, id, fields, Field, layout}`. Use `<Field name>`. `id` is null for a new record |
-| `dashboard` | `{widgets, Widget}`. Use `<Widget name>` |
-| `loading` | `{kind, widgetType, columns}` where `kind` is `panel`, `table`, `form`, `widget`, `page` or `inline` |
+| `cell` | `{column, row, value}` for each table or list widget cell |
+| `badge` | `{label, color, title, value, className}` rendered by badge columns and active filter chips |
 | `empty` | `{heading, description, resource}` rendered when a table has no matching rows |
+| `pagination` | `{page, lastPage, perPage, perPages, total, from, to, onPage, onPerPage}` in the table footer |
+| `filters` | `{resource, chosen, words, onChange}` filter trigger and popover |
+| `form` | `{resource, id, fields, Field, layout}`. Use `<Field name>`. `id` is null for a new record |
+| `field` | `{field, id, errorId, value, errors, disabled, required, children}` wrapping each form control |
+| `button` | `{label, icon, color, variant, size, danger, iconOnly, disabled, type, dataLk, onClick, children}` for panel & action buttons |
+| `section` | `{group, heading, description, collapsible, open, aside, compact, wrong, onToggle, children}` for sections and fieldsets |
+| `tabs` | `{tabs: [{heading, wrong, content}], active, onSelect}` for tabbed form layouts |
+| `modal` | `{kind, layout, widthClass, titleId, onClose, children}` for form dialogs, drawers and confirm prompts |
+| `dashboard` | `{widgets, Widget}`. Use `<Widget name>` |
+| `widget` | `{widget, loading, error, stale, onRetry, children}` wrapping each widget card |
+| `stat` | `{stat, href}` for each stat item in a stats widget |
+| `toast` | `{id, text, bad, onClose}` for toast notifications |
+| `loading` | `{kind, widgetType, columns}` where `kind` is `panel`, `table`, `form`, `widget`, `page` or `inline` |
 
 Search, pages, saving, errors and edit conflicts stay with Larakit. The server checks every request, whatever a component shows.
 
 ## Topbar
 
 `layout.topbar` is `on` or `off`. Without it, its buttons and the user menu are at the bottom of the side menu.
-From left to right: the menu button, plugins' `bars`, `links`, the bell, the user menu.
+From left to right: the menu button, plugins' `bars`, `topbarActions`, `links`, the bell, the user menu.
 
 | Key | Meaning |
 |---|---|
 | `user` | `{name, detail, avatar}` or null. Then there is no user menu, and the theme has a button of its own |
-| `userMenu`, `links` | `{label, href, icon, post}`. `href` starts with `/`, `#/` or `https://`. `post` sends a POST with the CSRF token, then follows a redirect, shows `message` or loads the page again. A panel that signs people out ends `userMenu` with `Log out`, a POST to `{path}/logout` |
+| `userMenu`, `links` | `{label, href, icon, post, color?, variant?, size?, badge?, badgeColor?, iconOnly?}`. `href` starts with `/`, `#/` or `https://`. `post` sends a POST with the CSRF token, then follows a redirect, shows `message` or loads the page again. Optional styling fields match panel buttons: `color` (a tone), `variant` (`solid`, `soft`, `outline`, `ghost`, `link`), `size` (`xs`, `sm`, `md`, `lg`), `badge` (text), `badgeColor` (a tone), and `iconOnly` (boolean). A panel that signs people out ends `userMenu` with `Log out`, a POST to `{path}/logout` |
+| `topbarActions` | Optional list of panel actions (`{name, label, confirm, danger, icon?, color?, variant?, size?, iconOnly?, form?, ...}`) shown in the topbar (only those the visitor may run). Invoked via `POST {p}/api/topbar/actions/{action}` with `X-XSRF-TOKEN`, answering `200 {message?}` (permission `topbar.action.{name}`) |
 | `notifications` | `{poll}` in seconds, or null for no bell |
 | `logo`, `logoDark`, `icons` | Paths on this site. Own icons: a name and an SVG path, 24 by 24 |
 
@@ -376,6 +523,39 @@ A notification is `{id, title, body, icon, color, href, at, read}`. At most 100 
 `icon` and `group` of a resource and a page are for the menu; an action has `icon` too. An unknown icon stops the application.
 
 A plugin lists `bars` and adds them with `bar(name, component)`. The component gets `place`, `topbar` or `side`. The class `tool` makes it look like the others.
+
+## Render hooks
+
+Panels and plugins can inject UI elements into 22 canonical render hook locations across the shell and screens:
+
+| Area | Hook names |
+|---|---|
+| Topbar | `topbar.start`, `topbar.before-search`, `topbar.after-search`, `topbar.end` |
+| Sidebar | `sidebar.header`, `sidebar.nav.start`, `sidebar.nav.end`, `sidebar.footer` |
+| Content | `content.start`, `content.end` |
+| Page header | `page.header.actions.before`, `page.header.actions.after` |
+| Table | `table.toolbar.start`, `table.toolbar.end`, `table.before`, `table.after` |
+| Form | `form.before`, `form.after` |
+| Infolist | `infolist.before`, `infolist.after` |
+| Body | `body.start`, `body.end` |
+
+### Server-side `hooks` payload
+
+`GET {p}/api/panel` may include an optional `hooks` object mapping any of the 22 hook names to an array of hook items rendered at that slot:
+
+| Item `type` | Shape |
+|---|---|
+| `button` (default when `type` is omitted) | `{type?: "button", label, href, icon?, color?, variant?, size?, badge?, badgeColor?, iconOnly?, post?}` |
+| `action` | `{type: "action", action}` where `action` follows the panel action schema and posts to `POST {p}/api/hooks/actions/{action}` with `X-XSRF-TOKEN`, answering `200 {message?}` (permission `hook.action.{name}`) |
+| `badge` | `{type: "badge", label, icon?, color?, href?}` |
+| `banner` | `{type: "banner", title, description?, icon?, color?}` |
+| `text` | `{type: "text", text, icon?, color?}` |
+
+Server-side hook actions only appear when the visitor has `hook.action.{name}`; unauthorized or unknown hook actions answer `403` / `404` on `POST {p}/api/hooks/actions/{action}`.
+
+### Plugin `api.hook(name, component)`
+
+A plugin declares the hook locations it attaches to in `larakit.json` under `hooks` (array of canonical hook names; `/api/panel` echoes `hooks` on each entry in `plugins[]`). In the plugin module's default export, call `hook(name, component)` for each declared hook name. Multiple plugins and server-side `hooks` items may target the same location and render in registration order. The component receives `{hook, ...context}` (for example `resource` or `id` when rendered inside a resource table, form or infolist), and is wrapped in an error boundary so a failing hook component does not break the surrounding view.
 
 ## Permissions
 
@@ -387,10 +567,13 @@ Every check asks one function, `Panel.Can` in Go and `Panel::can` in Rust, by na
 | `{screen}.create`, `{screen}.update` | The form, and adding an option to a select. Only with a form |
 | `{screen}.action.{name}` | One action, and the bulk action of the same name |
 | `{screen}.bulk.{name}` | A bulk action without an action of the same name |
+| `{resource}.relation.{relation}.view`, `.create`, `.update`, `.action.{name}`, `.bulk.{name}` | A relation manager on a parent record (checked after `{resource}.view`) |
 | `page.{page}` | A page of the panel, its widgets and its buttons |
 | `page.{page}.action.{name}` | One button of a page of the panel |
 | `page.{plugin}/{page}` | A plugin's page |
 | `widget.{name}` | A dashboard widget |
+| `topbar.action.{name}` | A topbar action (`POST {p}/api/topbar/actions/{action}`) |
+| `hook.action.{name}` | A render hook action (`POST {p}/api/hooks/actions/{action}`) |
 | `notifications` | The bell |
 
 A screen nobody may see is left out of `resources`. Its addresses answer 403; a record that `AllowViewRecord` hides answers 404.
@@ -402,19 +585,51 @@ empty panel. A super admin, decided in code, has every permission but still foll
 If the permissions can't be read, nothing is given. A role that is given or taken counts from the next request.
 The panel brings the migration of these tables itself, only when roles are on. `larakit install` and
 `larakit roles install` / `roles remove` write and remove the setting; removing it keeps the tables and rows.
+When multi-tenancy is active, `larakit_roles` and `larakit_role_users` are scoped by the active tenant so role definitions
+and permissions apply per tenant.
 
-With the Roles screen on, `/api/panel` has `roles: {icon}`, and these addresses need the `roles` permission:
-`GET`/`POST {p}/api/roles`, `PUT`/`DELETE {p}/api/roles/{role}`, `GET {p}/api/roles/people?q=` (people to choose),
-`GET`/`POST {p}/api/roles/{role}/users`, `DELETE {p}/api/roles/{role}/users/{user}`, and
-`GET {p}/api/roles/person?id=` with `{person: {id, name, detail}, super, roles: [{name, label, permissions}]}`: what
-someone can do and why. `super` is true for an id among the super admins in code, and for the visitor when the check in
-code says so; for anyone else such a check can't be asked. See `conformance/roles.json`.
+### Roles screen
 
-A preview shows the panel as a role sees it. The UI sends `X-Larakit-As: {role}` with every API request. It counts
-only when the visitor may use the Roles screen and has every permission of that role; otherwise it is ignored. Then
-the visitor has exactly that role's permissions and is not a super admin, `/api/panel` has
-`preview: {role, label}` (otherwise `null`), and every API request other than `GET` and `HEAD` answers 403 with a
-`message`, so nothing is saved. Rules in code that look at who the visitor is still see the visitor.
+Panels using `Roles` may add the built-in roles screen with `Panel.RolesScreen()` (Go) or `Panel::roles_screen()`
+(Rust). It is a screen like the others, named `roles` unless its slug says otherwise: it is in `resources` of
+`/api/panel` for visitors who may see it, and its addresses answer as a resource's do.
+
+- `GET {p}/api/roles?page&perPage&sort&search` answers `{data: [{id, cells: {name, label, permissions_count, users_count}, can}], total, page, lastPage}`. `sort` is `name` or `label`, with `-` for the other direction.
+- `POST {p}/api/roles` takes `{name, label, permissions}` and answers `201 {id}`, or 422 for an empty name or label, a name already taken, or an unknown permission.
+- `GET {p}/api/roles/{id}` answers `{id, version, values: {name, label, permissions}, cells, can}`.
+- `PUT {p}/api/roles/{id}` takes `{label, permissions}` with `X-Larakit-Version`: 428 without it, 409 `{message, version, values}` when the role changed since.
+- `POST {p}/api/roles/{id}/actions/delete` answers `{message}`; `POST {p}/api/roles/bulk/delete` takes `{ids}` (at most 500).
+
+They need `roles.view`, and `roles.create`, `roles.update` or `roles.action.delete` to change something. A permission
+the visitor doesn't have is left out when they save a role. A role with a permission the visitor doesn't have answers
+403 to a change or a delete, a bulk delete skips it, and its `can` says so. With multi-tenancy, roles belong to the
+active tenant. See `conformance/roles.json` and `conformance/attacks.json`.
+
+A `checkboxes` field with `RolesField` (Go) / `roles_field` (Rust) gives a person roles in their own form. Its
+`options` are the roles; one that has a permission the visitor lacks has `disabled: true` and is kept as it was. It is
+shown only to visitors who may update roles, and nobody can change their own roles (422).
+
+## Multi-tenancy
+
+Multi-tenancy is optional. When enabled on a panel, `GET {p}/api/panel` includes `tenancy`:
+
+```json
+{
+  "enabled": true,
+  "tenants": [
+    { "id": "1", "name": "Acme Corp", "slug": "acme", "avatar": "", "color": "primary", "active": true }
+  ]
+}
+```
+
+Each entry in `tenants` lists a tenant the authenticated visitor belongs to (`id` and `name` required; `slug`, `avatar`, `color`,
+and `active` optional). When tenancy is disabled, `tenancy` is omitted from `/api/panel`.
+
+Clients and the UI send the active tenant id in the `X-Larakit-Tenant` request header on API requests. When switching tenants,
+the UI updates `X-Larakit-Tenant`, reloads `/api/panel`, and refreshes the current screen. On every API request when tenancy
+is active, the server validates that the visitor belongs to the tenant named in `X-Larakit-Tenant` and answers `403` if the
+tenant id is invalid or unauthorized. All resource queries, writes, relation managers, dashboard widgets, badges, global search,
+notifications, and tenant-scoped `larakit_roles` are isolated to the active tenant.
 
 ## Layout
 

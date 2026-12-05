@@ -7,19 +7,11 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - The server's own messages are in the visitor's language: validation errors, the Roles screen's messages, the
   default Delete action and its confirmation, and the built-in permission names. They come from the same language files,
   under keys that start with `server.` and `roles.`. Every text is now in all 64 languages, and a test keeps it so.
-- A Roles screen: `Screen: true` in Go and `.screen()` in Rust, next to roles in the database. It shows the roles with
-  how many people have each, their permissions grouped and searchable with "All", "View only" and "None", and the
-  people who have a role. Roles can be created, copied and deleted, and given or taken there. It needs the `roles`
-  permission; nobody can give a permission they don't have or change their own roles. People come from `users` by
-  default, and `People` (Rust: `.people(...)`) picks another table. `larakit install` asks whether to add it. See
-  [Permissions](docs/permissions.md#the-roles-screen).
-- Saving a role on the Roles screen first shows what changes: the permissions it gets and loses, and how many people
-  have it.
-- A "People" tab on the Roles screen shows what someone can do and why: their roles, and each permission with the roles
-  that give it. Its address is `#/roles?person=<id>`, and the names in a role's people open it.
-- "See the panel as this role" on the Roles screen opens the panel as a role sees it, with a bar that ends the
-  preview. Nothing can be saved during it, and it works only for a role the visitor fully has. The UI sends
-  `X-Larakit-As`, and `/api/panel` answers with `preview`.
+- The Roles screen no longer lets anyone make a role stronger than themselves: a permission the visitor doesn't have
+  is left out when they save a role, and a role that has one can't be changed or deleted by them (403; a bulk delete
+  skips it). Unknown permissions are refused. Its texts are translated, and Go and Rust now answer the same: roles by
+  id, `permissions_count` and `users_count` columns, and `X-Larakit-Version` needed to save. Rust's `RolesScreen` gets
+  `.slug(...)` and `.allow(...)`, as Go has.
 - Security review (LA-248). `protocol/conformance/attacks.json` tries what someone might do to get more than they were
   given, in both languages. Fixed on the way:
   - A file is sent only through a record the visitor may see that has it, or to the visitor who uploaded it. The UI
@@ -29,7 +21,6 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
     would mean nothing there.
   - A `List` widget that opens a screen is shown only to visitors who may see that screen.
   - HTML, SVG, XML and JavaScript uploads need their exact kind in `Accept`; `image/*` no longer takes SVG.
-  - "You can't change your own roles" also holds for an id with a space or another letter case.
   - The options of a remote select are only for those who fill in the form. A visitor who only looks gets the labels
     of what a record they see has, with `&record=`, which the UI sends.
   - Adding an option to a select also asks `AllowCreate`.
@@ -39,13 +30,25 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - Rust: `.super_admins([...])` now adds to `.super_admin(...)` instead of replacing it, as `SuperAdmins` and `Super`
   do in Go.
 - A roles field for a person's form: `RolesField("Roles")` in Go and `roles_field("Roles")` in Rust. It lists the
-  roles as checkboxes and saves them with the record, with the rules of the Roles screen. See
+  roles as checkboxes and saves them with the record, with the rules of the Roles screen; nobody can change their own
+  roles, also with an id that differs only by a space or letter case. See
   [Roles in a person's form](docs/permissions.md#roles-in-a-persons-form).
 - The HTML of a rich editor is now cleaned on the server too, before the input is validated, with the same tags the
   panel allows. Until now only the browser cleaned it, so a request sent around the panel could save a script. Go
   uses [bluemonday](https://github.com/microcosm-cc/bluemonday), Rust uses [ammonia](https://crates.io/crates/ammonia).
 - Dependencies are checked for known vulnerabilities on every pull request and once a week: `govulncheck`,
   `cargo audit` and `npm audit`. [SECURITY.md](SECURITY.md) says what to report and what helps.
+
+## 0.3.0 (2026-12-05)
+
+- **Rich button system & ToggleButtons**: Added 12 semantic color tones (`gray`, `primary`, `info`, `success`, `warning`, `danger`, `indigo`, `purple`, `rose`, `orange`, `teal`, `cyan`), 5 style variants (`solid`, `soft`, `outline`, `ghost`, `link`), 4 sizes (`xs`, `sm`, `md`, `lg`), `IconOnly` buttons, and `ToggleButtons` with `Solid`/`Soft`/`Outline`, `FullWidth`, and `Choice.Icon` support.
+- **shadcn-style theming & replaceable UI slots**: Added 33 CSS design tokens with `@layer` cascade, `npx larakit theme list|publish`, and 22 replaceable UI slots (`npx larakit ui list|publish`, including `tenantSwitcher`) using `<Slot part="...">` and `Default` wrapper props.
+- **Form fields & layout groups**: Added `TagsInput`, `KeyValue`, `Repeater` (card and `Table()` modes), `Slider` (single and `Range()` dual-handle with marks), `CodeEditor`, `MarkdownEditor` (HTML-escaped preview), and `OneTimeCode`, plus `Callout`, `Wizard`, and `Step` layout containers, `RichEditor.MinHeight`/`MaxHeight`, and `Section`/`Tab` icons and badges.
+- **Table power features & Data screens**: Added Table `Tabs` with live `tabCounts`, SQL + `<tfoot>` column `Summarize` (`Sum`, `Avg`, `Min`, `Max`, `Count`), inline editable columns (`EditableToggle`, `EditableSelect`, `EditableText`, `EditableNumber` via `PATCH /{resource}/{id}/cell`), row `Groups` / `DefaultGroup`, drag-and-drop `Reorderable`, UTF-8 BOM & formula-safe CSV `Exportable` / `Importable`, `DeferFilters` / `FiltersLayout` (`popover`, `above`, `modal`), column `Icon` / `IconAfter` / `IconColors`, and custom non-model `Data[Row]` (Go) / `DataResource` (Rust) screens.
+- **Infolists, Relation Managers & modal upgrades**: Added standalone `Infolist` (`Text`, `Badge`, `Bool`, `Icon`, `Image`, `Color`, `KeyValue`, `Repeatable`, `Rich`, `Markdown`, `Code` entries + shared layout groups + `AllowSee`), scoped `HasMany` / `Relation` managers with parent isolation and child CRUD, and `SlideOver` / `ModalEyebrow` / `ModalDescription` / `ModalWidth` / `SubmitLabel` / `CancelLabel` action modal customization.
+- **Multi-tenancy, RolesScreen, widgets & request-aware Rust closures**: Added `Panel.Tenancy` / `Panel::tenancy` with `X-Larakit-Tenant` validation (`403` guard), `CurrentTenant` / `larakit::tenant`, tenant-scoped roles, opt-in `Panel.RolesScreen()` / `Panel::roles_screen()`, `PieChart`, `AreaChart`, `AreaSeries`, widget `Empty`/`Filters`/`DeferFilters`/`Assistive`/`WidgetFilter`, and Rust `*_with_request` builders (`navigation_badge_with_request`, `load_with_request`, `form_with_request`, `*_with_request` widgets and actions).
+- **Native topbar styling, TopbarActions & 22 Render Hooks**: Added styled native `Link` options (`Color`, `Variant`, `Size`, `Badge`, `BadgeColor`, `IconOnly`), native `TopbarActions` (`POST {p}/api/topbar/actions/{action}`), and 22 canonical render hooks supporting both zero-JS server items (`HookButton`, `HookAction`, `HookBadge`, `HookBanner`, `HookText`) and plugin components (`api.hook(name, Component)`).
+- **CLI DX, AI Skills & Multilingual READMEs**: Added `npx larakit make resource|page|widget`, `npx larakit hooks list|publish`, `npx larakit skills list|install`, 10 bundled AI agent `SKILL.md` guides + `AGENTS.md`, English default README, and 6 translated READMEs (`tr`, `es`, `de`, `fr`, `ja`, `zh-CN`).
 
 ## 0.2.0 (2026-12-05)
 

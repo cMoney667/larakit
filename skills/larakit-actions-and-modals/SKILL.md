@@ -1,0 +1,140 @@
+---
+name: larakit-actions-and-modals
+description: Complete guide to Larakit actions and modals in Go and Rust — Row, Bulk, Header, Page, Topbar, and Hook actions; Confirm, Danger, Ask forms, SlideOver drawers, ModalWidth/Eyebrow/Description/Labels, Authorize callbacks, and exact permission string conventions.
+---
+
+# Larakit Actions & Modals
+
+## 1. Action Scopes (Where Actions Live)
+
+| Scope | Go Constructor & Attach | Rust Constructor & Attach | Target |
+|---|---|---|---|
+| **Row action** | `action.New[M](...)` / `larakit.Ask[M, In](...)` -> `Resource.Actions(...)` | `Action::new(...)` / `Action::ask(...)` -> `Resource::actions([...])` | One record `M` |
+| **Bulk action** | `action.NewBulk[M](...)` -> `Resource.BulkActions(...)` | `Bulk::new(...)` / `Bulk::new_with_request(...)` -> `Resource::bulk_actions([...])` | Selected records (up to 500 named or 5000 filtered `"all"`) |
+| **Resource header** | `larakit.HeaderAction(...)` / `larakit.HeaderAsk(...)` -> `Resource.HeaderActions(...)` | `Action::new(..., \|_: ()\| ...)` / `Action::ask(...)` -> `Resource::header_actions([...])` | `None` / `()` |
+| **Page header** | `larakit.HeaderAction(...)` / `larakit.HeaderAsk(...)` -> `Page.Actions(...)` | `Action::new(..., \|_: ()\| ...)` / `Action::ask(...)` -> `Page::actions([...])` | `None` / `()` |
+| **Topbar action** | `larakit.HeaderAction(...)` / `larakit.HeaderAsk(...)` -> `Panel.TopbarAction(...)` | `Action::new(..., \|_: ()\| ...)` / `Action::ask(...)` -> `Panel::topbar_action(...)` | `None` / `()` |
+| **Render hook action** | `larakit.HookAction(HeaderAction/HeaderAsk)` -> `Panel.RenderHook(slot, ...)` | `HookItem::action(Action::new/ask)` -> `Panel::render_hook(slot, ...)` | `None` / `()` |
+
+---
+
+## 2. Modal Customization, Confirmation & `Ask` Forms
+
+Every `Action` and `Bulk` supports rich modal & button customization:
+
+### Modal & Placement Modifiers
+- `.Confirm("Are you sure?")` / `.confirm("Are you sure?")` — opens a confirmation modal before executing.
+- `.Danger()` / `.danger()` — marks destructive styling.
+- `.SlideOver()` / `.slide_over()` — opens the confirm or `Ask` modal as a right-hand slide-over drawer.
+- `.ModalEyebrow("Workflow")` / `.modal_eyebrow("Workflow")` — small uppercase label above modal title.
+- `.ModalDescription("This notifies subscribers.")` / `.modal_description(...)` — explanatory copy below modal title.
+- `.ModalWidth("lg")` / `.modal_width("lg")` — one of `sm`, `md`, `lg`, `xl`, `2xl`, `full`.
+- `.ModalSubmitLabel("Publish now")` / `.modal_submit_label(...)` — overrides submit button text.
+- `.ModalCancelLabel("Keep draft")` / `.modal_cancel_label(...)` — overrides cancel button text.
+- **Row placement:** `.InMenu()` / `.in_menu()` (force into `⋮` menu) or `.Outside()` / `.outside()` (force inline row button).
+- **Authorization:** `.Authorize(fn)` / `.authorize(fn)` — checked per record (and for bulk, skipped records are excluded; returns 403 if none allowed).
+
+### Go Example (`Ask` + `SlideOver` + `Bulk`)
+```go
+posts.
+	Actions(
+		larakit.Ask("reject", "Reject",
+			func(ctx context.Context, p *models.Post, in RejectInput) (string, error) {
+				p.Status = "rejected"
+				p.Reason = in.Reason
+				return "Post rejected.", model.Save(ctx, p)
+			},
+			larakit.Textarea("reason", "Reason").Required().Rows(4),
+		).
+			Icon("x").
+			Color("rose").
+			Outline().
+			SlideOver().
+			ModalEyebrow("Moderation").
+			ModalDescription("Explain why this post is being returned.").
+			ModalWidth("lg").
+			ModalSubmitLabel("Reject post").
+			ModalCancelLabel("Cancel").
+			Authorize(func(_ context.Context, p *models.Post) bool { return p.Status == "pending" }).
+			Outside(),
+	).
+	BulkActions(
+		action.NewBulk("archive", "Archive Selected",
+			func(ctx context.Context, items []*models.Post) (string, error) {
+				for _, p := range items {
+					p.Status = "archived"
+					if err := model.Save(ctx, p); err != nil {
+						return "", err
+					}
+				}
+				return fmt.Sprintf("%d archived.", len(items)), nil
+			},
+		).
+			Confirm("Archive the selected posts?").
+			Icon("archive").
+			Color("warning").
+			Soft(),
+	)
+```
+
+### Rust Example (`Action::ask_with_request` + `Bulk::new`)
+```rust
+use larakit::action::{Action, Bulk};
+use larakit::{nothing, textarea};
+
+posts
+    .actions([
+        Action::ask_with_request(
+            "reject",
+            "Reject",
+            [textarea("reason", "Reason", nothing).required().rows(4)],
+            |_req, mut post: Post, input: RejectInput| async move {
+                update!(post { status: "rejected".into(), reason: input.reason }).await?;
+                Ok("Post rejected.".to_owned())
+            },
+        )
+        .icon("x")
+        .color("rose")
+        .outline()
+        .slide_over()
+        .modal_eyebrow("Moderation")
+        .modal_description("Explain why this post is being returned.")
+        .modal_width("lg")
+        .modal_submit_label("Reject post")
+        .modal_cancel_label("Cancel")
+        .authorize(|_req, post: &Post| post.status == "pending")
+        .outside(),
+    ])
+    .bulk_actions([
+        Bulk::new("archive", "Archive Selected", |items: Vec<Post>| async move {
+            let count = items.len();
+            for mut post in items {
+                update!(post { status: "archived".into() }).await?;
+            }
+            Ok(format!("{count} archived."))
+        })
+        .confirm("Archive the selected posts?")
+        .icon("archive")
+        .color("warning")
+        .soft(),
+    ])
+```
+
+### `Ask` Form Restrictions
+Action forms (`Ask` / `HeaderAsk` / `Action::ask`) validate input via your `In` struct rules and support regular fields + repeater subfields, but **cannot** contain `FileUpload`, `HiddenField`, remote selects (`SelectFrom` / `SelectMany` / `SelectSearch`), or `Creating` fields (`Panel.Check()` rejects them).
+
+---
+
+## 3. Exact Permission String Conventions
+
+`Panel.Permissions()` / `Panel::permissions()` automatically registers every action permission:
+
+| Action Location | Permission String |
+|---|---|
+| Resource row action | `{screen}.action.{name}` |
+| Resource header action | `{screen}.action.{name}` (must not share a name with a row action) |
+| Resource bulk action | `{screen}.bulk.{name}` (or `{screen}.action.{name}` if a single action shares the same `{name}`, e.g., `delete`) |
+| Standalone page action | `page.{page}.action.{name}` |
+| Resource record page action | `{screen}.page.{page}.action.{name}` |
+| Topbar action | `topbar.action.{name}` |
+| Render hook action | `hook.action.{name}` |

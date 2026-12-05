@@ -25,10 +25,16 @@ const link = (specifier, from) => {
   return open(path);
 };
 
-const found = { column: new Map(), field: new Map(), widget: new Map(), page: new Map(), bar: new Map(), replace: new Map() };
+const found = { column: new Map(), field: new Map(), widget: new Map(), page: new Map(), bar: new Map(), replace: new Map(), hook: new Map() };
 let starting = true;
 const add = (place) => (name, component) => {
   if (!starting) return;
+  if (place === 'hook') {
+    const list = found.hook.get(name) ?? [];
+    list.push(component);
+    found.hook.set(name, list);
+    return;
+  }
   if (found[place].has(name)) say('warn', `${script}: the ${place} "${name}" is added twice`);
   found[place].set(name, component);
 };
@@ -38,7 +44,7 @@ async function load() {
   await module.link(link);
   await module.evaluate();
   if (typeof module.namespace.default !== 'function') throw new Error('its default export must be a function');
-  await module.namespace.default({ version: 1, React, column: add('column'), field: add('field'), widget: add('widget'), page: add('page'), bar: add('bar'), replace: add('replace'),
+  await module.namespace.default({ version: 1, React, column: add('column'), field: add('field'), widget: add('widget'), page: add('page'), bar: add('bar'), hook: add('hook'), replace: add('replace'),
     api: () => new Promise(() => {}) }); // there is no server to ask
 }
 
@@ -53,13 +59,14 @@ try {
 starting = false;
 
 const label = (place, name) => (place === 'replace' ? `the replaced ${name}` : `the ${place} "${name}"`);
+const isComponent = (part) => typeof part === 'function' || Boolean(part?.$$typeof);
 let complete = true;
 const wrong = (text) => { complete = false; say('fail', `${script}: ${text}`); };
 for (const place of Object.keys(found)) {
   for (const name of want[place]) if (!found[place].has(name)) wrong(`larakit.json lists ${label(place, name)}, but the script does not add it`);
   for (const [name, part] of found[place]) {
     if (!want[place].includes(name)) wrong(`the script adds ${label(place, name)}, but larakit.json does not list it`);
-    else if (typeof part !== 'function' && !part?.$$typeof) wrong(`${label(place, name)} is not a component`);
+    else if (place === 'hook' ? part.some((c) => !isComponent(c)) : !isComponent(part)) wrong(`${label(place, name)} is not a component`);
   }
 }
 if (!complete) process.exit(0);
@@ -78,14 +85,59 @@ const table = { resource: 'posts', columns: [{ key: 'title', label: 'Title', typ
 const form = { resource: 'posts', id: null, fields: ['title', 'status'].map((key) => ({ key, label: key, type: 'text' })), Field };
 const nav = { name: 'Panel', items: ['dashboard', 'posts'].map((name) => ({ name, label: name, href: '#/' + name, current: name === 'posts' })), layout: 'side', mode: 'light', onMode: none };
 const dashboard = { widgets: ['one', 'two'].map((name) => ({ name, label: name, type: 'stats', wide: false })), Widget };
+const header = { title: 'Posts', description: 'Manage posts' };
+const breadcrumb = { items: [{ label: 'Posts', href: '#/posts' }, { label: 'Edit', current: true }] };
+const cell = { column: { key: 'title', label: 'Title', type: 'text' }, row: { title: 'Hello' }, value: 'Hello' };
+const badge = { label: 'Published', color: 'success', value: 'published' };
+const empty = { heading: 'No posts yet', description: '', resource: 'posts' };
+const pagination = { page: 1, lastPage: 3, perPage: 25, perPages: [25, 50], total: 60, from: 1, to: 25, onPage: none, onPerPage: none };
+const filters = { resource: { name: 'posts', label: 'Posts', columns: [], fields: [], actions: [], canCreate: true, filters: [] }, chosen: {}, onChange: none };
+const field = { field: { key: 'title', label: 'Title', type: 'text' }, id: 'f-title', errorId: 'e-title', value: 'Hello', disabled: false, required: false, children: h('i', null, 'input') };
+const button = { label: 'Save', color: 'primary', variant: 'solid', size: 'md', onClick: none };
+const section = { group: { type: 'section', heading: 'Details', items: [] }, heading: 'Details', open: true, wrong: false, children: h('i', null, 'fields') };
+const tabs = { tabs: [{ heading: 'General', wrong: false, content: h('i', null, 'tab') }], active: 0, onSelect: none };
+const modal = { kind: 'form', layout: 'dialog', onClose: none, children: h('i', null, 'body') };
+const widget = { widget: { name: 'one', label: 'One', type: 'stats', wide: false, poll: 0 }, loading: false, error: '', stale: false, onRetry: none, children: h('i', null, 'stats') };
+const stat = { stat: { label: 'Posts', value: 3, note: '', screen: '' } };
+const toast = { id: 1, text: 'Saved', bad: false, onClose: none };
+const loading = { kind: 'table', columns: 2 };
+const tenantSwitcher = { tenants: [{ id: '1', name: 'Acme Corp' }, { id: '2', name: 'Beta' }], active: { id: '1', name: 'Acme Corp' }, onChange: none, rail: false };
 const samples = {
   nav: [nav, { ...nav, layout: 'top', mode: 'dark', onMode: undefined }, { ...nav, items: [] }],
-  table: [table, { ...table, sort: '-title' }, { ...table, rows: [], loading: true }, { ...table, rows: [], columns: [], actions: [] }],
-  form: [form, { ...form, id: '1' }, { ...form, fields: [] }],
   topbar: [{ start: h('button', { 'data-seen': 'start' }), Tools: () => h('i', { 'data-seen': 'tools' }) }],
+  tenantSwitcher: [tenantSwitcher, { ...tenantSwitcher, rail: true }],
+  header: [header],
+  breadcrumb: [breadcrumb],
+  table: [table, { ...table, sort: '-title' }, { ...table, rows: [], loading: true }, { ...table, rows: [], columns: [], actions: [] }],
+  cell: [cell],
+  badge: [badge],
+  empty: [empty],
+  pagination: [pagination],
+  filters: [filters],
+  form: [form, { ...form, id: '1' }, { ...form, fields: [] }],
+  field: [field],
+  button: [button, { ...button, variant: 'outline', color: 'indigo' }],
+  section: [section],
+  tabs: [tabs],
+  modal: [modal],
   dashboard: [dashboard, { ...dashboard, widgets: [] }],
+  widget: [widget],
+  stat: [stat],
+  toast: [toast, { ...toast, bad: true }],
+  loading: [loading],
 };
-const seen = (props) => [...(props.start ? ['start', 'tools'] : []).map((n) => [n, `data-seen="${n}"`]), ...(props.fields ?? []).map((f) => f.key), ...(props.widgets ?? []).map((w) => w.name)].map((n) => [n, `data-seen="${n}"`]).concat((props.items ?? []).map((i) => [i.name, `href="${i.href}"`]));
+const seen = (props) => [...(props.start ? ['start', 'tools'] : []), ...(props.fields ?? []).map((f) => f.key), ...(props.widgets ?? []).map((w) => w.name)].map((n) => [n, `data-seen="${n}"`]).concat((props.items ?? []).filter((i) => i.name).map((i) => [i.name, `href="${i.href}"`]));
+const hookPanel = {
+  protocol: 1,
+  name: 'Panel',
+  dates: 0,
+  layout: { nav: 'side', topbar: 'on', width: 'full', form: 'dialog' },
+  theme: { preset: 'ink', mode: 'light', tokens: {}, light: {}, dark: {} },
+  resources: [],
+  pages: [],
+  dashboard: [],
+  plugins: [],
+};
 const inputs = {
   replace: (name) => samples[name].flatMap((props) => [props, { ...props, resource: props.resource && 'other' }])
     .map((props) => ({ ...props, Default: () => h('div', null, ...seen(props).map(([n]) => h('a', { key: n, 'data-seen': n, href: '#/' + n }))) })),
@@ -95,6 +147,7 @@ const inputs = {
     .flatMap(({ value, props }) => [false, true].map((invalid) => ({ id: 'larakit-test', value, props: props ?? {}, invalid, onChange() {}, describedBy: invalid ? 'larakit-error' : undefined }))),
   widget: (name) => (examples.widgets?.[name] ?? []).map((data) => ({ data })),
   bar: () => ['topbar', 'side'].map((place) => ({ place })),
+  hook: (name) => [{ hook: name, panel: hookPanel, screen: 'posts', place: 'topbar' }],
   page: (name) => (examples.pages?.[name] ?? []).map(({ data, path }) => ({ data, path: path ?? '', href: (p) => '#/test/' + name + (p ? '/' + p : ''), reload: none })),
 };
 
@@ -102,10 +155,11 @@ for (const place of Object.keys(found)) for (const name of want[place]) {
   const title = place === 'replace' ? `replaced ${name}` : `${place} "${name}"`, all = inputs[place](name);
   if (!all.length) { say('skip', `${title}: add what its server code answers to larakit.test.json`); continue; }
   const problems = new Map();
-  for (const input of all) {
+  const components = place === 'hook' ? found.hook.get(name) : [found[place].get(name)];
+  for (const component of components) for (const input of all) {
     const note = (kind, text) => { if (!problems.has(text)) problems.set(text, [kind, input]); };
     try {
-      const html = renderToStaticMarkup(React.createElement(found[place].get(name), input));
+      const html = renderToStaticMarkup(React.createElement(component, input));
       if (place === 'replace') for (const [n, mark] of seen(input)) if (!html.includes(mark)) note('warn', `it leaves out ${n}`);
       if (place === 'field') {
         const has = (key, value) => new RegExp(`\\s${key}="([^"]*\\s)?${value}(\\s[^"]*)?"`).test(html);
@@ -120,6 +174,6 @@ for (const place of Object.keys(found)) for (const name of want[place]) {
     }
   }
   if (!problems.size) say('ok', title);
-  for (const [text, [kind, input]] of problems) say(kind, `${title}: ${text}${place === 'replace' ? '' : ` (with ${JSON.stringify(place === 'widget' || place === 'page' ? input.data : input.value)})`}`);
+  for (const [text, [kind, input]] of problems) say(kind, `${title}: ${text}${place === 'replace' || place === 'hook' ? '' : ` (with ${JSON.stringify(place === 'widget' || place === 'page' ? input.data : input.value)})`}`);
 }
 process.exit(0);

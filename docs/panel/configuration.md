@@ -55,6 +55,8 @@ pub fn panel() -> Panel {
 | `CSP` | `.csp(policy)` | The Content Security Policy of the panel's page |
 | `Can` | `.can(...)` | Permissions by name. See [Permissions](../permissions.md) |
 | `Roles` | `.roles(...)` | Roles kept in the database. See [Permissions](../permissions.md) |
+| `RolesScreen(...)` | `.roles_screen()`, `.roles_screen_with(...)` | Built-in `#/roles` management screen. See [Permissions](../permissions.md#built-in-roles-screen) |
+| `Tenancy(...)` | `.tenancy(...)` | Multi-tenant workspace switcher and scoping. See [Multi-tenancy](tenancy.md) |
 | `Plugins` | `.plugin(plugin)` | Plugins. See [Plugins](../plugins.md) |
 
 In Rust, call `.screen(...)` and `.plugin(...)` once for each screen or plugin. `.user_menu(...)`, `.links(...)` and

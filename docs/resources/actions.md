@@ -14,6 +14,9 @@ show a small form, and it tells people what it did.
 | On each row, for one record | `action.New`, `larakit.Ask`, in `Actions` | `Action::new`, `Action::ask`, in `actions` |
 | On the chosen records | `action.NewBulk`, in `BulkActions` | `Bulk::new`, in `bulk_actions` |
 | Above the table, for no record | `larakit.HeaderAction`, `larakit.HeaderAsk`, in `HeaderActions` | `Action::new`, `Action::ask` on `()`, in `header_actions` |
+| In the topbar or a render hook | `Panel.TopbarAction`, `larakit.HookAction` | `Panel::topbar_action`, `HookItem::action` |
+
+See [Topbar & Render Hooks](../panel/hooks.md) for topbar actions (`topbar.action.{name}`) and hook actions (`hook.action.{name}`).
 
 In Go, actions are in the package `github.com/larakitdev/larakit-go/action`. In Rust, they are in `larakit::action`.
 The package knows nothing about panels, so other code can use it too.
@@ -86,10 +89,47 @@ Any other error stops the action, and the user sees that it failed.
 | `Confirm(question)` | `confirm(question)` | Asks a question before the action runs. People can still say no. |
 | `Danger()` | `danger()` | Marks an action that destroys something. Its button and its question are in the danger color, red by default. |
 | `Icon(name)` | `icon(name)` | The picture on the button. Without one, the button shows its label only. |
-| `Color(color)` | `color(color)` | The color of the button's icon and text: `gray`, `primary`, `info`, `success`, `warning` or `danger`. |
+| `Color(color)` | `color(color)` | One of 12 colors: `gray`, `primary`, `info`, `success`, `warning`, `danger`, `indigo`, `purple`, `rose`, `orange`, `teal` or `cyan`. |
+| `Variant(v)` / `Solid()`, `Soft()`, `Outline()`, `Ghost()`, `Link()` | `variant(v)` / `solid()`, `soft()`, `outline()`, `ghost()`, `link()` | Button visual style variant. |
+| `Size(size)` | `size(size)` | Button size: `xs`, `sm`, `md` or `lg`. |
 | `IconOnly()` | `icon_only()` | Shows only the icon, with the label as its tooltip. Needs an icon. |
 | `InMenu()` | `in_menu()` | Puts the action of a row in the row's ⋮ menu. Row actions only. |
 | `Outside()` | `outside()` | Keeps the action of a row out of the ⋮ menu, as a button of its own. Row actions only. |
+
+## Modals and slide-overs
+
+Confirmation dialogs and `Ask` / `Action::ask` action forms (on both single and bulk actions) can be customized or opened as slide-over drawers:
+
+| Go | Rust | What it does |
+| --- | --- | --- |
+| `SlideOver()` | `slide_over()` | Opens the action modal as a slide-over drawer. |
+| `ModalEyebrow(text)` | `modal_eyebrow(text)` | Small text shown above the modal heading. |
+| `ModalDescription(text)` | `modal_description(text)` | Explanatory text shown below the modal heading. |
+| `ModalWidth(width)` | `modal_width(width)` | Sets modal width: `sm`, `md`, `lg`, `xl`, `2xl` or `full`. |
+| `ModalSubmitLabel(text)` | `modal_submit_label(text)` | Overrides the submit / confirm button label. |
+| `ModalCancelLabel(text)` | `modal_cancel_label(text)` | Overrides the cancel button label. |
+
+```go
+larakit.Ask("reject", "Reject", rejectHandler, larakit.Textarea("text", "Reason").Required()).
+	SlideOver().
+	ModalEyebrow("Moderation").
+	ModalDescription("Tell the author what needs to change before publishing.").
+	ModalWidth("lg").
+	ModalSubmitLabel("Send back").
+	ModalCancelLabel("Keep draft")
+```
+
+```rust
+Action::ask("reject", "Reject", [textarea("text", "Reason", nothing).required()], reject_handler)
+    .slide_over()
+    .modal_eyebrow("Moderation")
+    .modal_description("Tell the author what needs to change before publishing.")
+    .modal_width("lg")
+    .modal_submit_label("Send back")
+    .modal_cancel_label("Keep draft")
+```
+
+In Rust, `Action::new_with_request`, `Action::ask_with_request`, and `Bulk::new_with_request` pass `&Request` as the first argument to your handler when you need the current user or tenant.
 
 Without `InMenu` or `Outside`, the table decides: a row with more than one action puts them in its ⋮ menu. How the
 View and Edit buttons of a row look, and whether all row buttons are icons, is on the [tables](tables.md) page.

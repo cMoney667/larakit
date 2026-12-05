@@ -193,14 +193,14 @@ npx larakit roles install --super 1
 panel. The command writes one line into `admin/admin.go` (Go) or `src/admin.rs` (Rust):
 
 ```go
-Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}, Screen: true},
+Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
 ```
 
 ```rust
-.roles(larakit::Roles::logged_in().super_admins(["1"]).screen())
+.roles(larakit::Roles::logged_in().super_admins(["1"]))
 ```
 
-`Screen` adds the [Roles screen](#the-roles-screen). Answer "no" to its question, or add `--no-screen`, to leave it out.
+To change roles without code, add the [Roles screen](#the-roles-screen) too.
 
 Then run the migrations (`go run . migrate`, `cargo run -- migrate`). The panel brings the migration itself, and only
 when roles are on. It creates three tables: `larakit_roles`, `larakit_role_permissions` and `larakit_role_users`.
@@ -214,53 +214,54 @@ A panel takes roles or `Can`, not both. In Go, `Roles` also needs `User`.
 | `auth.ID` as `User` | `Roles::logged_in()` | Uses the id of the user who is logged in |
 | `Roles.SuperAdmins` | `.super_admins(["1"])` | Users who may do everything, by id |
 | `Roles.Super` | `.super_admin(\|request\| async { ... })` | Decides in code who may do everything |
-| `Roles.Screen` | `.screen()` | Adds the Roles screen |
-| `Roles.People` | `.people("users", "name", "email")` | Where the Roles screen finds people: the table, the name column and the column shown under the name |
 
 Super admins come from code, never from the database. They have every permission, and the rules in code still apply
 to them. Without a super admin, nobody can do anything until a role is given.
 
 ### The Roles screen
 
-With `Screen`, the menu has "Roles". On the left are the roles, each with how many people have it. On the right are
-the chosen role's permissions, grouped by screen, page and widget, with a search and three shortcuts: "All", "View
-only" and "None". A role can be created, copied and deleted there, and given to people or taken from them.
-
-Saving a role whose permissions changed first shows what changes: the permissions it gets and loses, by group, and how
-many people have the role. Nothing is saved until the visitor agrees.
-
-The "People" tab shows what someone can do and why: their roles, and every permission with the roles that give it. Pick
-someone with the search, or a name in a role's people; the address, such as `#/roles?person=3`, can be shared. A super
-admin by id (`SuperAdmins`, Rust: `.super_admins(...)`) is shown as one. A check in code (`Super`, Rust: `.super_admin(...)`)
-can only answer for the visitor, so for anyone else the tab shows what their roles give.
-
-People come from the `users` table: its `id`, `name` and `email`. The id is the one `User` gives. Another table or
-other columns are one setting:
+`RolesScreen` adds "Roles" to the menu. It lists the roles with how many permissions and people each has, and opens a
+form to create or change one: its key, its name and its permissions, grouped and searchable, with buttons that tick
+all or none. Roles can be deleted there, one at a time or several at once.
 
 ```go
-Roles: &larakit.Roles{User: auth.ID, Screen: true, People: larakit.People{Table: "members", Name: "full_name", Detail: "phone"}},
+panel := &larakit.Panel{
+	// ...
+	Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+}
+panel.RolesScreen(
+	larakit.RolesScreenLabel("Roles"),
+	larakit.RolesScreenGroup("Access"),
+)
 ```
 
 ```rust
-.roles(larakit::Roles::logged_in().screen().people("members", "full_name", "phone"))
+Panel::new("Admin", "/admin", access)
+    .roles(larakit::Roles::logged_in().super_admins(["1"]))
+    .roles_screen_with(RolesScreen::new().label("Roles").group("Access"))
 ```
 
-The screen keeps its own rules, on the server:
+`.roles_screen()` in Rust adds it with its defaults: the address `#/roles`, the label "Roles" and the icon `shield`.
 
-- It needs the `roles` permission, which is in the list with the others. A super admin always has it.
-- Nobody can give a permission they don't have. A permission they lack shows a lock and can't be ticked, and saving
-  keeps it as it was.
-- A role that can do something the visitor can't is only shown. They can't change it, delete it, or give it to
-  anyone.
-- Nobody can change their own roles, so nobody can lock themselves out or give themselves more.
+| Go | Rust | What it does |
+|---|---|---|
+| `RolesScreenSlug(slug)` | `.slug(slug)` | The address, `roles` by default |
+| `RolesScreenLabel(label)` | `.label(label)` | The name in the menu |
+| `RolesScreenIcon(icon)` | `.icon(icon)` | The icon in the menu |
+| `RolesScreenGroup(group)` | `.group(group)` | The group in the menu |
+| `RolesScreenAllow(fn)` | `.allow(fn)` | Who may use it, on top of its permissions |
 
-The name `roles` is taken by the screen, so a screen or page of your own can't have it.
+It has four permissions, which are in the list with the others: `roles.view`, `roles.create`, `roles.update` and
+`roles.action.delete`. A super admin always has them. With [multi-tenancy](panel/tenancy.md), each tenant has roles
+of its own.
 
-"See the panel as this role", on a role you fully have, opens the panel as that role would see it: the same menu,
-screens, columns and buttons. A bar at the top says so, and "End preview" takes you back to the role. It is only a
-preview: the server refuses anything that would save, and it never gives more than you have. It lasts until you end
-it or close the tab. Rules in code that look at who the visitor is, such as "only their own posts", still see you,
-so records chosen that way are yours, not the role's.
+The screen keeps its own rules, on the server, so nobody gets more than they have:
+
+- A permission the visitor doesn't have is left out when they save a role. Unknown permissions are refused.
+- A role that can do something the visitor can't is only shown. They can't change it or delete it, and a bulk delete
+  leaves it alone.
+- Saving a role needs the version the form was opened with (the `X-Larakit-Version` header), so two people never
+  overwrite each other.
 
 ### Roles in a person's form
 
@@ -282,9 +283,9 @@ It lists the roles as checkboxes and keeps them for the record's id, which must 
 form's input needs no field for it, and `fill` (Rust: `create` and `update`) leaves it alone: the panel saves the
 roles in the same transaction as the record.
 
-It needs the Roles screen, and keeps its rules: only someone with the `roles` permission sees the field, a role
-that can do something the visitor can't is shown but can't be ticked or unticked, and nobody can change their own
-roles. A form that doesn't send the field leaves the roles as they are.
+It needs the Roles screen, and keeps its rules: only someone who may update roles sees the field, a role that can do
+something the visitor can't is shown but can't be ticked or unticked, and nobody can change their own roles. A form
+that doesn't send the field leaves the roles as they are.
 
 ### Giving roles in code
 
@@ -325,6 +326,8 @@ larakit::give_role("7", "editor").await?;
 A user is identified by the same text that `User` gives, such as `"7"`. The permissions of a visitor are read once
 for each request, with one query. A role that is given or taken counts from their next request. If the permissions
 can't be read, nothing is given.
+
+When [multi-tenancy](panel/tenancy.md) is enabled, Go scopes `SaveRole`, `DeleteRole`, `GiveRole`, `TakeRole`, and `RolesOf` to `TenantID(ctx)` automatically. In Rust, use `save_role_for_tenant`, `delete_role_for_tenant`, `give_role_for_tenant`, `take_role_for_tenant`, and `roles_of_for_tenant`.
 
 ## Every check runs on the server
 

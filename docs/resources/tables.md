@@ -173,6 +173,103 @@ text("created_at", "Created", |p: &Post| p.created_at.to_string()).date_time().h
 
 The Columns button only appears when the table has such a column.
 
+## Table tabs
+
+Quick-filter tabs sit above the table and show per-tab counts. In Go, `NewTab[T](name, label)` creates a tab; in Rust, `Tab::new(name, label)`.
+
+```go
+larakit.For[models.Post]("posts", "Posts").
+	Tabs(
+		larakit.NewTab[models.Post]("all", "All").Default(),
+		larakit.NewTab[models.Post]("published", "Published").
+			Icon("check").Color("success").
+			Query(func(_ context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
+				return q.WhereEq("status", "published")
+			}),
+		larakit.NewTab[models.Post]("drafts", "Drafts").
+			Icon("edit").Color("warning").
+			Query(func(_ context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
+				return q.WhereEq("status", "draft")
+			}),
+	)
+```
+
+```rust
+Resource::new("posts", "Posts", Post::query).tabs([
+    Tab::new("all", "All").default(),
+    Tab::new("published", "Published")
+        .icon("check")
+        .color("success")
+        .query(|q| q.filter(Post::status.eq("published"))),
+    Tab::new("drafts", "Drafts")
+        .icon("edit")
+        .color("warning")
+        .query(|q| q.filter(Post::status.eq("draft"))),
+])
+```
+
+## Row grouping and reordering
+
+`Groups` lets users group rows by a column, with an optional `DefaultGroup` (`"asc"` or `"desc"`). `Reorderable` enables drag-and-drop row reordering backed by an integer sort column in a transaction.
+
+```go
+larakit.For[models.Post]("posts", "Posts").
+	Groups(
+		larakit.GroupBy{Key: "status", Label: "Status", Collapsible: true},
+		larakit.GroupBy{Key: "user.name", Label: "Author"},
+	).
+	DefaultGroup("status", "asc").
+	Reorderable("sort_order")
+```
+
+```rust
+Resource::new("posts", "Posts", Post::query)
+    .groups([
+        GroupBy::new("status", "Status").collapsible(true),
+        GroupBy::new("user.name", "Author"),
+    ])
+    .default_group("status", "asc")
+    .reorderable(Post::sort_order)
+```
+
+`Reorderable` requires `{screen}.update` and runs `AllowUpdate` on each reordered row.
+
+## CSV export and import
+
+`Exportable` adds CSV streaming export (`GET {path}/api/{resource}/export`) with UTF-8 BOM, RFC-4180 quoting, formula-injection escaping, and support for active filters, search, tabs, and selected IDs. `Importable` adds CSV import (`POST {path}/api/{resource}/import`) up to 5,000 rows and 10 MB.
+
+```go
+larakit.For[models.Post]("posts", "Posts").
+	Exportable().
+	Importable([]larakit.ImportColumn{
+		{Key: "title", Label: "Title", Required: true},
+		{Key: "status", Label: "Status"},
+	}, func(ctx context.Context, row map[string]string) error {
+		return model.Create(ctx, &models.Post{Title: row["title"], Status: row["status"]})
+	})
+```
+
+```rust
+Resource::new("posts", "Posts", Post::query)
+    .exportable()
+    .importable(
+        [
+            ImportColumn::new("title", "Title").required(),
+            ImportColumn::new("status", "Status"),
+        ],
+        |row| async move {
+            create!(Post {
+                title: row.get("title").cloned().unwrap_or_default(),
+                status: row.get("status").cloned().unwrap_or_else(|| "draft".into()),
+            })
+            .await?;
+            Ok(())
+        },
+    )
+```
+
+`Importable` checks `{screen}.create` and `AllowCreate`.
+
 ## Opening a record
 
 A click on a row opens the record: the [view page](overview.md#the-view-page) if the resource is `Viewable`,
@@ -232,10 +329,10 @@ anything for it.
 
 ## Addresses
 
-The table's search, sort and filters can be given in its address, so a link can open it already narrowed down:
+The table's search, sort, tab, group and filters can be given in its address, so a link can open it already narrowed down:
 
 ```text
-#/posts?search=release&sort=-published_at&filter.status=draft
+#/posts?tab=published&group=status&search=release&sort=-published_at&filter.status=draft
 ```
 
 A link on a dashboard leaves out the `#/`, as in `posts?filter.status=draft`. [Filters](filters.md#addresses)

@@ -1,0 +1,53 @@
+# AGENTS.md — Larakit Repository Guide
+
+## Repository Map
+
+| Directory | Purpose |
+|---|---|
+| `protocol/` | Single source of truth for the JSON protocol (`panel.schema.json`, `plugin.schema.json`, `theme.json`, `locales.json`, `conformance/`). |
+| `go/` | Go package (`github.com/larakitdev/larakit-go`). Embeds packed UI assets in `go/assets/` and `go/packed/`. |
+| `rust/` | Rust crate (`larakit`). Embeds packed UI assets in `rust/assets/` and `rust/packed/`. |
+| `ui/` | React + TypeScript + Vite frontend (`ui/src/`). Built and packed into `go/` and `rust/` and copied to `cli/ui/`. |
+| `cli/` | Standalone Node.js CLI (`npx larakit`). Zero imports outside `cli/`. |
+| `skills/` | Complete AI Skills Suite (`skills/larakit*/SKILL.md`). |
+| `docs/` | User-facing documentation. Note: `go/internal/readmecheck` and `rust/tests/readme.rs` validate doc snippets! |
+| `../demo/` | Demo Laravel Go & Rust application showcasing Larakit features. |
+
+---
+
+## Package Manager & Build Rules
+
+- **Always use `bun`** (never `npm` or `npx` for running workspace scripts/tests inside `ui/` or `cli/`).
+- **UI -> Go/Rust/CLI Asset Sync:** Whenever `ui/` changes, rebuild `ui/` and repack/sync assets into `go/assets/`, `go/packed/`, `rust/assets/`, `rust/packed/`, and `cli/ui/` before running Go/Rust/CLI tests.
+- **Locale Sync:** Whenever `ui/locales/` changes, keep `go/locales/`, `rust/locales/`, `cli/locales/`, and `protocol/locales.json` in sync.
+
+---
+
+## Verification Commands
+
+Run these from the respective directories inside `larakit/`:
+
+```bash
+# UI (unit tests + production build)
+cd ui && bun run test && bun run build
+
+# CLI (must stay standalone, zero monorepo imports outside cli/)
+cd cli && bun run test
+
+# Go
+cd go && go vet ./... && go test -count=1 ./...
+
+# Rust (run single-threaded to avoid SQLite/test-db lock contention, then strict clippy)
+cd rust && cargo test -- --test-threads=1 && cargo clippy --tests -- -D warnings
+```
+
+---
+
+## Mandatory Maintenance Workflow (Keep Skills, Bundle & Docs in Sync)
+
+Whenever you add, rename, or modify **any** Larakit feature, API, render hook, replaceable UI slot, CSS theme token, CLI command, or protocol field:
+
+1. Update the protocol schemas in `protocol/` (`panel.schema.json`, `plugin.schema.json`, `theme.json`, `locales.json`).
+2. Update the corresponding **`skills/*/SKILL.md`** file(s) with exact, verified Go and Rust symbols.
+3. Sync the **`cli/skills`** bundle so `npx larakit skills list|install` ships the updated skills.
+4. Update the corresponding page(s) in **`docs/`** and verify all Go/Rust doc checks (`readmecheck`, `tests/readme.rs`) pass.

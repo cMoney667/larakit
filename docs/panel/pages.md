@@ -455,8 +455,7 @@ files the manifest names. `languages` in `larakit.json` must list the language o
 | `.Group(heading)` | `.group(heading)` | Puts it below a heading in the menu |
 | `.Allow(check)` | `.allow(check)` | Who may open it. The default is everyone in the panel |
 
-In Go, `load` gets the request's context, so it can ask who is signed in. In Rust, `load` takes no arguments; decide
-who may open the page with `.allow(...)`.
+In Go, `load` gets the request's context, so it can ask who is signed in or read the active tenant. In Rust, `load` takes no arguments; use `.load_with_request(|request| async move { ... })` when your loader needs `&Request`.
 
 #### Add it to the panel
 

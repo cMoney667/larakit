@@ -223,6 +223,29 @@ that each one is one of the choices.
 | `Column(column)` | — | The column to compare, when it isn't the filter's name, for every kind of filter but a toggle. Go only: in Rust every filter takes its column. |
 | `Query(query)` | `custom_filter` | Your own query for the chosen values. |
 
+## Layout and deferred filters
+
+Two resource methods control how the filter bar behaves:
+
+| Go | Rust | What it does |
+|---|---|---|
+| `FiltersLayout(layout)` | `filters_layout(layout)` | Where filters render: `"popover"` (default), `"above"` (inline bar), or `"modal"`. |
+| `DeferFilters()` | `defer_filters()` | Waits to re-query the table until the visitor clicks Apply. |
+
+```go
+larakit.For[models.Post]("posts", "Posts").
+	Filters(/* ... */).
+	FiltersLayout("above").
+	DeferFilters()
+```
+
+```rust
+Resource::new("posts", "Posts", Post::query)
+    .filters([/* ... */])
+    .filters_layout("above")
+    .defer_filters()
+```
+
 `Multiple`, `Searchable`, `Native` and `Placeholder` only work on filters that are a select. The panel refuses to start
 when a date or toggle filter is `Multiple`, and in Go also when it has one of the other three.
 

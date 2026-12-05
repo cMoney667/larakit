@@ -4,9 +4,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { find } from './chrome.js';
 import { languages } from './create.js';
+import { HOOKS } from './hooks.js';
 
 const name = /^[a-z0-9-]+$/, file = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
-const keys = ['$schema', 'id', 'name', 'version', 'protocol', 'languages', 'script', 'style', 'columns', 'fields', 'widgets', 'pages', 'bars', 'replaces', 'permissions'];
+const keys = ['$schema', 'id', 'name', 'version', 'protocol', 'languages', 'script', 'style', 'columns', 'fields', 'widgets', 'pages', 'bars', 'replaces', 'hooks', 'permissions'];
 
 /** Every problem in a manifest, as text. */
 export function manifest(m, files) {
@@ -34,9 +35,17 @@ export function manifest(m, files) {
   if (m.replaces !== undefined) {
     if (!list('replaces')) bad.push('replaces must be a list of texts');
     else {
-      for (const p of m.replaces) if (!['nav', 'topbar', 'table', 'form', 'dashboard', 'loading', 'empty'].includes(p)) bad.push(`"${p}" in replaces is not a part: use nav, topbar, table, form, dashboard, loading or empty`);
+      for (const p of m.replaces) if (!['nav', 'topbar', 'tenantSwitcher', 'header', 'breadcrumb', 'table', 'cell', 'badge', 'empty', 'pagination', 'filters', 'form', 'field', 'button', 'section', 'tabs', 'modal', 'dashboard', 'widget', 'stat', 'toast', 'loading'].includes(p)) bad.push(`"${p}" in replaces is not a part`);
       if (new Set(m.replaces).size !== m.replaces.length) bad.push('replaces has a name twice');
       if (m.replaces.length && !m.script) bad.push('it replaces parts, but has no script');
+    }
+  }
+  if (m.hooks !== undefined) {
+    if (!list('hooks')) bad.push('hooks must be a list of texts');
+    else {
+      for (const h of m.hooks) if (!HOOKS.includes(h)) bad.push(`"${h}" in hooks is not a hook`);
+      if (new Set(m.hooks).size !== m.hooks.length) bad.push('hooks has a name twice');
+      if (m.hooks.length && !m.script) bad.push('it uses hooks, but has no script');
     }
   }
   if (components && !m.script) bad.push('it has columns, fields, widgets, pages or bars, but no script');
@@ -108,7 +117,7 @@ export async function test(where, skip) {
     const path = join(dir, 'larakit.test.json');
     try { if (existsSync(path)) examples = json(path) ?? {}; } catch (e) { say.fail(`larakit.test.json can't be read: ${e.message}`); }
     // A process of its own, so that an endless loop can be stopped.
-    const input = { dir: assets, script: m.script, want: { column: m.columns ?? [], field: m.fields ?? [], widget: m.widgets ?? [], page: m.pages ?? [], bar: m.bars ?? [], replace: m.replaces ?? [] }, examples };
+    const input = { dir: assets, script: m.script, want: { column: m.columns ?? [], field: m.fields ?? [], widget: m.widgets ?? [], page: m.pages ?? [], bar: m.bars ?? [], replace: m.replaces ?? [], hook: m.hooks ?? [] }, examples };
     const child = async (file, flags, input, limit, title) => {
       const { code, out } = await run(process.execPath, [...flags, join(import.meta.dirname, file), JSON.stringify(input)], dir, limit);
       for (const l of out.split('\n').filter((l) => l.startsWith('\u0001'))) { const [kind, text] = JSON.parse(l.slice(1)); say[kind](text); }
