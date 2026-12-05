@@ -29,6 +29,7 @@ text_input("title", "Title", |p: &Post| p.title.clone())
 | --- | --- | --- |
 | `TextInput(key, label)` | `text_input(key, label, read)` | A line of text, a number, an email address, a password and more. See [text input](#text-input). |
 | `Textarea(key, label)` | `textarea(key, label, read)` | Several lines of text. |
+| `RichEditor(key, label)` | `rich_editor(key, label, read)` | Formatted text, saved as HTML. See [rich editor](#rich-editor). |
 | `Checkbox(key, label)` | `checkbox(key, label, read)` | True or false, with a checkbox. |
 | `Toggle(key, label)` | `toggle(key, label, read)` | True or false, with a switch. |
 | `Select(key, label, options...)` | `select(key, label, options, read)` | One or several of a list. See [selects and relations](selects-and-relations.md). |
@@ -116,6 +117,27 @@ larakit.Textarea("body", "Body").Rows(10).Autosize(),
 ```rust
 textarea("body", "Body", |p: &Post| p.body.clone()).rows(10).autosize(),
 ```
+
+## Rich editor
+
+A rich editor writes formatted text: bold, headings, lists, quotes, code and links. Its value is HTML.
+
+| Go | Rust | What it does |
+| --- | --- | --- |
+| `Toolbar(buttons...)` | `toolbar(buttons)` | Which buttons the toolbar has, such as `"bold"`, `"h2"`, `"link"`. |
+
+```go
+larakit.RichEditor("body", "Body").Toolbar("bold", "italic", "h2", "bulletList", "link"),
+```
+
+```rust
+rich_editor("body", "Body", |p: &Post| p.body.clone()).toolbar(["bold", "italic", "h2", "bulletList", "link"]),
+```
+
+The server cleans the HTML before `In` is validated, so what you save is safe to show even if it didn't come from
+the panel. It keeps paragraphs, line breaks, bold, italic, underline, strikethrough, headings (`h2` to `h4`), lists,
+quotes, code, rules and links to `http`, `https`, `mailto`, a path or an anchor. Everything else is removed: scripts,
+styles, frames, pictures, `on...` attributes and every other attribute.
 
 ## Checkbox and toggle
 

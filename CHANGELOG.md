@@ -2,6 +2,12 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+- The HTML of a rich editor is now cleaned on the server too, before the input is validated, with the same tags the
+  panel allows. Until now only the browser cleaned it, so a request sent around the panel could save a script. Go
+  uses [bluemonday](https://github.com/microcosm-cc/bluemonday), Rust uses [ammonia](https://crates.io/crates/ammonia).
+
 ## 0.2.0 (2026-12-05)
 
 - **Localization (64 languages + RTL)**: Bundles all 64 Laravel Filament languages (`am` through `zh_TW`),

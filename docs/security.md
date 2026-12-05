@@ -104,6 +104,12 @@ CSP: strings.Replace(larakit.DefaultCSP, "font-src 'self' data:", "font-src 'sel
 - Pictures (PNG, JPEG, GIF, WebP) are shown; every other file is downloaded. Both are sent with
   `Content-Security-Policy: sandbox` and `nosniff`, so an uploaded HTML page or script can't run on your site.
 
+### Rich text
+
+The HTML of a [rich editor](resources/fields.md#rich-editor) is cleaned on the server before it is validated, with
+the same list of tags the panel allows. Scripts, styles, frames, event attributes and `javascript:` links never reach
+your models, even when the request didn't come from the panel.
+
 ### Two people editing one record
 
 Each form remembers the version of the record it opened. When it is saved, the server compares it with the record as
