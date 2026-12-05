@@ -29,6 +29,7 @@ limit it.
 | Widgets | `widgets` | `CustomWidget` (Rust: `custom_widget`), in the plugin or the panel | `widget(name, component)` |
 | Pages | `pages` | `NewPage` (Rust: `Page::new`), in the plugin | `page(name, component)` |
 | Topbar buttons | `bars` | | `bar(name, component)` |
+| Render hooks | `hooks` | | `hook(name, component)` |
 | Parts of the UI | `replaces` | | `replace(part, component)` |
 | Looks | | `Presets` (Rust: `.preset`) | |
 | Screens | | `Screens` (Rust: `.screen`) | |
@@ -90,6 +91,7 @@ npx larakit plugin test
   "widgets": ["average"],
   "pages": ["ratings"],
   "bars": ["ratings"],
+  "hooks": ["topbar.after-search"],
   "permissions": ["Reads the ratings of posts"]
 }
 ```
@@ -100,9 +102,10 @@ npx larakit plugin test
 | `name`, `version` | Required text |
 | `protocol` | `1` |
 | `languages` | `go`, `rust` or both. A panel refuses a plugin that doesn't list its language |
-| `script`, `style` | File names in the plugin's files. A plugin with components or `replaces` needs a `script` |
+| `script`, `style` | File names in the plugin's files. A plugin with components, `hooks`, or `replaces` needs a `script` |
 | `columns`, `fields`, `widgets`, `pages`, `bars` | The names of its components |
-| `replaces` | Parts of the UI it draws itself: `nav`, `topbar`, `table`, `form`, `dashboard` |
+| `hooks` | Canonical render hook slots this plugin attaches to via `api.hook(...)` (22 slots; see [Topbar & Render Hooks](panel/hooks.md)) |
+| `replaces` | Parts of the UI it draws itself (22 parts: `nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`, `table`, `cell`, `badge`, `empty`, `pagination`, `filters`, `form`, `field`, `button`, `section`, `tabs`, `modal`, `dashboard`, `widget`, `stat`, `toast`, `loading`) |
 | `permissions` | Text for people, about what the plugin does |
 
 The panel checks every plugin when the application starts. A manifest it can't read, a missing file, another protocol
@@ -305,8 +308,9 @@ export default function ({ React, column, field, widget, page, api }) {
 | `widget(name, component)` | Gets `{data}`, what the widget's server code answered |
 | `page(name, component)` | Gets `{data, path, href, reload}` |
 | `bar(name, component)` | A button in the topbar. Gets `place`, `topbar` or `side`. The class `tool` makes it look like the others |
+| `hook(name, component)` | Mounts into one of the 22 render hook slots (must be listed in `hooks` in `larakit.json`). Gets `{hook, panel, screen, place}`. Multiple plugins can share one hook slot. See [Topbar & Render Hooks](panel/hooks.md) and `npx larakit hooks publish` |
 | `api(path, {method, body, signal})` | Asks one of the plugin's own routes, such as `/hello`, and sends the CSRF token. Fails with `status`, `message` and `errors` |
-| `replace(part, component)` | Draws a part of the UI: `nav`, `topbar`, `table`, `form` or `dashboard`. The component also gets `Default`, Larakit's own, to wrap it |
+| `replace(part, component)` | Draws any of the 22 UI parts (`nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`, `table`, `cell`, `badge`, `empty`, `pagination`, `filters`, `form`, `field`, `button`, `section`, `tabs`, `modal`, `dashboard`, `widget`, `stat`, `toast`, `loading`). The component also gets `Default`, Larakit's own, to wrap it |
 
 A page's `path` is what follows its address: on `#/stars/ratings/42` it is `42`. `href('42')` makes such a link, and
 `href()` the page's own. `reload()` loads `data` again.

@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { NewOption } from './create';
+import { usePopoverPosition } from './hooks';
 import { useT } from './i18n';
 import { Icon } from './icons';
 import { InlineSkeleton, useDelayed } from './loading';
@@ -68,33 +69,29 @@ export function Select({ id, label, value, onChange, options, settings = {}, cho
     setAt(v);
   };
 
+  usePopoverPosition({
+    open,
+    anchor: () => box.current,
+    panel: popup,
+    width: (r) => Math.min(Math.max(r.width, 176), innerWidth - 16),
+    margin: 8,
+    flipThreshold: 232,
+    gap: 4,
+    align: 'start',
+    minHeight: 120,
+    maxHeight: 340,
+    heightOffset: 12,
+  });
+
   // The popup is in the browser's top layer, so a dialog can't cut it off.
   useLayoutEffect(() => {
     if (!open) return;
     const pop = popup.current!, near = box.current!;
     pop.showPopover();
-    const place = () => {
-      const r = near.getBoundingClientRect(), view = window.visualViewport, height = view?.height ?? innerHeight, top = view?.offsetTop ?? 0;
-      const below = top + height - r.bottom - 12, above = r.top - top - 12, up = below < 220 && above > below;
-      const width = Math.min(Math.max(r.width, 176), innerWidth - 16);
-      pop.style.width = width + 'px';
-      pop.style.left = Math.max(8, Math.min(r.left, innerWidth - width - 8)) + 'px';
-      pop.style.maxHeight = Math.max(120, Math.min(340, up ? above : below)) + 'px';
-      pop.style.top = up ? 'auto' : r.bottom + 4 + 'px';
-      pop.style.bottom = up ? innerHeight - r.top + 4 + 'px' : 'auto';
-    };
-    place();
     if (searchable) input.current?.focus();
     const away = (e: Event) => { const t = e.target as Node; if (!near.contains(t) && !pop.contains(t)) { setOpen(false); setQuery(''); } };
-    const size = new ResizeObserver(place);
-    size.observe(near);
     document.addEventListener('pointerdown', away, true);
-    addEventListener('scroll', place, true); addEventListener('resize', place); window.visualViewport?.addEventListener('resize', place);
-    return () => {
-      size.disconnect();
-      document.removeEventListener('pointerdown', away, true);
-      removeEventListener('scroll', place, true); removeEventListener('resize', place); window.visualViewport?.removeEventListener('resize', place);
-    };
+    return () => { document.removeEventListener('pointerdown', away, true); };
   }, [open]);
   useEffect(() => { if (open && active) document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' }); }, [open, active && key(active), shown.length]);
 
@@ -156,7 +153,7 @@ export function Select({ id, label, value, onChange, options, settings = {}, cho
         </button>
       </div>
       {clearable && !empty && <button type="button" data-lk="clear" aria-label={t('table.clear')} className="icon-btn" onClick={() => { onChange([]); button.current?.focus(); }}><Icon name="x" className="size-4" /></button>}
-      <span className={'muted mr-3 transition-transform motion-reduce:transition-none ' + (open ? 'rotate-180' : '')} onClick={() => (open ? hide() : show())}><Icon name="down" className="size-4" /></span>
+      <span aria-hidden="true" className={'muted mr-3 transition-transform motion-reduce:transition-none ' + (open ? 'rotate-180' : '')} onClick={() => (open ? hide() : show())}><Icon name="down" className="size-4" /></span>
       {open && <div ref={popup} id={own + 'pop'} role={searchable ? 'dialog' : undefined} aria-label={searchable ? label ?? placeholder : undefined} popover="manual" data-lk="options" className="popup surface border shadow-lg" onBlur={(e) => { const to = e.relatedTarget as Node | null; if (to && !popup.current?.contains(to) && !box.current?.contains(to)) hide(false); }}>
         {searchable && <div className="border-b"><input ref={input} {...control} aria-label={t('search.label')} aria-autocomplete="list" autoComplete="off" className="search w-full px-3 py-2.5 text-sm" placeholder={t('search.label')} value={query} onChange={(e) => { setQuery(e.target.value); setAt(undefined); }} /></div>}
         <div id={list} role="listbox" aria-label={label ?? t('form.options')} aria-multiselectable={multiple || undefined} className="min-h-0 flex-1 overflow-y-auto p-1" onPointerDown={(e) => e.preventDefault()}>

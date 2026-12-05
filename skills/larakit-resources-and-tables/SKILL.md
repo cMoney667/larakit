@@ -1,0 +1,292 @@
+---
+name: larakit-resources-and-tables
+description: Complete guide to Larakit Resource & DataScreen/DataResource tables in Go and Rust — columns, formatting, tabs with live tabCounts, summaries, inline editing, row grouping, drag-and-drop reordering, CSV import/export, filters & layouts, and bulk actions.
+---
+
+# Larakit Resources & Tables
+
+## 1. Defining a Resource (`For[M]` / `Resource::new`)
+
+```go
+// Go
+posts := larakit.For[models.Post]("posts", "Posts").
+	Icon("file").
+	Group("Content").
+	GloballySearchable().
+	DefaultSort("-created_at").
+	PerPage(25, 50, 100).
+	DefaultPerPage(25).
+	Striped().
+	Poll(30 * time.Second).
+	Empty("No posts yet", "Create your first post to get started.").
+	Query(func(ctx context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
+		return q.WhereEq("tenant_id", larakit.TenantID(ctx))
+	})
+```
+
+```rust
+// Rust
+let posts = Resource::new("posts", "Posts", || Post::query().with(Post::user))
+    .icon("file")
+    .group("Content")
+    .globally_searchable()
+    .default_sort("-created_at")
+    .per_page([25, 50, 100])
+    .default_per_page(25)
+    .striped()
+    .poll(std::time::Duration::from_secs(30))
+    .empty("No posts yet", "Create your first post to get started.")
+    .query(|request, q| {
+        let tid = larakit::tenant_id(request).unwrap_or_default().to_owned();
+        q.filter(Post::tenant_id.eq(tid))
+    });
+```
+
+---
+
+## 2. Columns & Formatting
+
+### Column Constructors
+| Type | Go | Rust |
+|---|---|---|
+| Text | `larakit.Text("title", "Title")` | `text("title", "Title", \|p: &Post\| p.title.clone())` |
+| Badge | `larakit.Badge("status", "Status")` | `badge("status", "Status", \|p: &Post\| p.status.clone())` |
+| Boolean | `larakit.Bool("published", "Published")` | `boolean("published", "Published", \|p: &Post\| p.published)` |
+| Image | `larakit.Image("avatar", "Avatar")` | `image("avatar", "Avatar", \|p: &Post\| p.avatar.clone())` |
+| Color | `larakit.Color("hex", "Color")` | `color("hex", "Color", \|p: &Post\| p.hex.clone())` |
+| Plugin | `larakit.Custom("stars/stars", "rating", "Rating")` | `custom("stars/stars", "rating", "Rating", \|p: &Post\| p.rating)` |
+
+*(In Go, dotted relation keys like `"user.name"` automatically eager-load the `User` relation via `With(...)`.)*
+
+### Column Look & Modifiers
+- **Sort & Search:** `.Sortable()`, `.Searchable()` (Go); `.sortable(Post::title)`, `.searchable(Post::title)` or `.sortable_by(...)` / `.searchable_by(...)` (Rust).
+- **Dates & Numbers:** `.Date()`, `.DateTime()` (`.date_time()` in Rust), `.Time()`, `.Since()`, `.Number(2)`, `.Money("EUR")`, `.Cents()`.
+- **Text & Layout:** `.Prefix("$")`, `.Suffix(" kg")`, `.Limit(40)`, `.Center()`, `.End()`, `.NoWrap()` (`.no_wrap()`), `.Copyable()`, `.Description("subtitle")` (Go) / `.description(|p| p.subtitle.clone())` (Rust), `.Placeholder("—")`, `.Tooltip("Info")`.
+- **Visibility:** `.Toggleable()`, `.Hidden()` (toggleable and hidden initially).
+- **Badges & Images:** `.Colors(map/iter)`, `.Labels(map/iter)`, `.Round()`, `.Size(36)`.
+- **Icons on Cells:** `.Icon("check")`, `.IconAfter()` (`.icon_after()`), `.IconColors(map/iter)` (`.icon_colors([...])`).
+
+---
+
+## 3. Tabs & Live `tabCounts`
+
+Tabs filter the table and automatically return live `tabCounts` (scoped by active search & filters) in the index response.
+
+```go
+// Go
+posts.Tabs(
+	larakit.NewTab[models.Post]("all", "All").Icon("list").Default(),
+	larakit.NewTab[models.Post]("drafts", "Drafts").Icon("edit").Color("warning").
+		Query(func(_ context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
+			return q.WhereEq("status", "draft")
+		}),
+)
+```
+
+```rust
+// Rust
+posts.tabs([
+    Tab::new("all", "All").icon("list").default(),
+    Tab::new("drafts", "Drafts")
+        .icon("edit")
+        .color("warning")
+        .query(|q| q.filter(Post::status.eq("draft"))),
+])
+```
+
+---
+
+## 4. Column Summaries (`Summarize`)
+
+Aggregate calculations (`Sum`, `Avg`, `Min`, `Max`, `Count`) render in the table footer across all matching rows.
+
+```go
+// Go
+larakit.Text("amount_cents", "Amount").Money("USD").Cents().
+	Summarize(
+		larakit.Sum().Label("Total").Money("USD").Cents(),
+		larakit.Avg().Number(2),
+		larakit.Count().HiddenLabel(),
+	)
+```
+
+```rust
+// Rust
+use larakit::Summary;
+
+text("amount_cents", "Amount", |o: &Order| o.amount_cents)
+    .money("USD")
+    .cents()
+    .summarize([
+        Summary::sum().label("Total").money("USD").cents(),
+        Summary::avg().number(2),
+        Summary::count().hidden_label(),
+    ])
+```
+
+---
+
+## 5. Inline Editable Columns
+
+Edit cells directly in the table (`PATCH /api/{screen}/{id}/cell`), gated by `{screen}.update` + `AllowUpdate` + per-cell guards.
+
+```go
+// Go — direct model columns save automatically; use UpdateCell for custom/related saves
+posts.Columns(
+	larakit.ToggleColumn("featured", "Featured"),
+	larakit.SelectColumn("status", "Status",
+		larakit.Choice{Value: "draft", Label: "Draft"},
+		larakit.Choice{Value: "published", Label: "Published"},
+	),
+	larakit.TextInputColumn("title", "Title"),
+	larakit.Text("priority", "Priority").EditableNumber(),
+).
+	UpdateCell("status", func(ctx context.Context, p *models.Post, val any) error {
+		p.Status = fmt.Sprint(val)
+		return model.Save(ctx, p)
+	}).
+	AllowEditCell("status", func(ctx context.Context, p *models.Post) bool {
+		return !p.Locked
+	})
+```
+
+```rust
+// Rust — each editable_* takes its async save callback
+posts.columns([
+    boolean("featured", "Featured", |p: &Post| p.featured)
+        .editable_toggle(|mut p: Post, val: bool| async move {
+            update!(p { featured: val }).await?;
+            Ok(p)
+        }),
+    badge("status", "Status", |p: &Post| p.status.clone())
+        .editable_select(
+            [Choice::new("draft", "Draft"), Choice::new("published", "Published")],
+            |mut p: Post, val| async move {
+                let s = val.as_str().unwrap_or("draft").to_owned();
+                update!(p { status: s }).await?;
+                Ok(p)
+            },
+        )
+        .allow_edit(|_req, p| !p.locked),
+    text("title", "Title", |p: &Post| p.title.clone())
+        .editable_text(|mut p: Post, val: String| async move {
+            update!(p { title: val }).await?;
+            Ok(p)
+        }),
+    text("priority", "Priority", |p: &Post| p.priority)
+        .editable_number(|mut p: Post, val: f64| async move {
+            update!(p { priority: val as i64 }).await?;
+            Ok(p)
+        }),
+])
+```
+
+---
+
+## 6. Row Grouping & Drag-and-Drop Reordering
+
+```go
+// Go
+posts.
+	Groups(
+		larakit.GroupBy{Key: "status", Label: "Status", Collapsible: true},
+		larakit.GroupBy{Key: "user.name", Label: "Author"},
+	).
+	DefaultGroup("status", "asc").
+	Reorderable("position")
+```
+
+```rust
+// Rust
+posts
+    .groups([
+        GroupBy::new("status", "Status").collapsible(true),
+        GroupBy::new("user.name", "Author"),
+    ])
+    .default_group("status", "asc")
+    .reorderable(Post::position) // or .reorderable_with(Post::position, |ids| async move { ... })
+```
+
+---
+
+## 7. CSV Export & Import
+
+- **Export:** `.Exportable()` (Go) / `.exportable()` (Rust) streams RFC-4180 UTF-8 CSV (BOM + formula-injection protection, up to 5000 rows, respects active search/filters/tab/selected IDs/visible columns).
+- **Import:** `.Importable(columns, callback)` (Go) / `.importable(columns, callback)` (Rust) accepts multipart CSV up to 10 MB / 5000 rows (requires `{screen}.create`).
+
+```go
+// Go
+posts.Exportable().Importable(
+	[]larakit.ImportColumn{
+		{Key: "title", Label: "Title", Required: true},
+		{Key: "status", Label: "Status"},
+	},
+	func(ctx context.Context, row map[string]string) error {
+		return model.Create(ctx, &models.Post{Title: row["title"], Status: row["status"]})
+	},
+)
+```
+
+```rust
+// Rust
+posts.exportable().importable(
+    [
+        ImportColumn::new("title", "Title").required(),
+        ImportColumn::new("status", "Status"),
+    ],
+    |row| async move {
+        let title = row.get("title").cloned().unwrap_or_default();
+        let status = row.get("status").cloned().unwrap_or_else(|| "draft".into());
+        create!(Post { title, status }).await?;
+        Ok(())
+    },
+)
+```
+
+---
+
+## 8. Filters, Layouts, Bulk Actions & Delete
+
+- **Filter constructors:**
+  - Go: `SelectFilter`, `SelectFilterFrom`, `YesNoFilter`, `EmptyFilter`, `ToggleFilter`, `DateFilter`, and `.Query(...)` for custom filtering.
+  - Rust: `select_filter`, `select_filter_from`, `yes_no_filter`, `empty_filter`, `toggle_filter`, `date_filter`, `custom_filter`.
+- **Filter modifiers:** `.Multiple()`, `.Searchable()`, `.Native()`, `.Placeholder(...)`, `.Labels(yes, no)`, `.Default(...)` / `.default_value(...)`.
+- **Filter layout & deferred apply:**
+  - Go: `.FiltersLayout("popover" | "above" | "modal")`, `.DeferFilters()`.
+  - Rust: `.filters_layout("popover" | "above" | "modal")`, `.defer_filters()`.
+- **Bulk & Delete:** `.BulkActions(...)` / `.bulk_actions([...])` (`action.NewBulk` / `Bulk::new`), `.Deletable()` / `.deletable(Post::delete)` + `.AllowDelete(...)` / `.allow_delete(...)`.
+
+---
+
+## 9. Non-Model Tables (`Data` / `DataResource`)
+
+Build tables backed by any slice, struct, API response, or metrics list without a database model:
+
+```go
+// Go
+audit := larakit.Data("audit", "Audit Log", func(ctx context.Context) ([]AuditRow, error) {
+	return loadAuditRows(ctx)
+}).
+	Columns(
+		larakit.Text("id", "ID"),
+		larakit.Text("actor", "Actor").Sortable().Searchable(),
+		larakit.Badge("level", "Level").Colors(map[string]string{"warn": "warning", "error": "danger"}),
+	).
+	Tabs(larakit.NewTab[AuditRow]("errors", "Errors").Filter(func(_ context.Context, r AuditRow) bool {
+		return r.Level == "error"
+	})).
+	Exportable()
+```
+
+```rust
+// Rust
+let audit = DataResource::new("audit", "Audit Log", || async { load_audit_rows().await })
+    .columns([
+        json_column("id", "ID"),
+        json_column("actor", "Actor").can_sort().can_search(),
+        badge("level", "Level", |r: &AuditRow| r.level.clone())
+            .colors([("warn", "warning"), ("error", "danger")]),
+    ])
+    .tabs([Tab::new("errors", "Errors").filter(|r: &AuditRow| r.level == "error")])
+    .exportable();
+```

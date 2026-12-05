@@ -187,8 +187,8 @@ answer in one place or keep in the database. [Permissions](../permissions.md) ex
 
 ## The view page
 
-`Viewable` gives every row a View button that shows the record in its form, read only. People who may change the
-record can go on to edit it from there. A viewable resource needs a form.
+`Viewable` gives every row a View button that shows the record in its form, read only (or in a dedicated [infolist](infolists.md) when configured). People who may change the
+record can go on to edit it from there. A viewable resource needs a form or an infolist.
 
 ```go
 larakit.For[models.Post]("posts", "Posts").
@@ -265,7 +265,15 @@ The first argument is `plugin/name`. The panel refuses to start if no installed 
 | `AllowView`, `AllowViewRecord`, `AllowCreate`, `AllowUpdate` | `allow_view`, `allow_view_record`, `allow_create`, `allow_update` | this page |
 | `Columns` | `columns` | [Columns](columns.md) |
 | `DefaultSort`, `PerPage`, `DefaultPerPage`, `Striped`, `Poll`, `Empty` | `default_sort`, `per_page`, `default_per_page`, `striped`, `poll`, `empty` | [Tables](tables.md) |
+| `Tabs`, `Groups`, `DefaultGroup`, `Reorderable` | `tabs`, `groups`, `default_group`, `reorderable` | [Tables](tables.md) |
+| `Exportable`, `Importable` | `exportable`, `importable` | [Tables](tables.md) |
+| `UpdateCell`, `AllowEditCell` | `editable_*`, `allow_edit` (on `Column`) | [Columns](columns.md) |
 | `ViewButton`, `EditButton`, `IconActions`, `TextButtons` | `view_button`, `edit_button`, `icon_actions`, `text_buttons` | [Tables](tables.md) |
-| `Filters` | `filters` | [Filters](filters.md) |
-| `Form`, `FormColumns`, `FormWidth` | `form`, `form_columns`, `form_width` | [Forms](forms.md) |
+| `Filters`, `FiltersLayout`, `DeferFilters` | `filters`, `filters_layout`, `defer_filters` | [Filters](filters.md) |
+| `Form`, `FormColumns`, `FormWidth` | `form`, `form_with_request`, `form_columns`, `form_width` | [Forms](forms.md) |
+| `Infolist`, `WithInfolist`, `InfolistColumns` | `infolist`, `infolist_columns` | [Infolists](infolists.md) |
+| `Relations` | `relations` | [Relation managers](relation-managers.md) |
+| `NavigationBadge` | `navigation_badge`, `navigation_badge_with_request` | [Navigation](../panel/navigation.md) |
 | `Actions`, `BulkActions`, `HeaderActions` | `actions`, `bulk_actions`, `header_actions` | [Actions](actions.md) |
+
+For tables backed by a Go slice or Rust struct rather than a database model, see [Data screens](data-screens.md).

@@ -1,0 +1,150 @@
+---
+name: larakit-auth-roles-and-tenancy
+description: Guide to Larakit Access guards, Login/Logout, User/Visitor, Can vs DB-backed Roles, SuperAdmins, opt-in RolesScreen, Multi-Tenancy (X-Larakit-Tenant, CurrentTenant/tenant), Notifications, and GloballySearchable.
+---
+
+# Larakit Auth, Roles, Multi-Tenancy & Topbar Tools
+
+## 1. `Access`, `Login`, `User` & `Logout`
+
+- **`Access` (required):** Runs on every HTML and `/api/*` request.
+  - Refused HTML request -> redirects to `Login` (or aborts `403` if `Login` is empty).
+  - Refused `/api/*` request -> returns `401` JSON (`{"message":"Please sign in again.","login":"..."}`) so active forms stay open.
+- **`User` & `UserMenu` & `Logout`:**
+  - Go: `User: func(r *web.Request) *larakit.Visitor`, `UserMenu: []larakit.Link{...}`, `Logout: auth.Logout`.
+  - Rust: `.user(|req| async move { ... Ok(Some(Visitor { name, detail, avatar })) })`, `.user_menu([...])`, `.logout::<User>()`.
+
+---
+
+## 2. `Can` vs Database `Roles`
+
+Larakit takes **either** `Can` (code gate) **or** `Roles` (database tables `larakit_roles`, `larakit_role_permissions`, `larakit_role_users`), never both:
+
+### Option A: Code Gate (`Panel.Can` / `Panel::can`)
+```go
+// Go
+p.Can = func(ctx context.Context, perm string) bool {
+	return auth.User(ctx).HasPermission(perm)
+}
+```
+```rust
+// Rust
+panel.can(|req, perm| user_has_permission(req, perm))
+```
+
+### Option B: Database-Backed `Roles`
+Enable via `npx larakit roles install --super 1` or directly in code:
+
+```go
+// Go
+p.Roles = &larakit.Roles{
+	User:        auth.ID,
+	SuperAdmins: []string{"1"},
+	// Optional dynamic super check: Super: func(ctx context.Context) bool { ... }
+}
+```
+
+```rust
+// Rust
+panel.roles(larakit::Roles::logged_in().super_admins(["1"]))
+// Or custom user resolver + async super check:
+// Roles::new(|req| async move { ... }).super_admin(|req| async move { ... })
+```
+
+#### Programmatic Role Helpers (Tenant-Aware)
+- **Go:** `SaveRole(ctx, Role{Name, Label, Permissions, Tenant})`, `DeleteRole(ctx, name)`, `GiveRole(ctx, userID, roleName)`, `TakeRole(ctx, userID, roleName)`, `RolesOf(ctx, userID)`, `ListRoles(ctx)`. (Empty `Tenant` uses active `TenantID(ctx)` automatically.)
+- **Rust:** `save_role(&role)`, `save_role_for_tenant(tenant, &role)`, `delete_role(name)`, `delete_role_for_tenant(tenant, name)`, `give_role(user, role)`, `give_role_for_tenant(tenant, user, role)`, `take_role(user, role)`, `take_role_for_tenant(tenant, user, role)`, `roles_of(user)`, `roles_of_for_tenant(tenant, user)`, `list_roles(tenant)`, `get_role_for_tenant(tenant, name)`.
+
+---
+
+## 3. Built-In `#/roles` Management Screen (`RolesScreen`)
+
+Opt in to a ready-made UI screen for creating/editing/deleting DB roles and assigning permissions from `Panel.Permissions()`:
+
+```go
+// Go
+p.RolesScreen(
+	larakit.RolesScreenSlug("roles"),
+	larakit.RolesScreenLabel("Roles & Permissions"),
+	larakit.RolesScreenIcon("shield"),
+	larakit.RolesScreenGroup("Access"),
+	larakit.RolesScreenAllow(func(ctx context.Context) bool { return true }),
+)
+```
+
+```rust
+// Rust
+panel.roles_screen()
+// Or customized:
+panel.roles_screen_with(
+    RolesScreen::new()
+        .label("Roles & Permissions")
+        .icon("shield")
+        .group("Access"),
+)
+```
+
+- Automatically scopes roles to the active tenant when tenancy is enabled.
+- Permissions: `{slug}.view`, `{slug}.create`, `{slug}.update`, `{slug}.action.delete`.
+
+---
+
+## 4. Multi-Tenancy (`Tenancy`)
+
+Enable workspace switching in the topbar/sidebar (`tenantSwitcher` slot) and request-scoped tenant resolution:
+
+1. Larakit runs your tenant resolver on authenticated requests to get allowed `[]Tenant` / `Vec<Tenant>`.
+2. Active tenant is resolved from the `X-Larakit-Tenant` header (or `?tenant=` query fallback in Go), defaulting to the first allowed tenant when omitted.
+3. **403 Guard:** Requesting an unknown or unauthorized tenant ID immediately rejects the request with `403 Forbidden`.
+4. Read the active tenant anywhere (queries, actions, widgets, badges, roles) via:
+   - Go: `t, ok := larakit.CurrentTenant(ctx)` or `id := larakit.TenantID(ctx)`
+   - Rust: `larakit::tenant(req)` (`Option<&Tenant>`) or `larakit::tenant_id(req)` (`Option<&str>`)
+
+```go
+// Go
+p.Tenancy(func(ctx context.Context) ([]larakit.Tenant, error) {
+	return loadTenantsForUser(ctx)
+})
+```
+
+```rust
+// Rust
+use larakit::{Tenancy, Tenant};
+
+panel.tenancy(Tenancy::new(|req| async move {
+    Ok(vec![
+        Tenant::new("acme", "Acme Corp").slug("acme").color("primary"),
+        Tenant::new("beta", "Beta Labs").avatar("/img/beta.png"),
+    ])
+}))
+```
+
+---
+
+## 5. Notifications & Global Search
+
+### Notifications Bell (`Notifications`)
+Adds a bell icon to the topbar (permission: `"notifications"`, up to 100 items, optional polling):
+
+```go
+// Go
+p.Notifications = &larakit.Notifications{
+	List: func(ctx context.Context) ([]larakit.Notification, error) { ... },
+	Read: func(ctx context.Context, ids []string, all bool) error { ... },
+	Poll: 30 * time.Second,
+}
+```
+
+```rust
+// Rust
+panel.notifications(
+    Notifications::new(
+        |req| async move { load_notifications(&req).await },
+        |req, ids, all| async move { mark_read(&req, ids, all).await },
+    )
+    .poll(30),
+)
+```
+
+### Global Search (⌘K)
+Call `.GloballySearchable()` (Go) or `.globally_searchable()` (Rust) on any `Resource` (or `DataResource`) that has at least one searchable column (`GET {path}/api/search?q=...`, 2–100 chars, returns up to 5 results per screen).

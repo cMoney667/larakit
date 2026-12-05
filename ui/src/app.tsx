@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api, changed, fail, root, setLoadingDelay, type Panel } from './api';
+import { api, changed, fail, root, setLoadingDelay, syncActiveTenant, type Panel } from './api';
 import { Dashboard, PanelPage } from './dashboard';
 import { I18nProvider, setI18n, useT } from './i18n';
 import { Icon, IconContext } from './icons';
 import { PanelSkeleton, useDelayed } from './loading';
 import { Notices } from './notice';
 import { PluginPage } from './page';
-import { load } from './plugins';
+import { load, PanelHookContext } from './plugins';
 import { Shell } from './shell';
 import { RecordPage, Table } from './table';
 import { useTheme } from './theme';
@@ -18,14 +18,21 @@ function App() {
   const [error, setError] = useState('');
   const [broken, setBroken] = useState<string[]>([]);
   const [name, setName] = useState(location.hash.slice(2));
+  const [tenantEpoch, setTenantEpoch] = useState(0);
   useEffect(() => {
+    let active = true;
     api<Panel>('/panel').then(async (p) => {
+      if (!active) return;
       if (p.protocol !== 1) return setError(`This UI can't read protocol ${p.protocol}.`);
+      syncActiveTenant(p.tenancy);
       setI18n(p.locale ?? 'en', p.dir, p.messages ?? {});
       setLoadingDelay(p.layout.loadingDelay ?? 150);
       setBroken(await load(p));
-      setPanel(p);
-    }).catch((e) => setError(fail(e)));
+      if (active) setPanel(p);
+    }).catch((e) => { if (active) setError(fail(e)); });
+    return () => { active = false; };
+  }, [tenantEpoch]);
+  useEffect(() => {
     const go = () => setName(location.hash.slice(2));
     addEventListener('hashchange', go);
     return () => removeEventListener('hashchange', go);
@@ -41,7 +48,7 @@ function App() {
     addEventListener('hashchange', read);
     addEventListener(changed, read);
     return () => { removeEventListener('hashchange', read); removeEventListener(changed, read); };
-  }, [counted]);
+  }, [counted, tenantEpoch]);
   const theme = useTheme(panel?.theme);
   const t = useT();
   const wait = useDelayed(!panel && !error);
@@ -67,16 +74,21 @@ function App() {
     ...panel.resources.map((r) => ({ name: r.name, label: r.label, href: '#/' + r.name, current: r === resource || (!!sub && r === own), icon: r.icon, group: r.group, badge: badges[r.name] })),
     ...panel.pages.map((p) => ({ name: p.type ?? p.name ?? '', label: p.label, href: '#/' + (p.type ?? p.name), current: p === page, icon: p.icon, group: p.group }))];
   const title = missing ? t('page.notFound') : sub ? sub.label : items.find((i) => i.current)?.label;
+  const screen = resource?.name ?? (sub && own?.name) ?? page?.type ?? page?.name ?? 'dashboard';
   return (
     <I18nProvider locale={panel.locale} dir={panel.dir} messages={panel.messages}>
       <IconContext value={panel.icons ?? {}}>
-        <title>{title ? `${title} · ${panel.name}` : panel.name}</title>
-        <Shell panel={panel} theme={theme} items={items} name={resource?.name ?? (sub && own?.name) ?? page?.type ?? page?.name ?? 'dashboard'}>
-          {broken.length > 0 && <p role="alert" data-lk="plugin-problem" className="danger mb-4 text-sm">{t('page.couldNotLoad', { names: broken.join(', ') })}</p>}
-          {missing ? <Missing /> : sub && own ? <PanelPage key={path} page={sub} panel={panel} at={`${own.name}/${encodeURIComponent(rest[0])}/pages/${sub.name}`} back={{ href: '#/' + own.name, label: own.label }} /> : resource ? record ? <RecordPage key={path} resource={resource} path={rest} /> : <Table key={resource.name + '?' + given} resource={resource} form={panel.layout.form} open={opened} given={given} /> : page ? page.type ? <PluginPage key={page.type} page={{ ...page, type: page.type }} path={asked ? name.slice(page.type.length + 1) : ''} /> : <PanelPage key={page.name} page={page} panel={panel} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">{t('page.chooseScreen')}</p>
-            : <div data-lk="nothing-yet" className="card mx-auto mt-10 max-w-md p-6 text-center"><h2 className="font-semibold">{t('page.nothingYet')}</h2><p className="muted mt-2 text-sm">{t('page.nothingYetHint')}</p></div>}
-        </Shell>
-        <Notices />
+        <PanelHookContext value={{ panel, screen, reload: () => setTenantEpoch((n) => n + 1) }}>
+          <title>{title ? `${title} · ${panel.name}` : panel.name}</title>
+          <Shell panel={panel} theme={theme} items={items} name={screen} onTenantChange={() => setTenantEpoch((n) => n + 1)}>
+            <Fragment key={tenantEpoch}>
+              {broken.length > 0 && <p role="alert" data-lk="plugin-problem" className="danger mb-4 text-sm">{t('page.couldNotLoad', { names: broken.join(', ') })}</p>}
+              {missing ? <Missing /> : sub && own ? <PanelPage key={path} page={sub} panel={panel} at={`${own.name}/${encodeURIComponent(rest[0])}/pages/${sub.name}`} back={{ href: '#/' + own.name, label: own.label }} /> : resource ? record ? <RecordPage key={path} resource={resource} path={rest} /> : <Table key={resource.name + '?' + given} resource={resource} form={panel.layout.form} open={opened} given={given} /> : page ? page.type ? <PluginPage key={page.type} page={{ ...page, type: page.type }} path={asked ? name.slice(page.type.length + 1) : ''} /> : <PanelPage key={page.name} page={page} panel={panel} /> : panel.dashboard.length ? <Dashboard panel={panel} /> : panel.resources.length || panel.pages.length ? <p className="muted">{t('page.chooseScreen')}</p>
+                : <div data-lk="nothing-yet" className="card mx-auto mt-10 max-w-md p-6 text-center"><h2 className="font-semibold">{t('page.nothingYet')}</h2><p className="muted mt-2 text-sm">{t('page.nothingYetHint')}</p></div>}
+            </Fragment>
+          </Shell>
+          <Notices />
+        </PanelHookContext>
       </IconContext>
     </I18nProvider>
   );
@@ -94,4 +106,4 @@ function Missing() {
   );
 }
 
-createRoot(root).render(<App />);
+if (root) createRoot(root).render(<App />);

@@ -108,19 +108,17 @@ Theme: larakit.Theme{
 | Token | What it colors or sets |
 |---|---|
 | `bg` | The page's background |
-| `surface` | Cards, tables, forms, menus and dialogs |
-| `text` | Text |
-| `muted` | Quieter text, such as hints and headings of the menu |
-| `border` | Lines and borders |
-| `primary` | Main buttons, checkboxes, the focus ring and the count on the bell |
-| `on-primary` | Text on `primary` |
-| `accent` | Soft highlights: the current menu entry, badges, selected rows and the chosen search result |
-| `on-accent` | Text on `accent` |
-| `danger` | Errors, invalid fields and dangerous actions, such as delete |
-| `chart` | The first color of charts |
-| `chart-2`, `chart-3`, `chart-4` | The other colors of charts |
-| `radius` | How round corners are, such as `0.6rem` (the default) or `0` |
-| `font` | The font, as a CSS `font-family` list |
+| `surface`, `surface-2` | Cards/tables/dialogs (`surface`) and recessed secondary surfaces (`surface-2`) |
+| `text`, `muted` | Primary foreground text and secondary/hint text |
+| `border`, `ring`, `shadow` | Hairline borders, focus ring color (`--lk-ring`) and card elevation shadow |
+| `primary`, `on-primary` | Main buttons, active controls, focus ring and the count on the bell |
+| `accent`, `on-accent` | Soft highlights: the current menu entry, badges, selected rows and the chosen search result |
+| `info`, `success`, `warning`, `danger` | Semantic status and button palette colors |
+| `sidebar-bg`, `sidebar-text`, `sidebar-border` | Side navigation background, link text and border |
+| `topbar-bg`, `topbar-border` | Top navigation bar background and bottom border |
+| `chart`, `chart-2`, `chart-3`, `chart-4` | The four dashboard chart series colors |
+| `radius`, `btn-radius`, `input-radius`, `card-radius`, `badge-radius` | Global corner radius plus per-component radius overrides |
+| `font`, `font-mono` | UI sans-serif font stack and monospace code/color font stack |
 | `space` | A factor for spacing. `1` is the default; `0.9` is a little tighter |
 
 Colors take any CSS color, such as `#7c3aed` or `oklch(55% 0.2 290)`. When you set `primary` without `on-primary`,
@@ -152,6 +150,26 @@ tokens: Tokens::from([
 To use a web font, serve its files from your own site and declare it with `@font-face` in a
 [stylesheet](#your-own-css). Then name it in `font`. The panel's Content Security Policy only loads fonts from your own
 site, so a font from another site needs a [wider policy](configuration.md#content-security-policy).
+
+### Shadcn-style theming & component overrides
+
+You can scaffold an editable CSS stylesheet seeded from any built-in preset:
+
+```bash
+npx larakit theme list
+npx larakit theme publish ink --out public/css/panel.css
+```
+
+Because Larakit places all built-in rules inside `@layer base` and `@layer components`, your own stylesheet overrides CSS tokens (`--lk-*`) and component hooks cleanly without `!important`. Every core element exposes stable `data-lk`, `data-variant`, `data-color` and `data-size` attributes (for example `[data-lk="button"][data-variant="solid"][data-color="indigo"]`).
+
+To override or wrap React components directly (like shadcn's local UI components) without forking Larakit:
+
+```bash
+npx larakit ui list
+npx larakit ui publish button badge modal
+```
+
+This creates a local `panel-ui/` override plugin that hooks straight into `Panel.Plugins`.
 
 ### Your own CSS
 

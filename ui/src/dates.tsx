@@ -5,7 +5,7 @@ import { DatePicker } from './picker';
 import { Select } from './select';
 
 export type Choice = { kind: string; from: string; to: string };
-const key = 'larakit:dates:' + (root.dataset.path ?? '');
+const key = 'larakit:dates:' + (root?.dataset?.path ?? '');
 const day = 86400000;
 // Days start at midnight UTC, as on the server.
 const iso = (time: number) => new Date(time).toISOString().slice(0, 10);

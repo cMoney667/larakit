@@ -1,44 +1,52 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Btn, Modal } from './button';
 import { useT } from './i18n';
 import { Icon } from './icons';
+import { Slot, type Parts } from './plugins';
 
 type Toast = { id: number; text: string; bad: boolean };
-type Question = { text: string; button: string; danger: boolean; answer: (yes: boolean) => void };
+type Question = { id: number; text: string; button: string; danger: boolean; answer: (yes: boolean) => void };
 let next = 1, show: (t: Toast) => void = () => {}, put: (q: Question) => void = () => {};
 
 /** Tells the visitor something for a few seconds. */
 export const say = (text: string) => { if (text) show({ id: next++, text, bad: false }); };
 export const complain = (text: string) => show({ id: next++, text, bad: true });
 /** Asks before something happens. */
-export const sure = (text: string, button: string, danger: boolean) => new Promise<boolean>((answer) => put({ text, button, danger, answer }));
+export const sure = (text: string, button: string, danger: boolean) => new Promise<boolean>((answer) => put({ id: next++, text, button, danger, answer }));
 
-function Line({ toast, close }: { toast: Toast; close: () => void }) {
+function DefaultToast({ text, bad, onClose }: Parts['toast']) {
   const t = useT();
   const [held, hold] = useState(false);
   useEffect(() => {
     if (held) return;
-    const t = setTimeout(close, toast.bad ? 10000 : 5000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(onClose, bad ? 10000 : 5000);
+    return () => clearTimeout(timer);
   }, [held]);
-  return <div data-lk="notice" data-bad={toast.bad || undefined} className="surface toast flex items-start gap-3 border p-4 text-sm shadow-lg" onMouseEnter={() => hold(true)} onMouseLeave={() => hold(false)} onFocus={() => hold(true)} onBlur={() => hold(false)}>
-    <Icon name={toast.bad ? 'warning' : 'check'} className={'size-5 ' + (toast.bad ? 'tone-text-danger' : 'tone-text-success')} />
-    <p className="min-w-0 flex-1 font-medium break-words">{toast.text}</p>
-    <button type="button" className="icon-btn -m-1" aria-label={t('form.closeMessage')} onClick={close}><Icon name="x" className="size-4" /></button>
+  return <div data-lk="notice" data-bad={bad || undefined} className="surface toast flex items-start gap-3 border p-4 text-sm shadow-lg" onMouseEnter={() => hold(true)} onMouseLeave={() => hold(false)} onFocus={() => hold(true)} onBlur={() => hold(false)}>
+    <Icon name={bad ? 'warning' : 'check'} className={'size-5 ' + (bad ? 'tone-text-danger' : 'tone-text-success')} />
+    <p className="min-w-0 flex-1 font-medium break-words">{text}</p>
+    <button type="button" className="icon-btn -m-1" aria-label={t('form.closeMessage')} onClick={onClose}><Icon name="x" className="size-4" /></button>
   </div>;
+}
+
+function Line({ toast, close }: { toast: Toast; close: () => void }) {
+  return <Slot part="toast" own={DefaultToast} props={{ id: toast.id, text: toast.text, bad: toast.bad, onClose: close }} />;
 }
 
 function Ask({ q, done }: { q: Question; done: () => void }) {
   const t = useT();
+  const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null), yes = useRef(false);
-  useEffect(() => dialog.current?.showModal(), []);
-  return <dialog ref={dialog} data-lk="confirm" aria-labelledby="confirm-text" className="surface m-auto w-full max-w-md border p-6 text-center shadow-lg backdrop:bg-black/50" onClose={() => { q.answer(yes.current); done(); }}>
+  return <Modal kind="confirm" dataLk="confirm" titleId={titleId} dialogRef={dialog} portal
+    className="surface m-auto w-full max-w-md border p-6 text-center shadow-lg backdrop:bg-black/50"
+    onClose={() => { q.answer(yes.current); done(); }}>
     <span className={'mx-auto mb-4 grid size-12 place-items-center rounded-full ' + (q.danger ? 'tone-danger' : 'tone-info')}><Icon name={q.danger ? 'warning' : 'help'} className="size-6" /></span>
-    <p id="confirm-text" className="mb-6 text-lg font-semibold break-words">{q.text}</p>
+    <p id={titleId} className="mb-6 text-lg font-semibold break-words">{q.text}</p>
     <div className="grid grid-cols-2 gap-3">
-      <button type="button" data-lk="confirm-no" className="btn" onClick={() => dialog.current?.close()}>{t('form.cancel')}</button>
-      <button type="button" data-lk="confirm-yes" className={'btn ' + (q.danger ? 'primary-danger' : 'primary')} onClick={() => { yes.current = true; dialog.current?.close(); }}>{q.button}</button>
+      <Btn dataLk="confirm-no" label={t('form.cancel')} onClick={() => dialog.current?.close()} />
+      <Btn dataLk="confirm-yes" variant="solid" color={q.danger ? 'danger' : 'primary'} label={q.button} onClick={() => { yes.current = true; dialog.current?.close(); }} />
     </div>
-  </dialog>;
+  </Modal>;
 }
 
 /** Where messages and questions appear. */
@@ -51,6 +59,6 @@ export function Notices() {
   const draw = (bad: boolean) => toasts.filter((t) => t.bad === bad).map((t) => <Line key={t.id} toast={t} close={() => set((all) => all.filter((x) => x.id !== t.id))} />);
   return <>
     <div className="pointer-events-none fixed inset-x-4 top-20 z-50 flex flex-col gap-3 *:space-y-3 sm:left-auto sm:w-96 *:pointer-events-auto"><div role="alert">{draw(true)}</div><div role="status">{draw(false)}</div></div>
-    {asked[0] && <Ask key={asked[0].text} q={asked[0]} done={() => setAsked((all) => all.slice(1))} />}
+    {asked[0] && <Ask key={asked[0].id} q={asked[0]} done={() => setAsked((all) => all.slice(1))} />}
   </>;
 }

@@ -216,9 +216,32 @@ A panel takes roles or `Can`, not both. In Go, `Roles` also needs `User`.
 Super admins come from code, never from the database. They have every permission, and the rules in code still apply
 to them. Without a super admin, nobody can do anything until a role is given.
 
+### Built-in roles screen
+
+Enable the built-in `#/roles` management screen so administrators can create, edit, and delete database-backed roles and assign permissions directly in the UI:
+
+```go
+panel := &larakit.Panel{
+	// ...
+	Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
+}
+panel.RolesScreen(
+	larakit.RolesScreenLabel("Roles"),
+	larakit.RolesScreenGroup("Access"),
+)
+```
+
+```rust
+Panel::new("Admin", "/admin", access)
+    .roles(larakit::Roles::logged_in().super_admins(["1"]))
+    .roles_screen_with(RolesScreen::new().label("Roles").group("Access"))
+```
+
+In Go, `Panel.RolesScreen` also accepts `RolesScreenSlug(slug)`, `RolesScreenIcon(icon)`, and `RolesScreenAllow(fn)`. In Rust, `.roles_screen()` enables the screen with default settings (`#/roles`, label `"Roles"`, icon `"shield"`). The screen enforces `{slug}.view`, `{slug}.create`, `{slug}.update`, and `{slug}.action.delete`, and scopes roles automatically when [multi-tenancy](panel/tenancy.md) is enabled.
+
 ### Giving roles
 
-Roles have no screen yet. Create and give them in code, such as in a seeder.
+You can also create and assign roles in code, such as in a seeder:
 
 | Go | Rust | What it does |
 |---|---|---|
@@ -255,6 +278,8 @@ larakit::give_role("7", "editor").await?;
 A user is identified by the same text that `User` gives, such as `"7"`. The permissions of a visitor are read once
 for each request, with one query. A role that is given or taken counts from their next request. If the permissions
 can't be read, nothing is given.
+
+When [multi-tenancy](panel/tenancy.md) is enabled, Go scopes `SaveRole`, `DeleteRole`, `GiveRole`, `TakeRole`, and `RolesOf` to `TenantID(ctx)` automatically. In Rust, use `save_role_for_tenant`, `delete_role_for_tenant`, `give_role_for_tenant`, `take_role_for_tenant`, and `roles_of_for_tenant`.
 
 ## Every check runs on the server
 

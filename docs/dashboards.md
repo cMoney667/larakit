@@ -88,11 +88,16 @@ returns an error, only that widget shows a message.
 | `BarChart` | `bar_chart` | Values side by side |
 | `ColumnChart` | `column_chart` | Values in upright bars, often one for each day or month |
 | `DoughnutChart` | `doughnut_chart` | How a whole is split |
+| `PieChart` | `pie_chart` | How a whole is split into pie slices |
+| `AreaChart` | `area_chart` | Filled area chart over points |
 | `LineSeries` | `line_series` | Up to 4 lines over the same labels |
 | `BarSeries` | `bar_series` | Up to 4 values for each label |
 | `ColumnSeries` | `column_series` | Up to 4 upright bars for each label |
+| `AreaSeries` | `area_series` | Up to 4 filled/stacked area series over the same labels |
 | `List` | `list` | Up to 100 records of a model, in columns |
 | `CustomWidget` | `custom_widget` | Data of yours, drawn by a plugin's component |
+
+In Rust, every widget constructor also has a `*_with_request` variant (`stats_with_request`, `bar_chart_with_request`, `line_chart_with_request`, `column_chart_with_request`, `doughnut_chart_with_request`, `pie_chart_with_request`, `area_chart_with_request`, `line_series_with_request`, `bar_series_with_request`, `column_series_with_request`, `area_series_with_request`, `list_with_request`, `custom_widget_with_request`) that passes `&Request` to the loader closure so you can read widget filters, the signed-in user, or the active tenant.
 
 ## Stats
 
@@ -148,8 +153,7 @@ There is no field for the change since the previous period. Work it out with
 
 ## Charts
 
-`LineChart`, `BarChart`, `ColumnChart` and `DoughnutChart` take a list of points. A `Point` is one point of a line,
-one bar or one slice.
+`LineChart`, `BarChart`, `ColumnChart`, `DoughnutChart`, `PieChart` and `AreaChart` take a list of points. A `Point` is one point of a line or area, one bar or one slice.
 
 | Go field | Rust | What it does |
 |---|---|---|
@@ -157,7 +161,7 @@ one bar or one slice.
 | `Value` | second argument of `Point::new` | A finite number. In Rust, any number, such as a `u64` or an `f64` |
 | `Href` | `.href(address)` | Where a click on the bar, point or slice goes |
 
-A doughnut's values can't be below zero. Past 4 slices, the smallest are shown together as "Other", and the
+A doughnut or pie chart's values can't be below zero. Past 4 slices, the smallest are shown together as "Other", and the
 chart's table shows each one. A value that is not a finite number (NaN or infinity) makes the widget fail.
 
 ```go
@@ -188,9 +192,9 @@ doughnut_chart("by-status-share", "Posts by status", || async {
 
 ### Series
 
-`LineSeries`, `BarSeries` and `ColumnSeries` show up to four values for each label, such as drafts and published
+`LineSeries`, `BarSeries`, `ColumnSeries` and `AreaSeries` show up to four values for each label, such as drafts and published
 posts on each day. The function returns the labels and the series. A `Series` has a label and one value for each
-label, in the same order. More than 4 series, or a series with the wrong number of values, makes the widget fail.
+label, in the same order. In Go, `Series` also supports `Color`, `Fill`, `Smooth`, and `Stack`; in Rust, `.stacked(true)` stacks multi-series charts on the widget. More than 4 series, or a series with the wrong number of values, makes the widget fail.
 
 ```go
 larakit.LineSeries("by-status-per-day", "Drafts and published per day", func(ctx context.Context) ([]string, []larakit.Series, error) {
@@ -265,7 +269,61 @@ custom_widget("stars/average", "rating", "Average rating", || async {
 | `.Link(label, href)` | `.link(label, href)` | Adds a link to the widget's top corner, such as "View all". Call it again for more |
 | `.Screen(name)` | `.screen(name)` | Makes a list's rows open their records on that screen. Lists only |
 | `.Poll(30 * time.Second)` | `.poll(30)` | Loads the widget again and again while the page is visible. Rust takes seconds. The shortest time is 5 seconds |
+| `.Empty(msg)` | `.empty(msg)` | Custom message shown when the widget has no data |
+| `.Filters(...)` | `.filters([...])` | Attaches filter controls directly to the widget |
+| `.DeferFilters()` | `.defer_filters(true)` | Waits to refresh the widget until the visitor clicks Apply |
+| `.Assistive(text)` | `.assistive(text)` | Accessible / screen-reader description text for the widget |
+| `.Stacked(...)` (via `Series.Stack`) | `.stacked(true)` | Stacks multi-series charts (Rust widget method / Go `Series.Stack`) |
 | `.Allow(func(ctx) bool)` | `.allow(\|request\| bool)` | Decides who may see the widget. The default is everyone in the panel |
+
+### Widget filters
+
+Attach per-widget filter controls with `Filters` and read active values inside the loader via `larakit.WidgetFilter(ctx, key)` in Go or `larakit::widget_filter(request, key)` in Rust:
+
+```go
+larakit.Stats("orders-summary", "Orders", func(ctx context.Context) ([]larakit.Stat, error) {
+	status := larakit.WidgetFilter(ctx, "status")
+	q := model.Query[models.Order]()
+	if status != "" {
+		q = q.WhereEq("status", status)
+	}
+	n, err := q.Count(ctx)
+	return []larakit.Stat{{Label: "Orders", Value: n}}, err
+}).
+	Filters(larakit.FilterSpec{
+		Name: "status", Label: "Status", Default: "paid",
+		Options: []larakit.Choice{
+			{Value: "paid", Label: "Paid"},
+			{Value: "pending", Label: "Pending"},
+		},
+	}).
+	DeferFilters().
+	Empty("No matching orders").
+	Assistive("Order count filtered by status")
+```
+
+```rust
+stats_with_request("orders-summary", "Orders", |request| {
+    let status = larakit::widget_filter(request, "status");
+    async move {
+        let mut q = Order::query();
+        if let Some(s) = status {
+            q = q.filter(Order::status.eq(s));
+        }
+        let n = q.count().await?;
+        Ok(vec![Stat::new("Orders", n)])
+    }
+})
+.filters([select_filter(
+    "status",
+    "Status",
+    Order::status,
+    [Choice::new("paid", "Paid"), Choice::new("pending", "Pending")],
+)])
+.defer_filters(true)
+.empty("No matching orders")
+.assistive("Order count filtered by status")
+```
 
 ```go
 larakit.Stats("queue", "Drafts", func(ctx context.Context) ([]larakit.Stat, error) {

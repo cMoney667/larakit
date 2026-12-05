@@ -20,6 +20,12 @@ prints every command and option.
 | [`larakit install`](#install) | Adds a panel to the Laravel Go or Rust project in this directory |
 | [`larakit roles install`](#roles-install) | Keeps roles and permissions in the database |
 | [`larakit roles remove`](#roles-remove) | Goes back to permissions in code |
+| [`larakit make`](#make) | Scaffolds a starter Go or Rust resource, page, or widget |
+| [`larakit lang list`, `lang publish`](#lang) | Lists the 64 built-in languages or publishes editable `<locale>.json` files |
+| [`larakit theme list`, `theme publish`](#theme) | Lists presets/CSS tokens or generates an editable stylesheet |
+| [`larakit ui list`, `ui publish`](#ui) | Lists the 22 overridable UI components or scaffolds a local override plugin |
+| [`larakit hooks list`, `hooks publish`](#hooks) | Lists the 22 UI render hooks or scaffolds a local `api.hook` plugin without component overrides |
+| [`larakit skills list`, `skills install`](#skills) | Lists the 10 bundled AI agent skills or installs them for Codex/Antigravity, Claude Code, or Cursor |
 | [`larakit plugin new <id>`](#plugin-new) | Starts a plugin for Go and Rust |
 | [`larakit plugin test [directory]`](#plugin-test) | Checks a plugin, also in a real browser |
 
@@ -102,6 +108,61 @@ Turns roles off again, by emptying the lines between `// larakit:roles` and `// 
 want them gone.
 
 To change the super admins, run `roles remove`, then `roles install --super ...`, or edit the setting in the file.
+
+## make
+
+```bash
+npx larakit make resource <Name> [--lang go|rust] [--force]
+npx larakit make page <Name> [--lang go|rust] [--force]
+npx larakit make widget <Name> [--lang go|rust] [--force]
+```
+
+Scaffolds a starter resource, custom page, or dashboard stats widget in `admin/<snake>.go` (Go) or `src/admin/<snake>.rs` (Rust), and prints the exact line to register it in `admin/admin.go` or `src/admin.rs`. Pass `--force` to overwrite an existing file, or `--lang` when a project contains both `go.mod` and `Cargo.toml`.
+
+## lang
+
+```bash
+npx larakit lang list
+npx larakit lang publish [locale...] [--all] [--dir lang/vendor/larakit] [--force]
+```
+
+Lists the 64 built-in languages (`*` marks RTL locales) or publishes editable `<locale>.json` files into `lang/vendor/larakit/` so you can override individual keys or add new languages. Existing files are kept unless `--force` is passed. See [Localization](panel/localization.md).
+
+## theme
+
+```bash
+npx larakit theme list
+npx larakit theme publish [preset] [--out public/css/panel.css] [--force]
+```
+
+Lists built-in presets and CSS tokens (`--lk-*`), or scaffolds an editable stylesheet seeded from a preset (default `ink`) into `public/css/panel.css`. See [Themes and layout](panel/themes-and-layout.md#shadcn-style-theming--component-overrides).
+
+## ui
+
+```bash
+npx larakit ui list
+npx larakit ui publish [component...] [--all] [--dir panel-ui] [--lang go|rust] [--force]
+```
+
+Lists all 22 overridable UI components (`nav`, `topbar`, `tenantSwitcher`, `header`, `breadcrumb`, `table`, `cell`, `badge`, `empty`, `pagination`, `filters`, `form`, `field`, `button`, `section`, `tabs`, `modal`, `dashboard`, `widget`, `stat`, `toast`, `loading`) or scaffolds a local `panel-ui/` override plugin that wraps or replaces them. See [Themes and layout](panel/themes-and-layout.md#shadcn-style-theming--component-overrides) and [Plugins](plugins.md).
+
+## hooks
+
+```bash
+npx larakit hooks list
+npx larakit hooks publish [hook...] [--all] [--dir panel-hooks] [--lang go|rust] [--force]
+```
+
+Lists all 22 UI render hook locations (`topbar.*`, `sidebar.*`, `content.*`, `page.header.*`, `table.*`, `form.*`, `infolist.*`, `body.*`) or scaffolds a local `panel-hooks/` plugin registering `api.hook(name, ...)` without overriding core components. See [Topbar & Render Hooks](panel/hooks.md).
+
+## skills
+
+```bash
+npx larakit skills list
+npx larakit skills install [--dir <path>] [--target agents|claude|cursor|all] [--force]
+```
+
+Lists all 10 bundled Larakit AI agent skills or copies them into `.agents/skills` (`--target agents`, default for Codex / Antigravity), `.claude/skills` (`--target claude`), `.cursor/skills` (`--target cursor`), all three (`--target all`), or a custom `--dir`. Existing skill folders are kept unless `--force` is passed.
 
 ## plugin new
 

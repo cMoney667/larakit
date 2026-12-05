@@ -56,7 +56,7 @@ func Posts() *larakit.Resource[models.Post] {
 }
 ```
 
-In Rust, `.form` takes the fields, a `create` function and an `update` function. The input is a `#[laravel::input]`
+In Rust, `.form` takes the fields, a `create` function and an `update` function (use `.form_with_request` when `create` or `update` also needs `&Request`, such as to inspect the signed-in user or active tenant). The input is a `#[laravel::input]`
 struct with `#[validate]` rules. `create` makes the record from the input, `update` gets the record and the input. Each
 field reads its value from the model with a closure.
 
@@ -157,65 +157,106 @@ sections and a section can hold a grid.
 | `Tabs(tabs...)` | `tabs(tabs)` | Shows one tab at a time. It holds only tabs. |
 | `Tab(label, items...)` | `tab(label, items)` | One tab of `Tabs`. A tab with an error opens by itself. |
 | `Grid(columns, items...)` | `grid(columns, items)` | Puts fields next to each other. |
+| `Callout(heading)` | `callout(heading)` | A notice banner with an icon, description and color tone. |
+| `Wizard(steps...)` | `wizard(steps)` | Guides users through one `Step` at a time. |
+| `Step(heading, items...)` | `step(heading, items)` | One step of a `Wizard`. |
 
 In Rust, the items of a group are a list, which `items![...]` makes from fields and groups of different kinds. A
 list of fields only, such as `[text_input(...), textarea(...)]`, works too.
 
 ```go
 Form(fill,
+	larakit.Callout("Review before publishing").
+		Description("Published posts appear immediately on the home page.").
+		Icon("info").
+		Color("info"),
 	larakit.Tabs(
 		larakit.Tab("Post",
 			larakit.TextInput("title", "Title").Required(),
 			larakit.Textarea("body", "Body").Autosize(),
-		),
+		).Icon("file"),
 		larakit.Tab("Publishing",
 			larakit.Section("Publishing",
 				larakit.Select("status", "Status", "draft", "published").Default("draft"),
 				larakit.DateTimePicker("published_at", "Published at"),
-			).Description("When readers see the post.").Columns(2),
+			).Icon("clock").Description("When readers see the post.").Columns(2),
 			larakit.Section("Cover",
 				larakit.FileUpload("cover", "Cover").Image(),
 			).Collapsed(),
-		),
+		).Icon("calendar").Badge("Optional").BadgeColor("gray"),
 	),
 )
 ```
 
 ```rust
 .form(
-    items![tabs([
-        tab(
-            "Post",
-            items![
-                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                textarea("body", "Body", |p: &Post| p.body.clone()).autosize(),
-            ]
-        ),
-        tab(
-            "Publishing",
-            items![
-                section(
-                    "Publishing",
-                    items![
-                        select("status", "Status", &["draft", "published"], |p: &Post| {
-                            p.status.clone()
-                        })
-                        .default_value("draft"),
-                        date_time_picker("published_at", "Published at", |p: &Post| {
-                            p.published_at.map(|t| t.to_string())
-                        }),
-                    ],
-                )
-                .description("When readers see the post.")
-                .columns(2),
-                section(
-                    "Cover",
-                    [file_upload("cover", "Cover", |p: &Post| p.cover.clone()).image()]
-                )
-                .collapsed(),
-            ]
-        ),
-    ])],
+    items![
+        callout("Review before publishing")
+            .description("Published posts appear immediately on the home page.")
+            .icon("info")
+            .color("info"),
+        tabs([
+            tab(
+                "Post",
+                items![
+                    text_input("title", "Title", |p: &Post| p.title.clone()).required(),
+                    textarea("body", "Body", |p: &Post| p.body.clone()).autosize(),
+                ],
+            )
+            .icon("file"),
+            tab(
+                "Publishing",
+                items![
+                    section(
+                        "Publishing",
+                        items![
+                            select("status", "Status", &["draft", "published"], |p: &Post| {
+                                p.status.clone()
+                            })
+                            .default_value("draft"),
+                            date_time_picker("published_at", "Published at", |p: &Post| {
+                                p.published_at.map(|t| t.to_string())
+                            }),
+                        ],
+                    )
+                    .icon("clock")
+                    .description("When readers see the post.")
+                    .columns(2),
+                    section(
+                        "Cover",
+                        [file_upload("cover", "Cover", |p: &Post| p.cover.clone()).image()],
+                    )
+                    .collapsed(),
+                ],
+            )
+            .icon("calendar")
+            .badge("Optional")
+            .badge_color("gray"),
+        ]),
+    ],
+    create_post,
+    update_post,
+)
+```
+
+Multi-step forms use `Wizard` and `Step`:
+
+```go
+Form(fill,
+	larakit.Wizard(
+		larakit.Step("Details", larakit.TextInput("title", "Title").Required()).Icon("file"),
+		larakit.Step("Schedule", larakit.DateTimePicker("published_at", "Published at")).Badge("2"),
+	).Skippable(),
+)
+```
+
+```rust
+.form(
+    items![wizard([
+        step("Details", [text_input("title", "Title", |p: &Post| p.title.clone()).required()]).icon("file"),
+        step("Schedule", [date_time_picker("published_at", "Published at", |p: &Post| p.published_at.map(|t| t.to_string()))]).badge("2"),
+    ])
+    .skippable()],
     create_post,
     update_post,
 )
@@ -228,7 +269,12 @@ These options change a group:
 | `Columns(n)` | `columns(n)` | How many fields are next to each other, from 1 to 12. |
 | `Span(n)` | `span(n)` | How many columns of the form around it the group takes. |
 | `SpanFull()` | `span_full()` | Makes the group as wide as the form around it. |
-| `Description(text)` | `description(text)` | Small text below the heading. Sections only. |
+| `Description(text)` | `description(text)` | Small text below the heading. Sections, callouts and steps only. |
+| `Icon(name)` | `icon(name)` | Icon shown in the header of a section, tab, callout or step. |
+| `Color(tone)` | `color(tone)` | Tone color of a `Callout` (any of the 12 tones). |
+| `Badge(text)` | `badge(text)` | Short badge text shown on a tab or step. |
+| `BadgeColor(tone)` | `badge_color(tone)` | Tone color of the badge. |
+| `Skippable()` | `skippable()` | Lets users jump to any step of a `Wizard`. |
 | `Collapsible()` | `collapsible()` | Lets users close the section. Sections only. |
 | `Collapsed()` | `collapsed()` | Closes the section at first. Users can open it. Sections only. |
 | `Aside()` | `aside()` | Puts the heading of the section next to its fields instead of above them. Sections only. |

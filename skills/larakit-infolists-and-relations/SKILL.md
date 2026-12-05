@@ -1,0 +1,136 @@
+---
+name: larakit-infolists-and-relations
+description: Guide to standalone Larakit Infolists (all 11 entry types, shared layout groups, AllowSee, Form fallback) and HasMany / Relation managers (parent isolation, FK injection, Scope, full child CRUD inside record views).
+---
+
+# Larakit Infolists & Relation Managers
+
+## 1. Standalone Infolists (`Infolist` / `infolist`)
+
+Attach a dedicated read-only view layout to any `Resource` with `.Infolist(...)` (Go) or `.infolist(...)` (Rust). Setting an infolist automatically enables `.Viewable()` / `.viewable()`.
+
+*(If you call `.Viewable()` / `.viewable()` **without** an infolist, Larakit falls back to rendering the resource's `Form` in read-only mode.)*
+
+### All 11 Entry Types
+
+| Entry Type | Go Constructor | Rust Constructor |
+|---|---|---|
+| `text` | `TextEntry(key, label)` | `text_entry(key, label, \|m\| ...)` |
+| `badge` | `BadgeEntry(key, label)` | `badge_entry(key, label, \|m\| ...)` |
+| `boolean` | `BoolEntry(key, label)` | `bool_entry(key, label, \|m\| ...)` |
+| `icon` | `IconEntry(key, label)` | `icon_entry(key, label, \|m\| ...)` |
+| `image` | `ImageEntry(key, label)` | `image_entry(key, label, \|m\| ...)` |
+| `color` | `ColorEntry(key, label)` | `color_entry(key, label, \|m\| ...)` |
+| `keyvalue` | `KeyValueEntry(key, label)` | `key_value_entry(key, label, \|m\| ...)` |
+| `markdown` | `MarkdownEntry(key, label)` | `markdown_entry(key, label, \|m\| ...)` |
+| `rich` | `RichEntry(key, label)` | `rich_entry(key, label, \|m\| ...)` |
+| `code` | `CodeEntry(key, label)` | `code_entry(key, label, \|m\| ...)` |
+| `repeatable` | `RepeatableEntry(key, label, entries...)` | `repeatable_entry(key, label, entries, \|m\| ...)` |
+
+### Entry Modifiers & Layout Groups
+- **Formatting:** `.Date()`, `.DateTime()` (`.date_time()`), `.Time()`, `.Since()`, `.Number(d)`, `.Money(curr)`, `.Cents()`, `.Prefix(...)`, `.Suffix(...)`, `.Limit(n)`, `.Copyable()`, `.Placeholder(...)`, `.Tooltip(...)`.
+- **Visuals:** `.Colors(...)`, `.Labels(...)`, `.Round()`, `.Size(px)`, `.Icon(...)`, `.IconColor(...)` (`.icon_color(...)`), `.Tone(...)`, `.Bulleted()`, `.TrueIcon(...)` (`.true_icon(...)`), `.FalseIcon(...)` (`.false_icon(...)`).
+- **Layout:** `.Span(n)`, `.SpanFull()` (`.span_full()`), `.Columns(n)` (on `RepeatableEntry`), plus `InfolistColumns(n)` / `infolist_columns(n)` on the resource.
+- **Shared layout groups:** `Section`, `Fieldset`, `Grid`, `Tabs`/`Tab`, `Callout` (`section`, `fieldset`, `grid`, `tabs`/`tab`, `callout` in Rust).
+- **Visibility & Security:** `.VisibleWhen` / `.HiddenWhen` (browser condition) and `.AllowSee(fn)` / `.allow_see(fn)` (**server-enforced** — hidden entries are omitted from both the infolist schema and record JSON payload).
+
+### Go Example
+```go
+orders.InfolistColumns(2).Infolist(
+	larakit.Section("Order Summary",
+		larakit.TextEntry("number", "Order #").Copyable().Icon("tag"),
+		larakit.BadgeEntry("status", "Status").Colors(map[string]string{
+			"pending": "warning",
+			"paid":    "success",
+		}),
+		larakit.TextEntry("total_cents", "Total").Money("USD").Cents(),
+		larakit.TextEntry("user.name", "Customer"),
+		larakit.TextEntry("internal_cost", "Margin").AllowSee(isAdmin),
+	).Columns(2),
+	larakit.RepeatableEntry("items", "Items",
+		larakit.TextEntry("sku", "SKU"),
+		larakit.TextEntry("quantity", "Qty").Number(0),
+	).Columns(2).SpanFull(),
+)
+```
+
+### Rust Example
+```rust
+use larakit::{
+    badge_entry, infolist_items, repeatable_entry, section, text_entry,
+};
+
+orders.infolist_columns(2).infolist(infolist_items![
+    section("Order Summary", [
+        text_entry("number", "Order #", |o: &Order| o.number.clone()).copyable().icon("tag"),
+        badge_entry("status", "Status", |o: &Order| o.status.clone())
+            .colors([("pending", "warning"), ("paid", "success")]),
+        text_entry("total_cents", "Total", |o: &Order| o.total_cents).money("USD").cents(),
+        text_entry("internal_cost", "Margin", |o: &Order| o.internal_cost)
+            .allow_see(|req| is_admin(req)),
+    ]).columns(2),
+    repeatable_entry("items", "Items", [
+        text_entry("sku", "SKU", |_| ""),
+        text_entry("quantity", "Qty", |_| 0),
+    ], |o: &Order| serde_json::to_value(&o.items).unwrap_or_default())
+    .columns(2)
+    .span_full(),
+])
+```
+
+*(In Go, you can also build a reusable standalone `*InfolistSpec` via `larakit.NewInfolist(items...).Columns(2)` and attach it with `.WithInfolist(spec)`.)*
+
+---
+
+## 2. Relation Managers (`HasMany` / `Relation`)
+
+Relation managers embed a full child `Resource` (CRUD, search, filters, inline editing, row/bulk/header actions, CSV export, reorder) inside a parent record's view page under `/api/{parent}/{id}/relations/{rel}`.
+
+### Security & Isolation Guarantees
+1. **Parent Check First:** Every relation request first checks `parent.visible` and loads the parent via `parent.found` (including `Query` and `AllowViewRecord`), returning `403`/`404` if the visitor cannot access that parent record.
+2. **Fail-Closed Query Scoping:** Child queries are automatically constrained to `child_table.{foreignKey} = parent_pk` (plus optional `.Scope` / `scope_query`). In Rust, `relation_manager` fails closed if queried without an authenticated `ParentContext`.
+3. **Server-Side Foreign Key Injection:** On create and update, the parent's foreign key is injected on the server (so visitors cannot reassign a child to another parent).
+4. **Permissions:** Child permissions use the child resource's permission prefix (`{child.name}.view`, `{child.name}.create`, `{child.name}.update`, `{child.name}.action.*`, etc.).
+
+### Go (`HasMany` / `Relation`)
+```go
+orders.Relations(
+	larakit.HasMany[models.Order, models.OrderItem]("items", "Line Items", "order_id", orderItemsResource()).
+		Icon("list").
+		Scope(func(ctx context.Context, q *model.Builder[models.OrderItem], parent *models.Order) *model.Builder[models.OrderItem] {
+			return q.OrderBy("position")
+		}).
+		PrepareSetParent(func(parentID string, item *models.OrderItem) {
+			// Optional custom FK assignment (auto-handled for string/int fields)
+			id, _ := strconv.ParseInt(parentID, 10, 64)
+			item.OrderID = id
+		}),
+)
+```
+
+### Rust (`has_many` / `relation_manager` + `parent_record`)
+In Rust, `attach_parent` runs before child form handlers, and `larakit::parent_record::<Parent>()` reads the verified parent record inside `create` / `update` / `action` handlers:
+
+```rust
+use larakit::{has_many, parent_record};
+
+orders.relations([
+    has_many("items", "Line Items", "order_id", order_items_resource(), |req, parent: &Order| {
+        // Optional: attach metadata on req if needed, or read parent_record::<Order>() in form handlers
+        let _ = (req, parent);
+    })
+    .icon("list"),
+])
+```
+
+Inside `order_items_resource()`'s `form`:
+```rust
+|input: OrderItemInput| async move {
+    let parent = parent_record::<Order>()?;
+    create!(OrderItem {
+        order_id: parent.id,
+        sku: input.sku,
+        quantity: input.quantity,
+    }).await
+}
+```

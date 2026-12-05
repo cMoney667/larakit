@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { installSkills, listSkills } from './skills.js';
 
 const work = mkdtempSync(join(tmpdir(), 'larakit-'));
 after(() => rmSync(work, { recursive: true }));
@@ -101,7 +102,7 @@ test('hooks work', () => {
 });
 
 test('replaced parts can be wrapped', () => {
-  for (const name of ['nav', 'table', 'form', 'dashboard']) {
+  for (const name of ['nav', 'topbar', 'tenantSwitcher', 'header', 'breadcrumb', 'table', 'cell', 'badge', 'empty', 'pagination', 'filters', 'form', 'field', 'button', 'section', 'tabs', 'modal', 'dashboard', 'widget', 'stat', 'toast', 'loading']) {
     const { code, out } = make(replaces(name, '({ Default, ...props }) => h("div", null, h(Default, props))'));
     assert.equal(code, 0, out);
     assert.match(out, new RegExp(`ok {4}replaced ${name}`));
@@ -171,4 +172,266 @@ test('lang list and lang publish follow Laravel vendor conventions', () => {
   const forced = run(app, 'publish', 'tr', '--force');
   assert.equal(forced.code, 0, forced.out);
   assert.equal(JSON.parse(readFileSync(trFile, 'utf8'))['form.save'], 'Kaydet');
+});
+
+test('theme list and theme publish generate editable CSS themes', () => {
+  const run = (cwd, ...args) => {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'theme', ...args], { cwd, encoding: 'utf8' });
+    return { code: r.status, out: r.stdout + r.stderr };
+  };
+  const listed = run(work, 'list');
+  assert.equal(listed.code, 0, listed.out);
+  assert.match(listed.out, /\bink\b/);
+  assert.match(listed.out, /\bsurface-2\b/);
+  assert.match(listed.out, /\bbtn-radius\b/);
+
+  const app = join(work, 'theme-app');
+  mkdirSync(app);
+  const pub = run(app, 'publish', 'cobalt');
+  assert.equal(pub.code, 0, pub.out);
+  const css = readFileSync(join(app, 'public/css/panel.css'), 'utf8');
+  assert.match(css, /--lk-primary: #1d4ed8/);
+  assert.match(css, /:root\[data-lk-mode="dark"\]/);
+
+  const conflict = run(app, 'publish', 'forest');
+  assert.equal(conflict.code, 2);
+  const forced = run(app, 'publish', 'forest', '--force');
+  assert.equal(forced.code, 0, forced.out);
+  assert.match(readFileSync(join(app, 'public/css/panel.css'), 'utf8'), /--lk-primary: #15803d/);
+});
+
+test('ui list and ui publish scaffold valid local component overrides', () => {
+  const run = (cwd, ...args) => {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'ui', ...args], { cwd, encoding: 'utf8' });
+    return { code: r.status, out: r.stdout + r.stderr };
+  };
+  const listed = run(work, 'list');
+  assert.equal(listed.code, 0, listed.out);
+  assert.match(listed.out, /22 overridable UI components/);
+  assert.match(listed.out, /\btenantSwitcher\b/);
+  assert.match(listed.out, /\bbutton\b/);
+  assert.match(listed.out, /\bbadge\b/);
+  assert.match(listed.out, /\bmodal\b/);
+
+  const app = join(work, 'ui-app');
+  mkdirSync(app);
+  const pub = run(app, 'publish', 'button', 'badge', 'modal', '--lang', 'go');
+  assert.equal(pub.code, 0, pub.out);
+  const uiDir = join(app, 'panel-ui');
+  const manifest = JSON.parse(readFileSync(join(uiDir, 'larakit.json'), 'utf8'));
+  assert.deepEqual(manifest.replaces, ['button', 'badge', 'modal']);
+  assert.match(readFileSync(join(uiDir, 'ui.go'), 'utf8'), /func Plugin\(\)/);
+
+  const tested = cli(uiDir, 'test', '--skip', 'go,rust,browser');
+  assert.equal(tested.code, 0, tested.out);
+  assert.match(tested.out, /ok {4}replaced button/);
+  assert.match(tested.out, /ok {4}replaced badge/);
+  assert.match(tested.out, /ok {4}replaced modal/);
+});
+
+test('make scaffolds Go and Rust resources, pages, and widgets with overwrite protection', () => {
+  const run = (cwd, ...args) => {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'make', ...args], { cwd, encoding: 'utf8' });
+    return { code: r.status, out: r.stdout + r.stderr };
+  };
+
+  const goApp = join(work, 'make-go');
+  mkdirSync(goApp);
+  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.2.0\n');
+
+  const goRes = run(goApp, 'resource', 'BlogPost');
+  assert.equal(goRes.code, 0, goRes.out);
+  assert.match(goRes.out, /Created admin\/blog_post\.go/);
+  assert.match(goRes.out, /admin\/admin\.go \(Screens\)/);
+  const goResCode = readFileSync(join(goApp, 'admin/blog_post.go'), 'utf8');
+  assert.match(goResCode, /"github\.com\/acme\/shop\/models"/);
+  assert.match(goResCode, /func BlogPost\(\) \*larakit\.Resource\[models\.BlogPost\]/);
+  assert.match(goResCode, /larakit\.For\[models\.BlogPost\]\("blog-post", "Blog Post"\)/);
+
+  const goPage = run(goApp, 'page', 'sales-report');
+  assert.equal(goPage.code, 0, goPage.out);
+  assert.match(readFileSync(join(goApp, 'admin/sales_report.go'), 'utf8'), /larakit\.NewPage\("sales-report", "Sales Report"\)/);
+
+  const goWidget = run(goApp, 'widget', 'revenue_summary');
+  assert.equal(goWidget.code, 0, goWidget.out);
+  assert.match(readFileSync(join(goApp, 'admin/revenue_summary.go'), 'utf8'), /larakit\.Stats\("revenue-summary", "Revenue Summary"/);
+
+  // Refuses overwrite without --force, overwrites with --force.
+  writeFileSync(join(goApp, 'admin/blog_post.go'), '// custom\n');
+  const blocked = run(goApp, 'resource', 'BlogPost');
+  assert.equal(blocked.code, 2, blocked.out);
+  assert.match(blocked.out, /already exists/);
+  assert.equal(readFileSync(join(goApp, 'admin/blog_post.go'), 'utf8'), '// custom\n');
+
+  const forced = run(goApp, 'resource', 'BlogPost', '--force');
+  assert.equal(forced.code, 0, forced.out);
+  assert.match(readFileSync(join(goApp, 'admin/blog_post.go'), 'utf8'), /func BlogPost\(\)/);
+
+  const rustApp = join(work, 'make-rust');
+  mkdirSync(rustApp);
+  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.2"\n');
+
+  const rustRes = run(rustApp, 'resource', 'OrderItem');
+  assert.equal(rustRes.code, 0, rustRes.out);
+  assert.match(rustRes.out, /Created src\/admin\/order_item\.rs/);
+  assert.match(rustRes.out, /src\/admin\.rs/);
+  const rustResCode = readFileSync(join(rustApp, 'src/admin/order_item.rs'), 'utf8');
+  assert.match(rustResCode, /pub fn resource\(\) -> Resource<OrderItem>/);
+  assert.match(rustResCode, /Resource::new\("order-item", "Order Item"/);
+
+  const rustPage = run(rustApp, 'page', 'Analytics');
+  assert.equal(rustPage.code, 0, rustPage.out);
+  assert.match(readFileSync(join(rustApp, 'src/admin/analytics.rs'), 'utf8'), /pub fn page\(\) -> Page/);
+
+  const rustWidget = run(rustApp, 'widget', 'DailyStats');
+  assert.equal(rustWidget.code, 0, rustWidget.out);
+  assert.match(readFileSync(join(rustApp, 'src/admin/daily_stats.rs'), 'utf8'), /pub fn widget\(\) -> Widget/);
+
+  // Explicit --lang overrides auto-detection in a neutral directory.
+  const neutral = join(work, 'make-neutral');
+  mkdirSync(neutral);
+  assert.equal(run(neutral, 'page', 'About').code, 2);
+  assert.equal(run(neutral, 'page', 'About', '--lang', 'rust').code, 0);
+  assert.ok(existsSync(join(neutral, 'src/admin/about.rs')));
+});
+
+test('hooks list and hooks publish scaffold valid hook plugins without core overrides', () => {
+  const run = (cwd, ...args) => {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'hooks', ...args], { cwd, encoding: 'utf8' });
+    return { code: r.status, out: r.stdout + r.stderr };
+  };
+
+  const listed = run(work, 'list');
+  assert.equal(listed.code, 0, listed.out);
+  assert.match(listed.out, /22 UI render hooks/);
+  assert.match(listed.out, /topbar\.after-search/);
+  assert.match(listed.out, /infolist\.after/);
+  assert.match(listed.out, /Link, TopbarActions/);
+  assert.match(listed.out, /RenderHook/);
+
+  const app = join(work, 'hooks-app');
+  mkdirSync(app);
+
+  const bad = run(app, 'publish', 'unknown.slot');
+  assert.equal(bad.code, 2, bad.out);
+  assert.match(bad.out, /Unknown render hook "unknown\.slot"/);
+
+  const pub = run(app, 'publish', 'topbar.after-search', 'table.before', '--dir', 'my-hooks', '--lang', 'go');
+  assert.equal(pub.code, 0, pub.out);
+  const hooksDir = join(app, 'my-hooks');
+  const manifest = JSON.parse(readFileSync(join(hooksDir, 'larakit.json'), 'utf8'));
+  assert.deepEqual(manifest.hooks, ['topbar.after-search', 'table.before']);
+  assert.equal(manifest.replaces, undefined);
+  assert.match(readFileSync(join(hooksDir, 'assets/panel.js'), 'utf8'), /api\.hook\("topbar\.after-search"/);
+  assert.doesNotMatch(readFileSync(join(hooksDir, 'assets/panel.js'), 'utf8'), /replace\(/);
+  assert.ok(existsSync(join(hooksDir, 'go.mod')));
+  assert.match(readFileSync(join(hooksDir, 'hooks.go'), 'utf8'), /func Plugin\(\)/);
+  assert.ok(existsSync(join(hooksDir, 'README.md')));
+
+  const rustPub = run(app, 'publish', 'body.end', '--dir', 'rust-hooks', '--lang', 'rust');
+  assert.equal(rustPub.code, 0, rustPub.out);
+  assert.ok(existsSync(join(app, 'rust-hooks/Cargo.toml')));
+  assert.match(readFileSync(join(app, 'rust-hooks/src/lib.rs'), 'utf8'), /pub fn plugin\(\) -> Plugin/);
+
+  const tested = cli(hooksDir, 'test', '--skip', 'go,rust,browser');
+  assert.equal(tested.code, 0, tested.out);
+  assert.match(tested.out, /ok {4}hook "topbar\.after-search"/);
+  assert.match(tested.out, /ok {4}hook "table\.before"/);
+});
+
+test('plugin checker and tester validate hooks manifest and HookProps rendering', () => {
+  const withHooks = (hooks, body) => (dir) => {
+    json((m) => {
+      m.columns = [];
+      m.fields = [];
+      m.widgets = [];
+      m.pages = [];
+      m.hooks = hooks;
+    })(dir);
+    js(body)(dir);
+  };
+
+  const valid = make(withHooks(
+    ['topbar.after-search'],
+    `export default ({ React, hook }) => {
+      const h = React.createElement;
+      hook('topbar.after-search', ({ hook: name, panel, screen, place }) => {
+        if (!panel || !panel.layout) throw new Error('missing panel');
+        return h('span', { 'data-hook': name, 'data-screen': screen, 'data-place': place }, name);
+      });
+    };`,
+  ));
+  assert.equal(valid.code, 0, valid.out);
+  assert.match(valid.out, /ok {4}hook "topbar\.after-search"/);
+
+  for (const [title, want, change] of [
+    ['unknown hook', /"bad\.hook" in hooks is not a hook/, json((m) => { m.hooks = ['bad.hook']; })],
+    ['duplicate hook', /hooks has a name twice/, json((m) => { m.hooks = ['topbar.start', 'topbar.start']; })],
+    ['hooks without script', /uses hooks, but has no script/, json((m) => { m.hooks = ['topbar.start']; delete m.script; })],
+    ['hook not registered', /lists the hook "topbar\.start", but the script does not add it/, withHooks(['topbar.start'], 'export default () => {};')],
+    ['hook not listed', /adds the hook "topbar\.end", but larakit\.json does not list it/, withHooks([], 'export default ({ hook }) => { hook("topbar.end", () => null); };')],
+    ['hook not a component', /the hook "topbar\.start" is not a component/, withHooks(['topbar.start'], 'export default ({ hook }) => { hook("topbar.start", 42); };')],
+  ]) {
+    const res = make(change);
+    assert.equal(res.code, 1, `${title}: ${res.out}`);
+    assert.match(res.out, want, title);
+  }
+});
+
+test('skills list and skills install parse frontmatter and respect targets and --force', () => {
+  const sourceDir = join(work, 'mock-skills');
+  mkdirSync(join(sourceDir, 'larakit/references'), { recursive: true });
+  mkdirSync(join(sourceDir, 'larakit-buttons'), { recursive: true });
+  writeFileSync(join(sourceDir, 'larakit/SKILL.md'), '---\nname: larakit\ndescription: "Build Larakit admin panels."\n---\n# Larakit\n');
+  writeFileSync(join(sourceDir, 'larakit/references/guide.md'), '# Guide\n');
+  writeFileSync(join(sourceDir, 'larakit-buttons/SKILL.md'), '---\nname: larakit-buttons\ndescription: Style buttons and actions.\n---\n# Buttons\n');
+
+  const run = (cwd, ...args) => {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'skills', ...args], {
+      cwd,
+      encoding: 'utf8',
+      env: { ...process.env, LARAKIT_SKILLS_DIR: sourceDir },
+    });
+    return { code: r.status, out: r.stdout + r.stderr };
+  };
+
+  const listed = run(work, 'list');
+  assert.equal(listed.code, 0, listed.out);
+  assert.match(listed.out, /2 available Larakit skills/);
+  assert.match(listed.out, /larakit\s+Build Larakit admin panels\./);
+  assert.match(listed.out, /larakit-buttons\s+Style buttons and actions\./);
+
+  const proj = join(work, 'skills-proj');
+  mkdirSync(proj);
+
+  // Default target installs to .agents/skills and preserves subfiles.
+  const def = run(proj, 'install');
+  assert.equal(def.code, 0, def.out);
+  assert.match(def.out, /Installed 2 skills to \.agents\/skills \(skipped 0 existing\)/);
+  assert.ok(existsSync(join(proj, '.agents/skills/larakit/references/guide.md')));
+
+  // Existing skills are skipped unless --force is passed.
+  writeFileSync(join(proj, '.agents/skills/larakit/SKILL.md'), 'custom\n');
+  const skip = run(proj, 'install');
+  assert.equal(skip.code, 0, skip.out);
+  assert.match(skip.out, /Installed 0 skills to \.agents\/skills \(skipped 2 existing/);
+  assert.equal(readFileSync(join(proj, '.agents/skills/larakit/SKILL.md'), 'utf8'), 'custom\n');
+
+  const forced = run(proj, 'install', '--force');
+  assert.equal(forced.code, 0, forced.out);
+  assert.match(readFileSync(join(proj, '.agents/skills/larakit/SKILL.md'), 'utf8'), /Build Larakit admin panels\./);
+
+  // Target all installs to agents, claude, and cursor; --dir installs to custom path.
+  const allProj = join(work, 'skills-all');
+  mkdirSync(allProj);
+  const allRes = run(allProj, 'install', '--target', 'all');
+  assert.equal(allRes.code, 0, allRes.out);
+  assert.ok(existsSync(join(allProj, '.agents/skills/larakit-buttons/SKILL.md')));
+  assert.ok(existsSync(join(allProj, '.claude/skills/larakit-buttons/SKILL.md')));
+  assert.ok(existsSync(join(allProj, '.cursor/skills/larakit-buttons/SKILL.md')));
+
+  const customOut = installSkills(allProj, { dir: 'custom/skills', sourceDir });
+  assert.equal(customOut.created, 2);
+  assert.ok(existsSync(join(allProj, 'custom/skills/larakit/SKILL.md')));
+  assert.doesNotThrow(() => listSkills({ sourceDir }));
 });

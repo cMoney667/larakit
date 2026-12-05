@@ -140,6 +140,8 @@ Resource::new("orders", "Orders", Order::query).navigation_badge(|| async {
 })
 ```
 
+In Rust, use `.navigation_badge_with_request(|request| async move { ... })` when the badge count depends on the signed-in user or active tenant.
+
 The menu reads the numbers when the panel opens, on every new page, and after every change made in the panel. A 0 shows
 nothing, and a visitor who may not see the screen gets no number. The function runs for every screen with a badge each
 time, so keep it to one count the database can answer from an index. See [Large tables](../performance.md).
@@ -166,5 +168,7 @@ The side menu has a button that narrows it to icons, which the browser remembers
 first letter there, so give every screen an icon if people use the narrow menu. On a small screen the menu is behind a
 button, and opens over the page.
 
-[Themes and layout](themes-and-layout.md#layout) has the other layout settings, such as turning the topbar off. A
-[plugin](../plugins.md) can replace the whole menu with one of its own.
+[Themes and layout](themes-and-layout.md#layout) has the other layout settings, such as turning the topbar off.
+See [Topbar & Render Hooks](hooks.md) for styled topbar `Links`, server-backed `TopbarActions`, and the 22 render
+hook slots (including `sidebar.header`, `sidebar.nav.start`, `sidebar.nav.end`, and `sidebar.footer`), or a
+[plugin](../plugins.md) to replace the whole menu with one of its own.

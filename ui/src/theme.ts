@@ -39,7 +39,9 @@ export function useTheme(theme?: Theme): ['light' | 'dark', (choice: 'light' | '
     if (own.primary && !own['on-primary']) own['on-primary'] = readable(own.primary) ?? own['on-primary'];
     // Charts follow a new primary color too.
     if (own.primary && !own.chart) own.chart = own.primary;
-    for (const name of new Set(['on-primary', 'chart', ...Object.keys(theme.tokens), ...Object.keys(theme.light), ...Object.keys(theme.dark)])) {
+    // Focus rings follow a new primary color unless customized.
+    if (own.primary && !own.ring) own.ring = `color-mix(in srgb, ${own.primary} 55%, transparent)`;
+    for (const name of new Set(['on-primary', 'chart', 'ring', ...Object.keys(theme.tokens), ...Object.keys(theme.light), ...Object.keys(theme.dark)])) {
       if (own[name] === undefined) el.style.removeProperty('--lk-' + name);
       else el.style.setProperty('--lk-' + name, own[name]);
     }

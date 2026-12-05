@@ -5,6 +5,7 @@
 "languages":{"type":"array","items":{"enum":["go","rust"]},"minItems":1},
 "script":{"type":"string"},"style":{"type":"string"},
 "columns":{"$ref":"#/$defs/names"},"fields":{"$ref":"#/$defs/names"},"widgets":{"$ref":"#/$defs/names"},"pages":{"$ref":"#/$defs/names"},"bars":{"$ref":"#/$defs/names"},
-"replaces":{"type":"array","items":{"enum":["nav","topbar","table","form","dashboard","loading","empty"]},"uniqueItems":true},
+"replaces":{"type":"array","items":{"enum":["nav","topbar","tenantSwitcher","header","breadcrumb","table","cell","badge","empty","pagination","filters","form","field","button","section","tabs","modal","dashboard","widget","stat","toast","loading"]},"uniqueItems":true},
+"hooks":{"type":"array","items":{"enum":["topbar.start","topbar.before-search","topbar.after-search","topbar.end","sidebar.header","sidebar.nav.start","sidebar.nav.end","sidebar.footer","content.start","content.end","page.header.actions.before","page.header.actions.after","table.toolbar.start","table.toolbar.end","table.before","table.after","form.before","form.after","infolist.before","infolist.after","body.start","body.end"]},"uniqueItems":true},
 "permissions":{"type":"array","items":{"type":"string"}}},
 "$defs":{"names":{"type":"array","items":{"type":"string","pattern":"^[a-z0-9-]+$"}}}}

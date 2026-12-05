@@ -17,7 +17,7 @@ const empty = () => ({ mode: 'light', columns: [], fields: [], cells: [], values
 let state = empty();
 const panel = () => ({ protocol: 1, name: 'Plugin test', dates: 0, layout: { nav: 'side', topbar: 'on', width: 'full', form: 'dialog' },
   theme: { preset: 'ink', mode: state.mode, tokens: {}, light: {}, dark: {}, stylesheets: [] },
-  plugins: [{ id: m.id, name: m.name, version: m.version, replaces: m.replaces ?? [], bars: m.bars ?? [], script: m.script ? `/vendor/larakit-${m.id}/${m.script}` : '', style: m.style ? `/vendor/larakit-${m.id}/${m.style}` : '' }],
+  plugins: [{ id: m.id, name: m.name, version: m.version, replaces: m.replaces ?? [], bars: m.bars ?? [], hooks: m.hooks ?? [], script: m.script ? `/vendor/larakit-${m.id}/${m.script}` : '', style: m.style ? `/vendor/larakit-${m.id}/${m.style}` : '' }],
   pages: state.pages, dashboard: state.widgets.map((w, i) => ({ name: 'w' + i, label: 'Widget ' + (i + 1), type: w.type, wide: false, poll: 0 })),
   resources: [{ name: 'posts', label: 'Posts', canCreate: true, columns: [{ key: 'title', label: 'Title', type: 'text', sortable: true, searchable: true }, ...state.columns],
     fields: [{ key: 'title', label: 'Title', type: 'text' }, ...state.fields], actions: [{ name: 'delete', label: 'Delete', confirm: '', danger: true }] },
@@ -254,7 +254,9 @@ try {
       state.values = { title: 'Title', note: 'Note' };
       state.fields = [{ key: 'note', label: 'Note', type: 'textarea' }];
       state.widgets = [{ type: 'stats', data: { stats: [{ label: 'Posts', value: 3, note: '', screen: '' }] } }];
-      return part === 'form' ? ['/admin#/posts', '[data-lk=new]', 'dialog', true] : [part === 'dashboard' ? '/admin#/' : '/admin#/posts', '', 'body'];
+      return ['form', 'field', 'section', 'tabs', 'modal'].includes(part) ? ['/admin#/posts', '[data-lk=new]', 'dialog', true]
+        : ['dashboard', 'widget', 'stat'].includes(part) ? ['/admin#/', '', 'body']
+        : ['/admin#/posts', '', 'body'];
     });
     await own();
     for (const site of page.outside) say('warn', `browser: it asks ${site}, which many applications block`);

@@ -161,6 +161,9 @@ Rust it takes a function that reads the value.
 
 | Go | Rust | What it does |
 |---|---|---|
+| `Icon(name)` | `icon(name)` | Shows an icon alongside the column value. |
+| `IconAfter()` | `icon_after()` | Places the column icon after the value instead of before it. |
+| `IconColors(map)` | `icon_colors([(val, tone)])` | Sets the icon's color tone per cell value. |
 | `Center()` | `center()` | Puts the value in the middle of the column. |
 | `End()` | `end()` | Puts the value at the end of the column, which suits numbers. |
 | `NoWrap()` | `no_wrap()` | Keeps the value on one line. |
@@ -224,6 +227,92 @@ image("user.avatar", "Author", |p: &Post| p.user.avatar.clone()).round()
 ```
 
 The value is the picture's address. For files uploaded with a form, see [File uploads](uploads.md).
+
+## Inline editable columns
+
+Columns can be edited directly inside the table without opening a modal or edit page.
+
+| Go | Rust | What it edits |
+|---|---|---|
+| `EditableToggle()` | `editable_toggle(save)` | A boolean switch inline in the cell. |
+| `EditableSelect(choices...)` | `editable_select(choices, save)` | Picks one of `choices` inline. |
+| `EditableText()` | `editable_text(save)` | Edits text inline. |
+| `EditableNumber()` | `editable_number(save)` | Edits a number inline. |
+| `Resource.UpdateCell(col, fn)` | (handled in `save` closure) | Custom saver for a column (Go). |
+| `Resource.AllowEditCell(col, fn)` | `Column::allow_edit(check)` | Per-row permission check for editing that cell. |
+
+In Go, `larakit.ToggleColumn`, `larakit.SelectColumn` and `larakit.TextInputColumn` are shorthand constructors, and Larakit automatically writes scalar fields on the model in a locked transaction (or calls `UpdateCell` for custom/related logic). In Rust, pass the async saver closure directly to `editable_*`:
+
+```go
+larakit.For[models.Post]("posts", "Posts").
+	Columns(
+		larakit.Text("title", "Title").EditableText(),
+		larakit.Badge("status", "Status").EditableSelect(
+			larakit.Choice{Value: "draft", Label: "Draft"},
+			larakit.Choice{Value: "published", Label: "Published"},
+		),
+		larakit.Bool("featured", "Featured").EditableToggle(),
+	).
+	AllowEditCell("status", func(ctx context.Context, p *models.Post) bool { return isEditor(ctx) })
+```
+
+```rust
+Resource::new("posts", "Posts", Post::query).columns([
+    text("title", "Title", |p: &Post| p.title.clone())
+        .editable_text(|mut post: Post, value: String| async move {
+            update!(post { title: value }).await?;
+            Ok(post)
+        }),
+    badge("status", "Status", |p: &Post| p.status.clone())
+        .editable_select(
+            [Choice::new("draft", "Draft"), Choice::new("published", "Published")],
+            |mut post: Post, value| async move {
+                update!(post { status: value.as_str().unwrap_or("draft").to_string() }).await?;
+                Ok(post)
+            },
+        )
+        .allow_edit(|request, _| is_editor(request)),
+    boolean("featured", "Featured", |p: &Post| p.featured)
+        .editable_toggle(|mut post: Post, value: bool| async move {
+            update!(post { featured: value }).await?;
+            Ok(post)
+        }),
+])
+```
+
+Inline editing requires the `{screen}.update` permission and passes the resource's `AllowUpdate` check.
+
+## Column summaries
+
+`Summarize` (`summarize` in Rust) shows aggregate calculations in the table footer across all matching records.
+
+| Go | Rust | Calculation |
+|---|---|---|
+| `Sum()` | `Summary::sum()` | Sum of numeric values |
+| `Avg()` | `Summary::avg()` | Average of numeric values |
+| `Min()` | `Summary::min()` | Minimum value |
+| `Max()` | `Summary::max()` | Maximum value |
+| `Count()` | `Summary::count()` | Count of non-empty values |
+
+Summaries support `.Label(s)` / `.label(s)`, `.HiddenLabel()` / `.hidden_label()`, `.Money(curr)` / `.money(curr)`, `.Cents()` / `.cents()`, `.Number(decimals)` / `.number(decimals)`, `.Prefix(s)` / `.prefix(s)`, and `.Suffix(s)` / `.suffix(s)`:
+
+```go
+larakit.Text("amount", "Amount").Money("USD").Cents().
+	Summarize(
+		larakit.Sum().Label("Total").Money("USD").Cents(),
+		larakit.Avg().Label("Average").Money("USD").Cents(),
+	)
+```
+
+```rust
+text("amount", "Amount", |o: &Order| o.amount)
+    .money("USD")
+    .cents()
+    .summarize([
+        Summary::sum().label("Total").money("USD").cents(),
+        Summary::avg().label("Average").money("USD").cents(),
+    ])
+```
 
 ## Columns from plugins
 

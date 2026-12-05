@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { usePopoverPosition } from './hooks';
 import { intlLocale, useT } from './i18n';
 import { Icon } from './icons';
 
@@ -31,19 +32,17 @@ export function DatePicker({ id, value, onChange, time, seconds, min, max, inval
   const lo = min?.slice(0, 10), hi = max?.slice(0, 10);
   const off = (d: string) => (!!lo && d < lo) || (!!hi && d > hi);
   const put = (d: string, at = clock) => onChange(time ? `${d}T${at}` : d);
-  const place = () => {
-    const at = button.current?.closest('[data-lk=date]')?.getBoundingClientRect();
-    if (!at || !panel.current) return;
-    const width = 300, below = innerHeight - at.bottom, up = below < 380 && at.top > below;
-    Object.assign(panel.current.style, { top: up ? 'auto' : at.bottom + 6 + 'px', bottom: up ? innerHeight - at.top + 6 + 'px' : 'auto', left: Math.max(8, Math.min(at.left, innerWidth - width - 8)) + 'px', width: width + 'px' });
-  };
-  useEffect(() => {
-    if (!open) return;
-    addEventListener('resize', place);
-    const move = (e: Event) => { if (!(e.target instanceof Node && panel.current?.contains(e.target))) place(); };
-    addEventListener('scroll', move, true);
-    return () => { removeEventListener('resize', place); removeEventListener('scroll', move, true); };
-  }, [open]);
+  const place = usePopoverPosition({
+    open,
+    anchor: () => button.current?.closest('[data-lk=date]'),
+    panel,
+    width: 300,
+    margin: 8,
+    flipThreshold: 380,
+    gap: 6,
+    align: 'start',
+    constrainHeight: false,
+  });
   // The chosen day has the focus, so the keys move from there.
   useEffect(() => { if (open) grid.current?.querySelector<HTMLButtonElement>(`[data-day="${focus}"]`)?.focus(); }, [open, focus]);
   const close = () => { panel.current?.hidePopover(); button.current?.focus(); };
