@@ -135,7 +135,6 @@
   .pager > button:hover:enabled { background: color-mix(in srgb, var(--lk-border) 35%, transparent); }
   .pager > button:disabled { opacity: 0.4; cursor: not-allowed; }
   .pager > [aria-current] { background: var(--lk-accent); color: var(--lk-on-accent); }
-  .primary-danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
   .btn.primary:hover { background: color-mix(in srgb, var(--lk-primary) 90%, var(--lk-on-primary)); color: var(--lk-on-primary); }
   .btn.primary-danger:hover { background: #991b1b; color: #fff; }
   .bone { background: color-mix(in srgb, var(--lk-border) 60%, transparent); animation: bone 1.4s ease-in-out infinite; }
@@ -174,6 +173,7 @@
   .btn { @apply border px-3 py-2 text-sm font-medium disabled:opacity-40; background: var(--lk-surface); border-radius: var(--lk-radius); box-shadow: 0 1px 1px rgb(0 0 0 / 0.04); transition: background-color 140ms, border-color 140ms, color 140ms, box-shadow 140ms; }
   .btn:hover { background: color-mix(in srgb, var(--lk-border) 38%, var(--lk-surface)); color: var(--lk-text); }
   .primary { background: var(--lk-primary); border-color: var(--lk-primary); color: var(--lk-on-primary); }
+  .primary-danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
   .muted { color: var(--lk-muted); }
   .track { background: color-mix(in srgb, var(--lk-border) 40%, transparent); border-radius: 9999px; overflow: hidden; }
   .series-1 { --lk-series: var(--lk-chart-2); --lk-dash: 6 4; }
