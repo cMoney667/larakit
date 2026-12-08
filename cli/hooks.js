@@ -1,5 +1,7 @@
 // The render hooks of the panel. The server fills them with RenderHook / .render_hook(); a plugin's ui draws
 // components in them with hooks (larakit.json lists them).
+import { createView, emerald, gray } from './view.js';
+
 export const HOOK_GROUPS = [
   ['Topbar', [
     ['topbar.start', 'Start of the topbar before brand and menu toggle'],
@@ -45,13 +47,20 @@ export const HOOKS = HOOK_GROUPS.flatMap(([, items]) => items.map(([name]) => na
 
 /** Prints all 22 canonical UI render hooks grouped by location. */
 export function listHooks() {
-  console.log(`${HOOKS.length} UI render hooks:\n`);
+  const view = createView();
+  view.intro('Render Hooks', `${HOOKS.length} UI render hooks`);
   for (const [group, items] of HOOK_GROUPS) {
-    console.log(`  ${group}:`);
+    view.heading(group);
     for (const [name, desc] of items) {
-      console.log(`    ${name.padEnd(28)} ${desc}`);
+      view.line(`  ${emerald(name.padEnd(28))} ${gray(desc)}`);
     }
-    console.log('');
+    view.gap();
   }
-  console.log('Fill them from Go or Rust with RenderHook / .render_hook() (buttons, badges, banners, text, actions), or draw\na component in them from a plugin\'s ui (hooks in its larakit.json, hooks in definePlugin). To change a\nwhole part of the layout instead, see larakit ui list.');
+  view.box('How to fill render hooks', [
+    'Fill any hook natively from Go or Rust with RenderHook / .render_hook()',
+    '(buttons, badges, banners, text, actions) without overriding components,',
+    "or draw a component from a plugin's ui (hooks in larakit.json).",
+    '',
+    'To replace a whole layout part instead, run: larakit ui list',
+  ], { tone: 'info', icon: '◆' });
 }

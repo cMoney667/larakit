@@ -1,5 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { createView, cyan, emerald, gray } from './view.js';
 
 const localesDir = join(import.meta.dirname, 'locales');
 const RTL = new Set(['ar', 'ckb', 'fa', 'he', 'ur']);
@@ -18,8 +19,18 @@ export function normalizeLocale(input, list = availableLocales()) {
 
 export function listLocales() {
   const list = availableLocales();
-  console.log(`${list.length} supported languages (* = RTL):\n`);
-  console.log(list.map((c) => (RTL.has(c) ? `${c}*` : c)).join('  '));
+  const view = createView();
+  view.intro('Languages', `${list.length} built-in locales`);
+  view.heading(`${list.length} supported languages (* = RTL)`);
+  const chunk = 8;
+  for (let i = 0; i < list.length; i += chunk) {
+    const row = list
+      .slice(i, i + chunk)
+      .map((c) => (RTL.has(c) ? cyan(`${c}*`.padEnd(7)) : emerald(c.padEnd(7))))
+      .join(' ');
+    view.line(`  ${row}`);
+  }
+  view.outro('Override or add languages with larakit lang publish <code> (e.g. tr, ar, zh_CN).');
 }
 
 export function publishLocales(cwd, requested, { dir, all, force } = {}) {
@@ -47,6 +58,9 @@ export function publishLocales(cwd, requested, { dir, all, force } = {}) {
   const written = [];
   const skipped = [];
 
+  const view = createView();
+  view.intro('Publish Locales', `${chosen.length} selected -> ${display}`);
+
   for (const code of chosen) {
     const src = join(localesDir, `${code}.json`);
     const dest = join(outDir, `${code}.json`);
@@ -59,9 +73,10 @@ export function publishLocales(cwd, requested, { dir, all, force } = {}) {
   }
 
   if (written.length) {
-    console.log(`Published ${written.length} locale file${written.length === 1 ? '' : 's'} to ${display}: ${written.join(', ')}`);
+    view.done(`Published ${written.length} locale file${written.length === 1 ? '' : 's'} to ${display}: ${written.join(', ')}`);
   }
   if (skipped.length) {
-    console.log(`Skipped existing (pass --force to overwrite): ${skipped.join(', ')}`);
+    view.warn(`Skipped existing (pass --force to overwrite): ${skipped.join(', ')}`);
   }
+  view.outro('Edit any JSON keys you want to override in ' + display + '.');
 }

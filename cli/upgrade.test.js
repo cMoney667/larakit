@@ -352,7 +352,7 @@ test('a build that breaks puts every file back', () => {
   for (const b of ['go', 'npm', 'gofmt']) chmodSync(join(bin, b), 0o755);
   const r = cli(dir, ['upgrade', '--yes'], { PATH: `${bin}:${process.env.PATH}` });
   assert.equal(r.code, 1, r.out);
-  assert.match(r.out, /◆ {2}Code updated/);
+  assert.match(r.out, /✓ {2}Code updated/);
   assert.match(r.out, /✗ {2}Built/);
   assert.match(r.out, /admin\/admin\.go:3:1: undefined: larakit\.Nope/);
   assert.match(r.out, /All changes were rolled back\./);

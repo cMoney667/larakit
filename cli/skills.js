@@ -1,5 +1,6 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { createView, emerald, gray } from './view.js';
 
 const TARGETS = {
   agents: '.agents/skills',
@@ -66,14 +67,21 @@ function discoverSkills(skillsDir) {
 export function listSkills({ sourceDir } = {}) {
   const skillsDir = resolveSkillsDir(sourceDir);
   const skills = discoverSkills(skillsDir);
+  const view = createView();
+  view.intro('AI Skills', 'Teach Codex, Antigravity, Claude & Cursor Larakit');
   if (!skills.length) {
-    console.log('No skills found.');
+    view.warn('No skills found.');
     return;
   }
   console.log(`${skills.length} available Larakit skill${skills.length === 1 ? '' : 's'}:\n`);
   for (const skill of skills) {
-    console.log(`  ${skill.id.padEnd(28)} ${skill.description || skill.name}`);
+    console.log(`  ${emerald(skill.id.padEnd(28))} ${gray(skill.description || skill.name)}`);
   }
+  console.log('');
+  view.box('Install into your app', [
+    `${emerald('$')} npx larakit skills install              ${gray('# .agents/skills')}`,
+    `${emerald('$')} npx larakit skills install --target all ${gray('# agents, claude & cursor')}`,
+  ], { tone: 'success', icon: '◆' });
 }
 
 /** Copies bundled skills to .agents/skills, .claude/skills, .cursor/skills, or a custom --dir. */
@@ -101,6 +109,8 @@ export function installSkills(cwd, { dir, target, force, sourceDir } = {}) {
     throw new Error(`No skills found in ${skillsDir}.`);
   }
 
+  const view = createView();
+  view.intro('Install AI Skills', `${skills.length} bundled skills`);
   let created = 0;
   let skipped = 0;
   for (const destRoot of destinations) {
@@ -120,6 +130,7 @@ export function installSkills(cwd, { dir, target, force, sourceDir } = {}) {
   }
 
   const destLabels = destinations.map((d) => (relative(cwd, d) || '.').replaceAll('\\', '/')).join(', ');
-  console.log(`Installed ${created} skill${created === 1 ? '' : 's'} to ${destLabels} (skipped ${skipped} existing${skipped && !force ? '; pass --force to overwrite' : ''}).`);
+  view.done(`Installed ${created} skill${created === 1 ? '' : 's'} to ${destLabels} (skipped ${skipped} existing${skipped && !force ? '; pass --force to overwrite' : ''}).`);
+  view.outro('AI assistants (Codex, Antigravity, Claude, Cursor) will load them automatically.');
   return { created, skipped, destinations };
 }

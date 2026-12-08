@@ -32,7 +32,7 @@ test('make user and doctor take only their options', () => {
   assert.equal(cli('make', 'user', '--force').status, 2);
   assert.equal(cli('doctor', '--name', 'Ada').status, 2);
   assert.match(cli('make', 'user', '--force').stderr, /^Unknown option --force for larakit make\. See larakit help make\.$/m);
-  assert.match(cli('--help').stdout, /^  doctor +Check/m);
+  assert.match(cli('--help').stdout, /doctor +Check/);
   assert.match(cli('help', 'make').stdout, /larakit make user/);
   assert.match(cli('doctor', '--help').stdout, /larakit doctor \[--lang go\|rust\]/);
 });
