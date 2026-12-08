@@ -2,6 +2,17 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Fixed
+
+- The CLI answers a missing or wrong argument with one line that says what is wrong and which `larakit help` page to
+  read, as it does for an unknown command. `larakit make` said `Unknown make target "undefined"`, `larakit plugin add`
+  without a source said it wasn't a plugin command, and `larakit make user` outside a project said it differently from
+  `doctor`. A command's unknown command gets the closest one too (`make resorce` → `make resource`), and a word too
+  many is named (`larakit doctor doesn't take extra`).
+- `larakit help make` says that `make resource` registers a Rust resource in the panel, as it does since 0.5.2.
+
 ## 0.5.2 (2026-12-08)
 
 Fixes and new docs for 0.5. An application on 0.5.1 moves with `npx larakit@latest upgrade`. One change can stop a

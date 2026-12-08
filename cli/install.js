@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { planFrontend } from './frontend.js';
+import { NOT_A_PROJECT } from './help.js';
 
 // The panel file is ours as long as it has this line. Roles live between the two markers.
 const MADE = 'Created by larakit install.';
@@ -25,7 +26,7 @@ export function detect(dir, lang) {
     return lang;
   }
   if (found.length === 1) return found[0];
-  if (found.length === 0) throw new Error('This is not a Laravel Go or Rust project: run larakit in the project\'s directory.');
+  if (found.length === 0) throw new Error(NOT_A_PROJECT);
   throw new Error('This project is both Go and Rust. Say which with --lang go or --lang rust.');
 }
 

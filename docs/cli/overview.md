@@ -53,7 +53,8 @@ Commands that change files show what they change. `install` and `upgrade` ask th
 as it runs; when a step fails, they put every file back. Without a terminal to answer in, such as in a script or in
 CI, pass `--yes`. The changes show in git, so you can review and undo them there.
 
-An unknown command or option prints the help and exits with code 2.
+A command or option it doesn't know, a missing word or one too many gets one line back that says what is wrong and
+which `larakit help` page to read, and the command exits with code 2.
 
 ## help and version
 
@@ -65,5 +66,5 @@ npx larakit --version
 
 `help`, `--help`, `-h`, or no command at all, lists the commands, one line each. `help <command>`, or `--help` after
 a command, shows that command's options. A command it doesn't know gets one line back, with the closest command, such
-as `doctor` for `doct`. `version`, `--version` or `-v` prints
+as `doctor` for `doct` or `make resource` for `make resorce`. `version`, `--version` or `-v` prints
 the version of Larakit that this command installs and upgrades to, such as `0.5.2`.
