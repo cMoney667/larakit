@@ -316,7 +316,7 @@ screen, as an older `larakit` left them, it turns only the screen on. "Roles" is
 Then it runs the migrations, which make the tables of the roles
 (<!-- go -->`go run . migrate`<!-- /go --><!-- rust -->`cargo run -- migrate`<!-- /rust -->). With `--no-migrate`,
 when the database doesn't answer, or when `APP_ENV` is `production` and nobody answers its question, it leaves them to
-you and says so: until they run, the panel answers with an error. [Permissions](permissions.md) explains roles.
+you and says so: until they run, the Roles screen answers with an error. [Permissions](permissions.md) explains roles.
 
 ## roles remove
 

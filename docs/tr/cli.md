@@ -320,7 +320,7 @@ eski bir `larakit` sürümünün bıraktığı gibi ekransız açıksa yalnızca
 Ardından rollerin tablolarını oluşturan migration'ları çalıştırır
 (<!-- go -->`go run . migrate`<!-- /go --><!-- rust -->`cargo run -- migrate`<!-- /rust -->). `--no-migrate` ile,
 veritabanı cevap vermediğinde ya da `APP_ENV` `production` olup sorusunu cevaplayan kimse olmadığında bunu size bırakır
-ve söyler: migration'lar çalışana kadar panel hata verir. Rolleri [İzinler](permissions.md) sayfası anlatır.
+ve söyler: migration'lar çalışana kadar Roles ekranı hata verir. Rolleri [İzinler](permissions.md) sayfası anlatır.
 
 ## roles remove
 
