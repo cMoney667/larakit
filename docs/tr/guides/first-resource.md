@@ -697,7 +697,7 @@ modelde olanlarla değiştirin: bir sütunun anahtarı modelde yoksa panel uygul
 <!-- /go -->
 <!-- rust -->
 `resource()` fonksiyonuyla, ID sütunu olan `category` adında bir ekran içeren `src/admin/category.rs` dosyasını
-yazar ve `src/admin.rs` dosyasına eklenecek iki satırı yazdırır: en üste `mod category;` ve panele
+yazar ve `src/admin.rs` dosyasına iki satır ekler: en üste `mod category;` ve panele
 `.screen(category::resource())`.
 <!-- /rust -->
 

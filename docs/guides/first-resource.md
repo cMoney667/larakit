@@ -691,8 +691,8 @@ It also adds `Category()` to `Screens` in `admin/admin.go`. Change the columns t
 reload: the panel stops the application when a column's key isn't on the model.
 <!-- /go -->
 <!-- rust -->
-It writes `src/admin/category.rs` with a function `resource()`, a screen named `category` with an ID column, and prints
-the two lines to add to `src/admin.rs`: `mod category;` at the top and `.screen(category::resource())` on the panel.
+It writes `src/admin/category.rs` with a function `resource()`, a screen named `category` with an ID column, and adds
+two lines to `src/admin.rs`: `mod category;` at the top and `.screen(category::resource())` on the panel.
 <!-- /rust -->
 
 The model and its migration are still yours to write, as in steps 1 and 2. See [make](../cli/make.md).
