@@ -435,3 +435,38 @@ export async function installProject(dir, values) {
   }
 }
 
+
+/**
+ * Runs the app's migrations after `larakit roles install`, so that the tables of the roles are there when the panel
+ * starts. Like install, it asks first when APP_ENV is production, and --migrate / --no-migrate decide without asking.
+ * Returns the exit code.
+ */
+export async function migrateRoles(dir, lang, values, out = console.log) {
+  const command = lang === 'go' ? ['go', ['run', '.', 'migrate']] : ['cargo', ['run', '--quiet', '--', 'migrate']];
+  const shown = lang === 'go' ? 'go run . migrate' : 'cargo run -- migrate';
+  const later = `Run ${shown} before you open the panel: the roles keep their tables in the database.`;
+  if (values['no-migrate']) {
+    out(later);
+    return 0;
+  }
+  if (environment(dir).APP_ENV === 'production' && !values.migrate) {
+    const tty = interactive() && !values.yes;
+    const go = tty && await ask(createView(), { question: 'APP_ENV is production. Run the database migrations?', kind: 'confirm', fallback: false });
+    if (!go) {
+      out(later);
+      return 0;
+    }
+  }
+  out(`Running ${shown} for the tables of the roles...`);
+  const r = spawnSync(command[0], command[1], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const text = `${r.stdout ?? ''}\n${r.stderr ?? ''}`.trim();
+  if (r.error || r.status !== 0) {
+    const why = r.error?.code === 'ENOENT' ? `${command[0]} is not installed or not on PATH.` : firstLine(text.split('\n').filter(Boolean).at(-1) ?? 'it failed');
+    out(UNREACHABLE.test(text) ? "Can't connect to the database. Check DB_* in .env." : `The migrations failed: ${why}`);
+    out(later);
+    return 1;
+  }
+  const ran = text.match(/(\d+) migrations? ran/);
+  out(ran ? `Migrated: ${ran[1]} migration${ran[1] === '1' ? '' : 's'} ran.` : /No pending migrations/i.test(text) ? 'Migrated: no pending migrations.' : 'Migrated.');
+  return 0;
+}
