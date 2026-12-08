@@ -252,7 +252,8 @@ function registrationHint(lang, kind, names) {
 }
 
 // Only edit the direct panel builder used by the Rust installer. Preserve custom bootstraps. A page goes in with
-// .page(name::page()), a widget on the dashboard's list, .dashboard([..., name::widget()]).
+// .page(name::page()), a resource with .screen(name::resource()), a widget on the dashboard's list,
+// .dashboard([..., name::widget()]).
 function registerRust(source, name, kind = 'page') {
   const code = source.replace(/"(?:\\[\s\S]|[^"\\])*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g,
     (match) => match.replace(/[^\r\n]/g, ' '));
@@ -290,9 +291,11 @@ function registerRust(source, name, kind = 'page') {
       }
     }
   } else {
-    const registration = new RegExp(`\\.page\\s*\\(\\s*(?:self::|crate::admin::)?${name}\\s*::\\s*page\\s*\\(\\s*\\)\\s*,?\\s*\\)`);
+    // A page goes in with .page(name::page()), a resource with .screen(name::resource()).
+    const [method, fn] = kind === 'resource' ? ['screen', 'resource'] : ['page', 'page'];
+    const registration = new RegExp(`\\.${method}\\s*\\(\\s*(?:self::|crate::admin::)?${name}\\s*::\\s*${fn}\\s*\\(\\s*\\)\\s*,?\\s*\\)`);
     if (!registration.test(code)) {
-      source = source.slice(0, end) + newline + `        .page(${name}::page())` + source.slice(end);
+      source = source.slice(0, end) + newline + `        .${method}(${name}::${fn}())` + source.slice(end);
     }
   }
   if (!declaration) {
@@ -346,11 +349,11 @@ export function make(cwd, kind, rawName, { lang, force, stats, dryRun, resource,
 
   const display = (relative(cwd, fullPath) || relPath).replaceAll('\\', '/');
   const panelPath = join(cwd, resolvedLang === 'go' ? 'admin/admin.go' : 'src/admin.rs');
-  const panel = (resolvedLang === 'go' || kind !== 'resource') && existsSync(panelPath) ? readFileSync(panelPath, 'utf8') : undefined;
+  const panel = existsSync(panelPath) ? readFileSync(panelPath, 'utf8') : undefined;
   const registered = panel === undefined ? undefined
     : resolvedLang === 'go' ? registerGo(panel, kind, names.pascal) : registerRust(panel, names.snake, kind);
   const where = resolvedLang === 'go' ? 'admin/admin.go' : 'src/admin.rs';
-  const fn = kind === 'widget' ? 'widget' : 'page';
+  const fn = kind === 'widget' ? 'widget' : kind === 'resource' ? 'resource' : 'page';
 
   if (existsSync(fullPath) && !force) {
     if (registered !== undefined && (resolvedLang === 'go' || new RegExp(`^pub\\s+fn\\s+${fn}\\s*\\(`, 'm').test(readFileSync(fullPath, 'utf8')))) {
