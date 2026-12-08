@@ -101,6 +101,10 @@ back: "All changes were rolled back." Running it again on an upgraded project ch
 The project moves only to the version of the command that runs. When the project is already on a newer Larakit,
 on the server side or in `@larakit/react`, the command stops and says to run `npx larakit@latest upgrade`.
 
+Larakit moves with Laravel's minor version: Larakit 0.5.3 needs Laravel 0.3. When the application is on another
+Laravel version, the command stops before it changes anything and says to upgrade Laravel first: ask your agent to
+use Laravel's upgrade skill, then run `npx larakit@latest upgrade` again.
+
 | Option | What it does |
 |---|---|
 | `--dry-run` | Shows the code changes, the files, the commands and the "Do this yourself" list, and changes nothing |

@@ -237,7 +237,7 @@ export async function setPreviewRole(role: string) {
   });
   if (role && !res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, failure(res.status, data), data.errors, data);
+    throw new ApiError(statusOf(res), failure(statusOf(res), data), data.errors, data);
   }
   location.assign(role ? panelPath : location.href);
 }
@@ -255,9 +255,18 @@ export async function setTenant(tenant: string) {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, failure(res.status, data), data.errors, data);
+    throw new ApiError(statusOf(res), failure(statusOf(res), data), data.errors, data);
   }
 }
+
+/**
+ * Whether a stale CSRF token turned the request away: Laravel 0.2 answers 419, Laravel 0.3 a 403 with
+ * X-CSRF-Error: token-mismatch. Any other 403 is a refusal.
+ */
+export const tokenMismatch = (status: number, header: string | null | undefined) => status === 419 || header === 'token-mismatch';
+
+/** The status a failed answer is known by here: a stale token is 419, whichever way the framework said it. */
+const statusOf = (res: Response) => (tokenMismatch(res.status, res.headers.get('x-csrf-error')) ? 419 : res.status);
 
 export async function api<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal, version?: string): Promise<T> {
   const send = () => {
@@ -271,7 +280,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
   };
   let res = await send();
   // An old token: any answer brings a new one, then it is tried once more.
-  if (res.status === 419) {
+  if (statusOf(res) === 419) {
     await fetch(base + '/panel', { headers: { Accept: 'application/json' }, signal }).catch(() => {});
     res = await send();
   }
@@ -279,16 +288,16 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
   if (res.redirected && !(res.headers.get('content-type') ?? '').includes('json')) throw new ApiError(401, t('page.signedOut'));
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) throw new ApiError(401, t('page.signedOut'), {}, data);
-  if (!res.ok) throw new ApiError(res.status, failure(res.status, data), data.errors, data);
+  if (!res.ok) throw new ApiError(statusOf(res), failure(statusOf(res), data), data.errors, data);
   // Something changed, so the numbers in the menu may have too.
   if (method !== 'GET') dispatchEvent(new Event(changed));
   return data as T;
 }
 
 /**
- * What a failed answer tells the visitor. A 419 that a new token didn't cure is a session that ended; a 5xx says the
- * server failed, with the failure's own words only in debug mode, where the answer names the error. Inertia visits
- * that get a 419 say the same (see PanelLayout).
+ * What a failed answer tells the visitor. A stale token (419, see tokenMismatch) that a new one didn't cure is a
+ * session that ended; a 5xx says the server failed, with the failure's own words only in debug mode, where the answer
+ * names the error. Inertia visits turned away by a stale token say the same (see PanelLayout).
  */
 export function failure(status: number, data: { message?: unknown; error?: unknown }): string {
   const message = typeof data.message === 'string' ? data.message : '';

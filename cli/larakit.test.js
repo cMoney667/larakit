@@ -218,7 +218,7 @@ test('ui list and ui publish write the app part components and give the parts to
   for (const lang of ['go', 'rust']) {
     const app = join(work, `ui-${lang}`), panel = lang === 'go' ? 'admin/admin.go' : 'src/admin.rs';
     mkdirSync(join(app, dirname(panel)), { recursive: true });
-    writeFileSync(join(app, lang === 'go' ? 'go.mod' : 'Cargo.toml'), lang === 'go' ? 'module app\n\nrequire go.laravel.com v0.2.0\n' : '[dependencies]\nlaravel-rust = "0.2"\n');
+    writeFileSync(join(app, lang === 'go' ? 'go.mod' : 'Cargo.toml'), lang === 'go' ? 'module app\n\nrequire go.laravel.com v0.3.0\n' : '[dependencies]\nlaravel-rust = "0.3"\n');
     const marker = lang === 'go' ? '\t\t// larakit:roles\n' : '        // larakit:roles\n';
     writeFileSync(join(app, panel), `// Created by larakit install.\n${lang === 'go' ? '\treturn &larakit.Panel{\n' : '    Panel::new("Admin", "/admin", |_| true)\n'}${marker}`);
     const pub = run(app, 'publish', 'button', 'tenantSwitcher');
@@ -250,7 +250,7 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
 
   const goApp = join(work, 'make-go');
   mkdirSync(goApp);
-  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.2.0\n');
+  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.3.0\n');
 
   const goRes = run(goApp, 'resource', 'BlogPost');
   assert.equal(goRes.code, 0, goRes.out);
@@ -304,7 +304,7 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
 
   const rustApp = join(work, 'make-rust');
   mkdirSync(rustApp);
-  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.2"\n');
+  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.3"\n');
 
   const rustRes = run(rustApp, 'resource', 'OrderItem');
   assert.equal(rustRes.code, 0, rustRes.out);
@@ -401,7 +401,7 @@ test("make page --resource writes the component of a resource's own page and nam
   };
   const goApp = join(work, 'own-go');
   mkdirSync(goApp);
-  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.2.0\n');
+  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.3.0\n');
   assert.equal(run(goApp, 'resource', 'Orders').code, 0);
   const before = readFileSync(join(goApp, 'admin/orders.go'), 'utf8');
   const dry = run(goApp, 'page', 'Edit', '--resource', 'orders', '--type', 'edit', '--dry-run');
@@ -449,7 +449,7 @@ test("make page --resource writes the component of a resource's own page and nam
 
   const rustApp = join(work, 'own-rust');
   mkdirSync(rustApp);
-  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.2"\n');
+  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.3"\n');
   assert.equal(run(rustApp, 'resource', 'Orders').code, 0);
   assert.equal(run(rustApp, 'page', 'Show', '--resource', 'orders', '--type', 'view').code, 0);
   const rs = readFileSync(join(rustApp, 'src/admin/orders.rs'), 'utf8');
@@ -534,7 +534,7 @@ test('skills list and skills install parse frontmatter and respect targets and -
 
 test('JSON a command prints is read without the warnings beside it', async () => {
   const { run, runJSON } = await import('./setup.js');
-  const script = 'console.log(JSON.stringify({ ok: true })); console.error("go: downloading go.laravel.com v0.2.0")';
+  const script = 'console.log(JSON.stringify({ ok: true })); console.error("go: downloading go.laravel.com v0.3.0")';
   assert.deepEqual(await runJSON(process.cwd(), process.execPath, ['-e', script]), { ok: true });
   // Other commands still show what they printed on both.
   assert.match(await run(process.cwd(), process.execPath, ['-e', script]), /downloading/);
