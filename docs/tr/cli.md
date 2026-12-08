@@ -270,7 +270,7 @@ bir Larakit'teyse komut durur ve `npx larakit@latest upgrade` çalıştırmanız
 ## roles install
 
 ```bash
-npx larakit roles install [--super id,id] [--lang go|rust] [--yes]
+npx larakit roles install [--super id,id] [--lang go|rust] [--yes] [--migrate | --no-migrate]
 ```
 
 `larakit install` ile oluşturulmuş bir panelde rolleri, onları yöneten [Roller ekranı](permissions.md#roller-ekran)
@@ -308,6 +308,8 @@ Ekran panelin üzerine eklenebilsin diye panel `p` içinde tutulur: `return &lar
 | `--super id,id` | Süper yöneticilerin kullanıcı id'leri. Verilmezse komut sorar |
 | `--lang go`, `--lang rust` | Bir dizinde ikisi de varsa projenin dili |
 | `--yes`, `-y` | Dosyayı sormadan değiştirir |
+| `--no-migrate` | Migration'ları çalıştırmaz; onları siz çalıştırırsınız |
+| `--migrate` | `APP_ENV` `production` olduğunda da migration'ları çalıştırır; aksi hâlde sorar |
 
 Bir kullanıcı id'si harflerden, rakamlardan ve `@ . _ + -` karakterlerinden oluşur. Süper yönetici yoksa komut
 uyarır: henüz kimsenin rolü yoktur, dolayısıyla panel herkes için boştur. Panel dosyasında `larakit:roles` satırları
@@ -315,8 +317,10 @@ yoksa komut ayarı yazdırır, siz kendiniz eklersiniz. Roller ve ekran zaten a�
 eski bir `larakit` sürümünün bıraktığı gibi ekransız açıksa yalnızca ekranı açar. Ardından "Roles" menüde,
 `/admin/roles` adresindedir.
 
-Ardından migration'larınızı çalıştırın: rollerin tablolarını panel getirir. Rolleri [İzinler](permissions.md)
-sayfası anlatır.
+Ardından rollerin tablolarını oluşturan migration'ları çalıştırır
+(<!-- go -->`go run . migrate`<!-- /go --><!-- rust -->`cargo run -- migrate`<!-- /rust -->). `--no-migrate` ile,
+veritabanı cevap vermediğinde ya da `APP_ENV` `production` olup sorusunu cevaplayan kimse olmadığında bunu size bırakır
+ve söyler: migration'lar çalışana kadar Roles ekranı hata verir. Rolleri [İzinler](permissions.md) sayfası anlatır.
 
 ## roles remove
 
@@ -371,9 +375,9 @@ Sunucu dosyası `src/admin/<snake>.rs` dosyasıdır, örneğin `src/admin/blog_p
 | `widget` | `pub fn widget() -> Widget`: `{"value": 0}` gönderen bir `component_widget` | `resources/js/larakit/components/widgets/BlogPost.tsx` değeri gösterir |
 | `widget --stats` | `pub fn widget() -> Widget`: Larakit'in çizdiği, değiştirilecek tek sayılı bir istatistik widget'ı | Yok |
 
-`larakit install` ile oluşturulmuş `src/admin.rs` dosyasında komut `mod blog_post;` satırını ekler; bir sayfayı
-`.page(blog_post::page())` ile, bir widget'ı da `.dashboard([...])` içinde kaydeder. Bir kaynak için eklenecek `mod`
-satırını ve `.screen(...)` çağrısını yazdırır.
+`larakit install` ile oluşturulmuş `src/admin.rs` dosyasında komut `mod blog_post;` satırını ekler; bir kaynağı
+`.screen(blog_post::resource())` ile, bir sayfayı `.page(blog_post::page())` ile, bir widget'ı da `.dashboard([...])`
+içinde kaydeder. `install` ile oluşturulmamış bir panel dosyası için eklenecek satırları yazdırır.
 <!-- /rust -->
 
 Sayfanın bileşeni her [kendi sayfanızın](panel/pages.md) prop'larını alır: sunucunun load fonksiyonunun gönderdiği

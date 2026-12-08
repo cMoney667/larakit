@@ -267,7 +267,7 @@ on the server side or in `@larakit/react`, the command stops and says to run `np
 ## roles install
 
 ```bash
-npx larakit roles install [--super id,id] [--lang go|rust] [--yes]
+npx larakit roles install [--super id,id] [--lang go|rust] [--yes] [--migrate | --no-migrate]
 ```
 
 Turns roles on in a panel that `larakit install` made, with the [Roles screen](permissions.md#the-roles-screen)
@@ -305,14 +305,18 @@ The panel is kept in `p` so that the screen can go on it: `return &larakit.Panel
 | `--super id,id` | The user ids of the super admins. Without it, the command asks |
 | `--lang go`, `--lang rust` | The project's language, when a directory has both |
 | `--yes`, `-y` | Changes the file without asking |
+| `--no-migrate` | Doesn't run the migrations; you run them yourself |
+| `--migrate` | Runs the migrations when `APP_ENV` is `production` too, where it asks otherwise |
 
 A user id is letters, digits and `@ . _ + -`. Without a super admin, the command warns: nobody has a role yet, so
 the panel is empty for everyone. When the panel file has no `larakit:roles` lines, the command prints the setting so
 you can add it yourself. When roles and the screen are on already, nothing changes; when roles are on without the
 screen, as an older `larakit` left them, it turns only the screen on. "Roles" is then in the menu, at `/admin/roles`.
 
-Run your migrations afterwards: the panel brings the tables of the roles. [Permissions](permissions.md) explains
-roles.
+Then it runs the migrations, which make the tables of the roles
+(<!-- go -->`go run . migrate`<!-- /go --><!-- rust -->`cargo run -- migrate`<!-- /rust -->). With `--no-migrate`,
+when the database doesn't answer, or when `APP_ENV` is `production` and nobody answers its question, it leaves them to
+you and says so: until they run, the Roles screen answers with an error. [Permissions](permissions.md) explains roles.
 
 ## roles remove
 
@@ -365,9 +369,9 @@ The server file is `src/admin/<snake>.rs`, such as `src/admin/blog_post.rs`:
 | `widget` | `pub fn widget() -> Widget`: a `component_widget` that sends `{"value": 0}` | `resources/js/larakit/components/widgets/BlogPost.tsx` shows the value |
 | `widget --stats` | `pub fn widget() -> Widget`: a stats widget with one number to replace, drawn by Larakit | None |
 
-In the `src/admin.rs` that `larakit install` made, the command adds the `mod blog_post;` line and registers a page
-with `.page(blog_post::page())` and a widget in `.dashboard([...])`. For a resource, it prints the `mod` line and the
-`.screen(...)` to add.
+In the `src/admin.rs` that `larakit install` made, the command adds the `mod blog_post;` line and registers a
+resource with `.screen(blog_post::resource())`, a page with `.page(blog_post::page())` and a widget in
+`.dashboard([...])`. For a panel file that `install` didn't make, it prints the lines to add.
 <!-- /rust -->
 
 The page's component gets the props of every [page of your own](panel/pages.md): `data`, what the server's load
