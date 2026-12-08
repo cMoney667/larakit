@@ -2,7 +2,11 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## Unreleased
+## 0.5.2 (2026-12-08)
+
+Fixes and new docs for 0.5. An application on 0.5.1 moves with `npx larakit@latest upgrade`. One change can stop a
+panel from starting: a form field that its input struct doesn't take is now an error (see Fixed), and the error names
+the field to add.
 
 ### Changed
 
@@ -18,8 +22,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - The Go module, the stars plugin and the Go project `larakit install` makes need Go 1.27.4, which fixes a crash
   in `net/http` (GO-2026-6859). The docs asked for it already; `go.mod` said 1.27.3.
 - `npx larakit roles install` runs the migrations that make the tables of the roles, as `install --roles` does, and
-  says what to run when it doesn't. The panel answered 500 (`no such table: larakit_roles`) until you ran them
-  yourself. `--no-migrate` leaves them to you; with `APP_ENV=production` it asks, or runs them with `--migrate`.
+  says what to run when it doesn't. The Roles screen answered with an error (`no such table: larakit_roles`) until you
+  ran them yourself. `--no-migrate` leaves them to you; with `APP_ENV=production` it asks, or runs them with `--migrate`.
 - The panel doesn't start when a form's input struct has no field for one of the form's fields, and the error names
   the field. What was typed in such a field was dropped without a word: in Go, a field without a `json` tag takes its
   Go name, so `Title string` never got `"title"`. This covers the forms of resources and pages; a field disabled on
@@ -30,9 +34,18 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   package differ. They said to install the npm packages at the server's version, which could mean going back.
 - `npx larakit upgrade` stops when `@larakit/react` is newer than the command, as it did for the server package. It
   said "Upgraded" and left the versions apart, and its doctor line said "no problems" above the problems it listed.
-
 - `npx larakit doctor` and `upgrade` take larakit-go from a `go.work` checkout as local. They reported "larakit-go
   is undefined" and asked to install `@larakit/core@undefined`.
+
+### Docs
+
+- The docs are split into sections with short pages (introduction, guides, resources, tables, forms, infolists,
+  actions, widgets, configuration, users, styling, advanced, plugins, command line, deployment), as larakit.com's
+  menu shows them.
+- The beginner pages are rewritten, and four guides build something step by step: a first resource, a dashboard, a
+  page of your own and roles.
+- The permissions page says that a screen with a form lists its `{screen}.create` permission even when its create
+  rule says no to everyone.
 
 ## 0.5.1 (2026-12-06)
 

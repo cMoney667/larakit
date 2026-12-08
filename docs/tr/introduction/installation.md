@@ -123,7 +123,7 @@ Ardından her adımı çalışırken gösterir:
 
 <!-- go -->
 ```text
-┌  Larakit 0.5.1 · Laravel Go
+┌  Larakit 0.5.2 · Laravel Go
 │
 ◆  Larakit added          go.mod · @larakit/core · @larakit/react
 ◆  Panel created          admin/admin.go
@@ -137,7 +137,7 @@ Ardından her adımı çalışırken gösterir:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌  Larakit 0.5.1 · Laravel Rust
+┌  Larakit 0.5.2 · Laravel Rust
 │
 ◆  Larakit added          Cargo.toml · @larakit/core · @larakit/react
 ◆  Panel created          src/admin.rs
@@ -153,7 +153,7 @@ Ardından her adımı çalışırken gösterir:
 Adımlar şunlardır:
 
 <!-- go -->
-1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.5.1`, ve `package.json` içinde `@larakit/core`
+1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.5.2`, ve `package.json` içinde `@larakit/core`
    ile `@larakit/react`; projenin kullandığı paket yöneticisiyle (lock dosyasından bulunur) kurulur.
 2. **Panel created**: panel dosyası `admin/admin.go`, ve `bootstrap/app.go` içinde `Packages` listesinde
    `admin.Panel()`.
@@ -165,7 +165,7 @@ Adımlar şunlardır:
 6. **Admin created**: ilk yöneticinin adı, e-postası ve şifresiyle `go run . larakit:user`.
 <!-- /go -->
 <!-- rust -->
-1. **Larakit added**: `cargo add larakit@=0.5.1`, ve `package.json` içinde `@larakit/core` ile `@larakit/react`;
+1. **Larakit added**: `cargo add larakit@=0.5.2`, ve `package.json` içinde `@larakit/core` ile `@larakit/react`;
    projenin kullandığı paket yöneticisiyle (lock dosyasından bulunur) kurulur.
 2. **Panel created**: panel dosyası `src/admin.rs`, `src/lib.rs` içinde `pub mod admin;`, ve `src/app.rs` içinde
    `with_providers` içindeki panel.

@@ -21,7 +21,7 @@ uyarır.
 
 <!-- go -->
 ```text
-┌  Larakit 0.4.5 → 0.5.1 · Laravel Go
+┌  Larakit 0.4.5 → 0.5.2 · Laravel Go
 │
 ◇  These code changes will be made:
 │  admin/admin.go:16    Login: "/login" / Logout  →  Auth: larakit.AppAuth("/login")
@@ -38,12 +38,12 @@ uyarır.
 │  admin/admin.go:17    Logout: "/logout" was removed. Add a POST route that signs out, then write
 │                       Auth: larakit.AppAuth("/login").Logout("/logout").
 │
-└  Upgraded to 0.5.1: finish the list above.
+└  Upgraded to 0.5.2: finish the list above.
 ```
 <!-- /go -->
 <!-- rust -->
 ```text
-┌  Larakit 0.4.5 → 0.5.1 · Laravel Rust
+┌  Larakit 0.4.5 → 0.5.2 · Laravel Rust
 │
 ◇  These code changes will be made:
 │  src/admin.rs:14      .login("/login") / .logout()  →  .auth(larakit::app_auth("/login"))
@@ -60,7 +60,7 @@ uyarır.
 │  src/admin.rs:15      .logout::<User>() was removed. Add a POST route that signs out, then write
 │                       .auth(larakit::app_auth("/login").logout("/logout")).
 │
-└  Upgraded to 0.5.1: finish the list above.
+└  Upgraded to 0.5.2: finish the list above.
 ```
 <!-- /rust -->
 

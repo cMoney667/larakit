@@ -22,7 +22,7 @@ Then it shows each step, with a spinner while it runs:
 
 <!-- go -->
 ```text
-┌  Larakit 0.5.1 · Laravel Go
+┌  Larakit 0.5.2 · Laravel Go
 │
 ◆  Larakit added          go.mod · @larakit/core · @larakit/react
 ◆  Panel created          admin/admin.go
@@ -36,7 +36,7 @@ Then it shows each step, with a spinner while it runs:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌  Larakit 0.5.1 · Laravel Rust
+┌  Larakit 0.5.2 · Laravel Rust
 │
 ◆  Larakit added          Cargo.toml · @larakit/core · @larakit/react
 ◆  Panel created          src/admin.rs
