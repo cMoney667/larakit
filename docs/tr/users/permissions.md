@@ -279,6 +279,11 @@ verilmiş sayılır.
 | `page.{plugin}/{page}` | Bir plugin'in sayfasını, örneğin `page.reports/posts` |
 | `notifications` | Üst çubuktaki zili |
 
+Liste, bir ekranın kodundaki kurallardan değil, ekranda ne olduğundan çıkar. Formu olan bir ekranda kural
+(<!-- go -->`AllowCreate`<!-- /go --><!-- rust -->`allow_create`<!-- /rust -->) herkese hayır dese de `{screen}.create`
+bulunur: kural her istekte çalıştığı için Larakit bunu önceden bilemez. Böyle bir izni vermek hiçbir şey açmaz, çünkü
+koddaki kuralın da onaylaması gerekir. [Roller ekranında](roles.md) yine de görünür.
+
 Fonksiyonu panele verin. Burada 1 numaralı kullanıcı her şeyi yapabilir, diğer herkes her şeye bakabilir ve yazıları
 değiştirebilir:
 

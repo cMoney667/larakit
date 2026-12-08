@@ -274,6 +274,11 @@ place. It is asked before the rules in code, and both must agree. Without it, ev
 | `page.{plugin}/{page}` | A plugin's page, such as `page.reports/posts` |
 | `notifications` | The bell in the topbar |
 
+The list comes from what a screen has, not from its rules in code. A screen with a form has `{screen}.create` even
+when <!-- go -->`AllowCreate`<!-- /go --><!-- rust -->`allow_create`<!-- /rust --> says no to everyone: Larakit
+can't know that ahead of time, because the rule runs for each request. Giving such a permission opens nothing, since
+the rule in code must agree too. It still shows on the [Roles screen](roles.md).
+
 Give the panel the function. Here user 1 may do everything, and everyone else may look at everything and change
 posts:
 
