@@ -13,14 +13,17 @@ Try the [live demo](https://demo.larakit.com) to see what you are building.
 ## Introduction
 
 - [Overview](introduction/overview.md): what Larakit is, how it works and what it needs.
-- [Installation](introduction/installation.md): add a panel to a project with one command.
+- [Installation](introduction/installation.md): make an application, add a panel with one command, run it and sign in.
   - [What install writes](introduction/what-install-writes.md): the panel and frontend files the command adds.
   - [Installing by hand](introduction/manual-installation.md): every step of the command, for a project it can't change.
 - [Upgrading from 0.4](introduction/upgrading.md): move a project to 0.5 with `npx larakit@latest upgrade`.
 
 ## Guides
 
-- [Your first resource](guides/first-resource.md): a table of posts with search, a filter, a form, an action and a dashboard.
+- [Your first resource](guides/first-resource.md): the posts table and model, then a screen with a form, search, a filter and a button.
+- [A page of your own](guides/custom-page.md): a page drawn by your own React component, with data from the server.
+- [A dashboard](guides/dashboard.md): the number of posts, a chart and the latest posts, made with `npx larakit make widget`.
+- [Roles](guides/roles.md): turn roles on, make a role on the Roles screen and give it to someone.
 
 ## Resources
 

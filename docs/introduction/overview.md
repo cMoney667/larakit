@@ -67,7 +67,7 @@ under its own path, such as `/admin`, and uses your application's database, mode
 | | Version |
 |---|---|
 | Go | 1.27.4 or later (it fixes a crash in `net/http`, GO-2026-6859) |
-| Laravel Go | go.laravel.com v0.2 |
+| Laravel Go | go.laravel.com v0.2, and the `laravel` command that makes and runs an application |
 | Node.js | 20.11 or later, for the `npx larakit` command and the app's Vite build |
 | Databases | SQLite, PostgreSQL and MySQL |
 <!-- /go -->
@@ -75,7 +75,7 @@ under its own path, such as `/admin`, and uses your application's database, mode
 | | Version |
 |---|---|
 | Rust | 1.99 or later |
-| Laravel Rust | laravel-rust 0.2 |
+| Laravel Rust | laravel-rust 0.2, and the `laravel` command that makes and runs an application |
 | Node.js | 20.11 or later, for the `npx larakit` command and the app's Vite build |
 | Databases | SQLite, PostgreSQL and MySQL |
 <!-- /rust -->
@@ -86,6 +86,13 @@ Node, unless you turn on server-side rendering.
 
 ## Next
 
-- [Installation](installation.md): add a panel to your project.
-- [Your first screen](../guides/first-resource.md): build a screen for blog posts, step by step.
-- [Upgrading from 0.4](upgrading.md): move a project that uses Larakit 0.4.
+Read these in order. Each one starts where the one before it ends:
+
+1. [Installation](installation.md): make an application, add a panel, run it and sign in.
+2. [Your first resource](../guides/first-resource.md): a table of blog posts, with a form, a filter and a button.
+3. [A page of your own](../guides/custom-page.md): a page that your own React component draws, with data from the
+   server.
+4. [A dashboard](../guides/dashboard.md): numbers, a chart and the latest posts on the first page.
+5. [Roles](../guides/roles.md): decide who may see and change what, on the Roles screen.
+
+A project that uses Larakit 0.4 moves to 0.5 with [Upgrading from 0.4](upgrading.md).

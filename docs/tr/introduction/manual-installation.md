@@ -125,8 +125,9 @@ Inertia'nın middleware'ine ihtiyaç duyar.
 **6. `larakit()` fonksiyonunu çağırın**, `resources/js/app.tsx` içinde `createInertiaApp` öncesinde; ve
 [Frontend](what-install-writes.md#frontend) bölümünde olduğu gibi **stilleri** `resources/css/app.css` dosyasına **ekleyin**.
 
-**7. Build edin ve migrate edin.** `npm install` ve `npm run build` çalıştırın, ardından uygulamanızın
-migration'larını:
+**7. Build edin ve migrate edin.** `npm install` ve `npm run build` çalıştırın. Ardından
+[Kurulum](installation.md#2-veritabann-sein) sayfasındaki veritabanı çalışırken uygulamanızın migration'larını
+çalıştırın ve giriş yapacak ilk kişiyi ekleyin:
 
 <!-- go -->
 ```bash
@@ -141,5 +142,6 @@ cargo run -- larakit:user
 ```
 <!-- /rust -->
 
-İkinci komut, giriş yapacak birinin adını, e-postasını ve şifresini sorar. Sonra `laravel dev` çalıştırın ve
-`/admin` adresini açın.
+İkinci komut, giriş yapacak birinin adını, e-postasını ve şifresini sorar. Sonra `laravel dev` çalıştırın,
+`http://127.0.0.1:8000/admin` adresini açın ve [Kurulum](installation.md#4-uygulamay-altrn) sayfasındaki
+gibi giriş yapın.

@@ -69,7 +69,7 @@ oturumunu ve giriş sistemini kullanır.
 | | Sürüm |
 |---|---|
 | Go | 1.27.4 ya da üstü (`net/http` içindeki bir çökmeyi düzeltir, GO-2026-6859) |
-| Laravel Go | go.laravel.com v0.2 |
+| Laravel Go | go.laravel.com v0.2 ve uygulamayı oluşturup çalıştıran `laravel` komutu |
 | Node.js | 20.11 ya da üstü; `npx larakit` komutu ve uygulamanın Vite build'i için |
 | Veritabanları | SQLite, PostgreSQL ve MySQL |
 <!-- /go -->
@@ -77,7 +77,7 @@ oturumunu ve giriş sistemini kullanır.
 | | Sürüm |
 |---|---|
 | Rust | 1.99 ya da üstü |
-| Laravel Rust | laravel-rust 0.2 |
+| Laravel Rust | laravel-rust 0.2 ve uygulamayı oluşturup çalıştıran `laravel` komutu |
 | Node.js | 20.11 ya da üstü; `npx larakit` komutu ve uygulamanın Vite build'i için |
 | Veritabanları | SQLite, PostgreSQL ve MySQL |
 <!-- /rust -->
@@ -88,6 +88,12 @@ server-side rendering'i açmadığınız sürece Node çalıştırmaz.
 
 ## Sırada ne var
 
-- [Kurulum](installation.md): projenize bir panel ekleyin.
-- [İlk ekranınız](../guides/first-resource.md): blog yazıları için adım adım bir ekran kurun.
-- [0.4'ten yükseltme](upgrading.md): Larakit 0.4 kullanan bir projeyi taşıyın.
+Bunları sırayla okuyun. Her biri bir öncekinin bittiği yerden başlar:
+
+1. [Kurulum](installation.md): bir uygulama oluşturun, panel ekleyin, çalıştırın ve giriş yapın.
+2. [İlk kaynağınız](../guides/first-resource.md): formu, filtresi ve bir butonu olan bir blog yazıları tablosu.
+3. [Kendi sayfanız](../guides/custom-page.md): kendi React bileşeninizin çizdiği, verisi sunucudan gelen bir sayfa.
+4. [Bir pano](../guides/dashboard.md): ilk sayfada sayılar, bir grafik ve son yazılar.
+5. [Roller](../guides/roles.md): Roller ekranında kimin neyi görüp değiştirebileceğine karar verin.
+
+Larakit 0.4 kullanan bir proje [0.4'ten yükseltme](upgrading.md) ile 0.5'e geçer.

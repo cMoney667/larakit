@@ -1,25 +1,102 @@
 ---
 title: Installation
-description: Add a Larakit panel to a Laravel project, with one command or by hand, and run it.
+description: Make a new Laravel application, add a Larakit panel with one command, run it and sign in.
 ---
 
 # Installation
 
 <!-- go -->
-This page adds a panel at `/admin` to a Laravel Go application. One command does it all; the
-[Installing by hand](manual-installation.md) page shows each step it takes, for a project the command can't change.
+This page takes you from nothing to a running admin panel at `/admin` in a new Laravel Go application. Follow the
+steps in order. After each step, "You should see" says what the step leaves behind, so you know it worked.
 <!-- /go -->
 <!-- rust -->
-This page adds a panel at `/admin` to a Laravel Rust application. One command does it all; the
-[Installing by hand](manual-installation.md) page shows each step it takes, for a project the command can't change.
+This page takes you from nothing to a running admin panel at `/admin` in a new Laravel Rust application. Follow the
+steps in order. After each step, "You should see" says what the step leaves behind, so you know it worked.
 <!-- /rust -->
 
-Start from an application that `laravel new` made, with its React frontend. See [Introduction](overview.md#what-it-needs)
-for the versions it needs.
+You need the tools in [What it needs](overview.md#what-it-needs) and the `laravel` command of the Laravel installer.
+If you already have an application, start at [step 3](#3-add-larakit). To add the panel to a project that the
+command can't change, see [Installing by hand](manual-installation.md).
 
-## With the command
+## 1. Make the application
 
-In the project's directory, run:
+Make a new application and go into its directory. This guide calls it `blog`:
+
+<!-- go -->
+```bash
+laravel new blog --go
+cd blog
+```
+<!-- /go -->
+<!-- rust -->
+```bash
+laravel new blog --rust
+cd blog
+```
+<!-- /rust -->
+
+**You should see** a `blog` directory with the React frontend that Larakit uses: `package.json`,
+`resources/js/app.tsx` and `resources/css/app.css`.
+
+## 2. Choose a database
+
+<!-- go -->
+A new application uses PostgreSQL. Its `.env` file has `DATABASE_URL=postgres://postgres@127.0.0.1/laravel`: a
+PostgreSQL server on this computer, with a database named `laravel`.
+
+- **To use PostgreSQL**, start the server, change `DATABASE_URL` if your user, password or port differ, and run
+  `laravel migrate` once. When the database doesn't exist yet, `migrate` offers to create it.
+- **To try Larakit without a database server**, use SQLite, which keeps the database in one file. In
+  `bootstrap/app.go`, import `go.laravel.com/db/sqlite` in place of `go.laravel.com/db/postgres`, and use its driver:
+
+  ```go fragment
+  // bootstrap/app.go
+  Drivers: []db.Driver{sqlite.Driver},
+  ```
+
+  Then add the driver's packages to `go.mod`, and point `.env` at the file:
+
+  ```bash
+  go mod tidy
+  ```
+
+  ```text
+  DATABASE_URL=sqlite:storage/database.sqlite
+  ```
+
+  The file is created the first time the application uses it.
+<!-- /go -->
+<!-- rust -->
+A new application uses PostgreSQL. Its `.env` file has `DB_CONNECTION=postgres` and
+`DATABASE_URL=postgres://postgres@127.0.0.1/laravel`: a PostgreSQL server on this computer, with a database named
+`laravel`.
+
+- **To use PostgreSQL**, start the server, change `DATABASE_URL` if your user, password or port differ, and run
+  `laravel migrate` once. When the database doesn't exist yet, `migrate` offers to create it.
+- **To try Larakit without a database server**, use SQLite, which keeps the database in one file. In `Cargo.toml`,
+  change the `database-postgres` feature of `laravel-rust` to `database-sqlite`:
+
+  ```toml
+  laravel-rust = { version = "0.2", features = ["database-sqlite", "redis", "sqs"] }
+  ```
+
+  Then point `.env` at the file:
+
+  ```text
+  DB_CONNECTION=sqlite
+  DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc
+  ```
+
+  `?mode=rwc` creates the file the first time the application connects.
+<!-- /rust -->
+
+MySQL works too; see the database page of the Laravel docs.
+
+**You should see** nothing yet. The next step runs the migrations, and tells you when it can't reach the database.
+
+## 3. Add Larakit
+
+In the application's directory, run:
 
 ```bash
 npx larakit@latest install
@@ -27,19 +104,14 @@ npx larakit@latest install
 
 `@latest` runs the newest version, not an older copy that `npx` kept; see [The command line](../cli/overview.md).
 
-To type only `larakit`, as in `larakit install`, install the command once instead, and run it again after each
-release:
-
-```bash
-npm install -g larakit
-```
-
-It asks three questions. Press Enter to take the default:
+It asks three questions. Press Enter to take the answer it shows:
 
 1. **Panel path**: where the panel lives, `/admin`.
-2. **Enable roles and permissions?**: whether to keep roles in the database. The default is No; see [Roles](#roles).
-3. **First admin**: an email, a name and a password for the first person who signs in. The email and the name
-   default to the ones in your git settings. Leave the password empty for a random one, shown once at the end.
+2. **Enable roles and permissions?**: whether to keep roles in the database. The default is No. You can turn them on
+   later; the [Roles](../guides/roles.md) guide does.
+3. **First admin**: the email, name and password of the first person who signs in. The email and the name default
+   to the ones in your git settings. Press Enter at the password for a random one, which is shown once at the end.
+   **Write down the email and the password**: you sign in with them in step 5.
 
 Then it shows each step as it runs:
 
@@ -50,8 +122,8 @@ Then it shows each step as it runs:
 ◆  Larakit added          go.mod · @larakit/core · @larakit/react
 ◆  Panel created          admin/admin.go
 ◆  Frontend ready         Inertia · React · resources/js/pages/larakit
-◆  Built                  8.4s
-◆  Database ready         5 migrations ran
+◆  Built                  8.8s
+◆  Database ready         3 migrations ran
 ◆  Admin created          ada@example.com
 │
 └  Ready. Run laravel dev, then open http://localhost:8000/admin
@@ -64,8 +136,8 @@ Then it shows each step as it runs:
 ◆  Larakit added          Cargo.toml · @larakit/core · @larakit/react
 ◆  Panel created          src/admin.rs
 ◆  Frontend ready         Inertia · React · resources/js/pages/larakit
-◆  Built                  28.9s
-◆  Database ready         5 migrations ran
+◆  Built                  29.8s
+◆  Database ready         3 migrations ran
 ◆  Admin created          ada@example.com
 │
 └  Ready. Run laravel dev, then open http://localhost:8000/admin
@@ -77,11 +149,11 @@ The steps are:
 <!-- go -->
 1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.5.1`, and `@larakit/core` and `@larakit/react` in
    `package.json`, installed with the package manager the project uses (found from its lock file).
-2. **Panel created**: the panel file `admin/admin.go`, and `admin.Panel()` in `bootstrap/app.go`.
+2. **Panel created**: the panel file `admin/admin.go`, and `admin.Panel()` in `Packages` in `bootstrap/app.go`.
 3. **Frontend ready**: the panel's pages in `resources/js/pages/larakit/`, and a few lines in `resources/js/app.tsx`
    and `resources/css/app.css`.
 4. **Built**: `go build`, then the project's `npm run build` (or the same script of its package manager).
-5. **Database ready**: `go run . migrate`.
+5. **Database ready**: `go run . migrate`. A new application has 3 migrations: its users, cache and jobs tables.
 6. **Admin created**: `go run . larakit:user` with the first admin's name, email and password.
 <!-- /go -->
 <!-- rust -->
@@ -92,31 +164,70 @@ The steps are:
 3. **Frontend ready**: the panel's pages in `resources/js/pages/larakit/`, and a few lines in `resources/js/app.tsx`
    and `resources/css/app.css`.
 4. **Built**: `cargo build`, then the project's `npm run build` (or the same script of its package manager).
-5. **Database ready**: `cargo run -- migrate`.
+5. **Database ready**: `cargo run -- migrate`. A new application has 3 migrations: its users, cache and jobs tables.
 6. **Admin created**: `cargo run -- larakit:user` with the first admin's name, email and password.
 <!-- /rust -->
 
-It also finds out what it doesn't need to ask: the language, the user model, and the address to open, from `APP_URL`
-in `.env`. A new project without a `.env` gets one from `.env.example`, with a fresh `APP_KEY`.
+[What install writes](what-install-writes.md) shows each file it adds or changes. It also finds out what it doesn't
+need to ask: the language, the user model, and the address to open, from `APP_URL` in `.env`. A project without a
+`.env` gets one from `.env.example`, with a fresh `APP_KEY`.
 
-The migrations run without asking, except when `APP_ENV` is `production`: then the command asks, with No as the
-default. It runs your application's own `migrate` command, never a reset or seeders.
+**You should see** "Ready." on the last line. When a line says "Database skipped" instead of "Database ready", the
+database didn't answer: fix the database settings of step 2 and run `npx larakit install` again. It does only what
+is missing: the migrations and the first admin.
 
-### When something fails
+## 4. Run the application
 
-When a step up to **Built** fails, the command shows a red `✗` with the reason and puts every file back the way it
-was: "All changes were rolled back." Fix the problem and run it again.
+Start the application with:
 
-When the database can't be reached, the panel stays installed:
-
-```text
-▲  Database skipped       Can't connect. Check DB_* in .env, then run npx larakit install again.
+```bash
+laravel dev
 ```
 
-Running `npx larakit install` again does only what is missing, such as the migrations and the first admin, and lists
-the rest under "Already there".
+It runs the server, a queue worker and Vite together, and keeps running until you press Ctrl+C. Leave it running
+while you work: when you save a server file, the application is built again and restarts, and the browser reloads.
+When you change a component in `resources/js`, Vite updates the page at once.
 
-### Without questions
+**You should see** the line "Server running at `http://127.0.0.1:8000`".
+
+The server listens on port 8000. When another program already uses that port, start it on another one, and tell the
+frontend the new address too:
+
+```bash
+SERVER_PORT=8001 APP_URL=http://127.0.0.1:8001 laravel dev
+```
+
+## 5. Sign in
+
+Open `http://127.0.0.1:8000/admin` in your browser (or the port you chose).
+
+**You should see** the page "Sign in to Admin", with an email and a password field. The panel sends everyone who is
+not signed in there, at `/admin/login`.
+
+Sign in with the email and the password of step 3.
+
+**You should see** the dashboard: a menu with "Dashboard" on the left, and two cards, "Welcome to Larakit" with the
+version and "Documentation" with a link to these docs. Your initial is in the round button at the top right; it
+opens the user menu, with "Profile" and "Log out".
+
+To let someone else in, add them with:
+
+```bash
+npx larakit make user
+```
+
+It asks for their name, email and password, and prints their user id. [Signing in](../configuration/sign-in.md) has
+the password reset and the profile page.
+
+## Next
+
+- [Your first resource](../guides/first-resource.md): a table of blog posts with a form, a filter and a button. It
+  starts where this page ends.
+- [Upgrading from 0.4](upgrading.md), for a project that has Larakit 0.4.
+- Install Larakit's AI agent skills for Claude Code, Cursor or Codex with `npx larakit skills install` (see
+  [The command line](../cli/tools.md#skills)).
+
+## Without questions
 
 In a script or CI, `--yes` takes every default and asks nothing. The first admin is made only when you name them:
 
@@ -149,21 +260,29 @@ It lists each file it would create or change, and each command it would run.
 
 [The command line](../cli/install.md) has the details of every option.
 
-## Running the application
+The migrations run without asking, except when `APP_ENV` is `production`: then the command asks, with No as the
+default. It runs your application's own `migrate` command, never a reset or seeders.
 
-While you work, start the application with:
+To type only `larakit`, as in `larakit install`, install the command once with `npm install -g larakit`, and again
+after each release.
 
-```bash
-laravel dev
+## When something fails
+
+When a step up to **Built** fails, the command shows a red `✗` with the reason and puts every file back the way it
+was: "All changes were rolled back." Fix the problem and run it again.
+
+When the database can't be reached, the panel stays installed:
+
+```text
+▲  Database skipped       Can't connect. Check DB_* in .env, then run npx larakit install again.
 ```
 
-It runs the server, a queue worker and Vite together. Open `http://localhost:8000/admin` (or the `APP_URL` of your
-project) and sign in as the first admin. The dashboard shows the two starting widgets.
+Running `npx larakit install` again does only what is missing, such as the migrations and the first admin, and lists
+the rest under "Already there".
 
-When you save a file of the panel, the server restarts and the browser reloads. When you change a component in
-`resources/js`, Vite updates the page at once.
+## For production
 
-For production, build the frontend and the application:
+Build the frontend and the application:
 
 <!-- go -->
 ```bash
@@ -180,35 +299,7 @@ cargo build --release
 
 `npm run build` writes the bundle to `public/build/`, which the panel's pages load. For server-side rendering, set
 `INERTIA_SSR=true`, build with `npm run build:ssr` instead, and run `node bootstrap/ssr/app.js` next to the
-application.
-
-## Roles
-
-As written, the panel lets in everyone who is signed in, and inside it everyone may do everything. To decide who may
-see and change what, write rules in code or keep roles in the database. The command sets up roles when you answer
-yes to the question, or pass `--roles`. The first admin it creates is then the super admin, who may do everything:
-
-```bash
-npx larakit install --roles --admin-email ada@example.com
-```
-
-That adds one setting to the panel, between the `larakit:roles` lines, with the first admin's id:
-
-```go fragment
-// Roles keep who may do what in the database. Super admins may do everything, by their user id.
-Roles: &larakit.Roles{User: auth.ID, SuperAdmins: []string{"1"}},
-```
-
-```rust fragment
-// Roles keep who may do what in the database. Super admins may do everything, by their user id.
-.roles(larakit::Roles::logged_in().super_admins(["1"]))
-```
-
-The panel brings the migration for its three tables itself. Someone without a role sees an empty panel.
-
-You can turn roles on later with `npx larakit roles install`, and off with `npx larakit roles remove`. Removing them
-keeps the tables and their rows. [Permissions](../users/permissions.md) explains roles, rules in code and how to give a
-role.
+application. See [Deployment](../deployment/overview.md).
 
 ## Troubleshooting
 
@@ -234,19 +325,13 @@ role.
 - **"The existing larakit dependency is optional".** Make the dependency in `Cargo.toml` a normal one, then run the
   command again.
 <!-- /rust -->
-- **"Database skipped".** The database didn't answer. Check the `DB_*` settings in `.env`, start the database, and
-  run `npx larakit install` again: it migrates and adds the first admin.
+- **"Database skipped".** The database didn't answer. Check the database settings in `.env` (step 2), start the
+  database, and run `npx larakit install` again: it migrates and adds the first admin.
 - **"Another installation is in progress".** A run that was stopped can leave `.larakit-install.lock` behind. Check
   that no other install is running, delete the file, and run the command again.
+- **"address already in use" when the server starts.** Another program uses port 8000. Start the application on
+  another port, as in [step 4](#4-run-the-application).
 - **The panel has no styles.** The frontend wasn't built, or `@larakit/react/theme.css` is missing from
   `resources/css/app.css`. Run `laravel dev`, or `npm run build`. `npx larakit doctor` checks the packages, the pages
   and the `larakit()` call.
 - **Nobody can sign in.** Add someone with `npx larakit make user`. See [Signing in](../configuration/sign-in.md).
-
-## Next
-
-- [Your first screen](../guides/first-resource.md): build a screen for blog posts, step by step. Or scaffold one with
-  `npx larakit make resource Post` (see [The command line](../cli/make.md#make)).
-- [Upgrading from 0.4](upgrading.md), for a project that has Larakit 0.4.
-- Install Larakit's AI agent skills for Claude Code, Cursor or Codex with `npx larakit skills install` (see
-  [The command line](../cli/tools.md#skills)).
