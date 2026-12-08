@@ -19,6 +19,8 @@ jobs:
     name: larakit-${{ matrix.dir }}
     runs-on: ubuntu-latest
     strategy:
+      # One mirror that can't be updated doesn't stop the other.
+      fail-fast: false
       matrix:
         dir: [go, rust]
     steps:
