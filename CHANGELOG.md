@@ -12,6 +12,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Fixed
 
+- The Go module, the stars plugin and the Go project `larakit install` makes need Go 1.27.4, which fixes a crash
+  in `net/http` (GO-2026-6859). The docs asked for it already; `go.mod` said 1.27.3.
 - `npx larakit doctor` and `upgrade` say to run `npx larakit@latest upgrade` when `@larakit/*` and the server
   package differ. They said to install the npm packages at the server's version, which could mean going back.
 - `npx larakit upgrade` stops when `@larakit/react` is newer than the command, as it did for the server package. It
