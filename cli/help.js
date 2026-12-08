@@ -75,11 +75,14 @@ larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--lan
 
 A file that is there is kept; --force writes it again. --dry-run says what would be written.`,
 
-  roles: `larakit roles install [--super id,id] [--yes]
+  roles: `larakit roles install [--super id,id] [--yes] [--migrate | --no-migrate]
 larakit roles remove [--yes]
 
 Turns roles and the Roles screen, which manages them, on or off in a panel made by larakit install. On a panel
-that has roles without the screen, install adds the screen. Removing them keeps their tables and rows.`,
+that has roles without the screen, install adds the screen. Removing them keeps their tables and rows.
+
+  --no-migrate      Don't run the migrations that make the tables of the roles; run them yourself.
+  --migrate         Run the migrations with APP_ENV=production too, where it asks otherwise.`,
 
   plugin: `larakit plugin add <module | crate | git URL | folder> [--version v1.2.3] [--force]
     Fetches a plugin with go get or cargo add, copies its ui folder to resources/js/larakit/plugins/<id>, passes it
