@@ -235,7 +235,7 @@ card titled **Orders** with the customer's orders, newest first. The card has it
 button and a Delete in each row's menu. A new order opens in a dialog over the customer's page and is saved for that
 customer. With more than one relation manager, the cards become tabs. When the panel's forms open in a dialog or a
 drawer, the cards are below the form there. When your own component draws the customer's
-page, the cards stay in Larakit's part of it; see [Drawing a resource's pages yourself](overview.md#drawing-a-resources-pages-yourself).
+page, the cards stay in Larakit's part of it; see [Drawing a resource's pages yourself](pages.md#drawing-a-resources-pages-yourself).
 
 The child resource is not a screen of the panel: it has no menu entry and no address of its own. It needs no
 column for the parent, since every row is the parent's.
@@ -302,7 +302,7 @@ Inside a request of the child, `larakit::parent_record::<Customer>()` returns th
 A relation manager checks the parent and the child. People need to see the parent record, and the child's
 permissions decide the rest: `orders.view` to see the card, `orders.create` for its New button, `orders.update` to
 change an order, and `orders.action.delete` and `orders.action.<name>` for Delete and its other actions. The child's rules for records apply too.
-People who may not see the child don't get the card at all. [Permissions](../permissions.md) explains the names.
+People who may not see the child don't get the card at all. [Permissions](../users/permissions.md) explains the names.
 
 ## Everything on a relation manager
 

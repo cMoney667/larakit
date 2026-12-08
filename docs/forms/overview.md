@@ -1,0 +1,224 @@
+---
+title: Forms
+description: Create and edit records with a form whose input is validated on the server, arranged in sections, tabs and grids.
+---
+
+# Forms
+
+A form creates and edits the records of a screen. Give a screen a form, and its list gets a New button and an Edit
+button on every row. The server checks what was typed with your validation rules, shows the errors under the
+fields, and saves the record.
+
+<img alt="An edit form of the demo shop, with sections, a toggle and a file drop zone" src="../images/form.png">
+
+Every kind of field is on the [fields](fields/overview.md) page. Selects have [a page of their own](selects/overview.md),
+and so do [file uploads](file-uploads.md).
+
+## A form
+
+A form has two parts: the fields that people see, and an input type with your validation rules. This is the whole
+screen of blog posts, with a form in three sections:
+
+```go
+// admin/posts.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+
+	"app/models"
+)
+
+// Posts is the screen of blog posts, with a form to write and edit them.
+func Posts() *larakit.Resource[models.Post] {
+	return larakit.For[models.Post]("posts", "Posts").Icon("file").
+		Columns(
+			larakit.Text("title", "Title"),
+			larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
+		).
+		Form(fillPost,
+			larakit.Section("Post",
+				larakit.TextInput("title", "Title").Required().MaxLength(120),
+				larakit.TextInput("slug", "Slug").Helper("The end of the post's address."),
+				larakit.Textarea("body", "Body").Rows(10),
+			),
+			larakit.Section("Publishing",
+				larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
+				larakit.DateTimePicker("published_at", "Published at").VisibleWhen("status", "published"),
+				larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
+				larakit.SelectFrom[models.Category]("category_id", "Category", "name", nil).Clearable(),
+				larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil),
+				larakit.Toggle("featured", "Featured"),
+			).Columns(2),
+			larakit.Section("Cover",
+				larakit.FileUpload("cover", "Cover").Image().MaxSize(2048),
+			).Collapsed(),
+		)
+}
+
+// fillPost copies the validated input to the post: a new one, or the one being edited.
+func fillPost(in models.PostInput, p *models.Post) {
+	p.Title, p.Slug, p.Body = in.Title, in.Slug, in.Body
+	p.Status, p.PublishedAt = in.Status, in.PublishedAt
+	p.UserID, p.CategoryID = in.UserID, in.CategoryID
+	p.Featured, p.Cover = in.Featured, in.Cover
+	p.Tags = larakit.Related[models.Tag](in.Tags)
+}
+```
+
+```rust
+// src/admin/posts.rs
+use larakit::{
+    Resource, badge, date_time_picker, file_upload, items, section, select, select_from,
+    select_many, text, text_input, textarea, toggle,
+};
+use laravel::model::{create, update};
+
+use crate::models::{Category, Post, PostInput, Tag, User};
+
+/// The screen of blog posts, with a form to write and edit them.
+pub fn posts() -> Resource<Post> {
+    Resource::new("posts", "Posts", || Post::query().with(Post::tags))
+        .icon("file")
+        .columns([
+            text("title", "Title", |p: &Post| p.title.clone()),
+            badge("status", "Status", |p: &Post| p.status.clone())
+                .colors([("draft", "warning"), ("published", "success")]),
+        ])
+        .form(
+            items![
+                section(
+                    "Post",
+                    items![
+                        text_input("title", "Title", |p: &Post| p.title.clone())
+                            .required()
+                            .max_length(120),
+                        text_input("slug", "Slug", |p: &Post| p.slug.clone())
+                            .helper("The end of the post's address."),
+                        textarea("body", "Body", |p: &Post| p.body.clone()).rows(10),
+                    ],
+                ),
+                section(
+                    "Publishing",
+                    items![
+                        select("status", "Status", &["draft", "published"], |p: &Post| {
+                            p.status.clone()
+                        })
+                        .default_value("draft")
+                        .required(),
+                        date_time_picker("published_at", "Published at", |p: &Post| {
+                            p.published_at.as_ref().map(|t| t.to_string())
+                        })
+                        .visible_when("status", "published"),
+                        select_from("user_id", "Author", User::query, User::name, |p: &Post| {
+                            p.user_id
+                        })
+                        .required(),
+                        select_from(
+                            "category_id",
+                            "Category",
+                            Category::query,
+                            Category::name,
+                            |p: &Post| p.category_id,
+                        )
+                        .clearable(),
+                        select_many("tags", "Tags", Tag::query, Tag::name, |p: &Post| {
+                            p.tags.iter().map(|t| t.id).collect()
+                        }),
+                        toggle("featured", "Featured", |p: &Post| p.featured),
+                    ],
+                )
+                .columns(2),
+                section(
+                    "Cover",
+                    [file_upload("cover", "Cover", |p: &Post| p.cover.clone())
+                        .image()
+                        .max_size(2048)],
+                )
+                .collapsed(),
+            ],
+            create_post,
+            update_post,
+        )
+}
+
+/// Makes a new post from the validated input.
+async fn create_post(input: PostInput) -> laravel::Result<Post> {
+    let post = create!(Post {
+        title: input.title,
+        slug: input.slug,
+        body: input.body,
+        status: input.status,
+        published_at: input.published_at,
+        user_id: input.user_id,
+        category_id: input.category_id,
+        featured: input.featured,
+        cover: input.cover,
+    })
+    .await?;
+    post.tags().sync(input.tags).await?;
+    Ok(post)
+}
+
+/// Changes the post being edited.
+async fn update_post(mut post: Post, input: PostInput) -> laravel::Result<Post> {
+    update!(post {
+        title: input.title,
+        slug: input.slug,
+        body: input.body,
+        status: input.status,
+        published_at: input.published_at,
+        user_id: input.user_id,
+        category_id: input.category_id,
+        featured: input.featured,
+        cover: input.cover,
+    })
+    .await?;
+    post.tags().sync(input.tags).await?;
+    Ok(post)
+}
+```
+
+<!-- go -->
+`PostInput` is the input struct of `app/models`, with a `Rules()` method, as anywhere in
+[Laravel Go](https://laravel.com/go). `Form` takes a `fill` function and the fields. Larakit validates the input,
+`fill` copies it to the model, and Larakit saves the model.
+<!-- /go -->
+<!-- rust -->
+`PostInput` is a `#[laravel::input]` struct of `crate::models`, with `#[validate]` rules. `.form` takes the fields, a
+`create` function and an `update` function. Larakit validates the input, then `create` makes the record from it, or
+`update` changes the record being edited. Each field reads its value from the model with a closure.
+<!-- /rust -->
+
+Open `/admin/posts` in the browser. The list has a New button, and each row has an Edit button. New opens an empty
+form in a dialog, with Draft already chosen. Edit opens the same form with the post's values. The cover section is
+closed until someone opens it, and the date field shows up only once the status is Published.
+
+A field's key is the name of the value in the JSON that the form sends, so it matches a field of the input.
+<!-- go -->
+It must also be a column of the model, because Larakit reads the field's value from it: `"user_id"` reads `UserID`.
+The exceptions are a [password](fields/text-input.md#passwords), which is never read, and a
+[many-to-many select](selects/relations.md#many-to-many), whose key is a relationship.
+<!-- /go -->
+<!-- rust -->
+The closure reads the value, so a key doesn't have to be a column.
+<!-- /rust -->
+
+Options of a field such as "required", a maximum length or a minimum help in the browser only. They mark the field
+and catch obvious mistakes before the form is sent, but anyone can send a request without the browser. Your rules
+decide what is valid.
+
+A screen without a form is read-only: it has no New and no Edit buttons.
+
+## Your own components
+
+A field or a group can be drawn by a React component of your application, with <!-- go -->`Component(name)`<!-- /go --><!-- rust -->`component(name)`<!-- /rust -->,
+and get data of yours as its props. To change how every form looks, replace the layout parts `form`, `field`, `section`, `tabs`, `modal` or `button`.
+Both are on the [layout parts](../styling/layout-parts.md) page.
+
+## Next
+
+- [Fields](fields/overview.md): every kind of field and its options.
+- [Selects and relations](selects/overview.md): choices, searching, belongs-to and many-to-many.
+- [File uploads](file-uploads.md): files and pictures.
+- [Actions](../actions/overview.md): buttons that do one thing, with a small form of their own.

@@ -1,0 +1,113 @@
+---
+title: User menu, links and notifications
+description: The user menu, links in the topbar, the logo and the notification bell.
+---
+
+# User menu, links and notifications
+
+The topbar of the panel holds the user menu, your links and the notification bell, next to the logo.
+
+## The user menu
+
+<!-- go -->
+`User` says who is using the panel. With it, the topbar has a menu with the person's name, a line below it and a
+picture. Without it, or when it returns nil, there is no user menu.
+<!-- /go -->
+<!-- rust -->
+`.user(...)` says who is using the panel. With it, the topbar has a menu with the person's name, a line below it and
+a picture. Without it, or when it returns `None`, there is no user menu.
+<!-- /rust -->
+With the panel's own sign-in, the menu is there even without it, with the name and email of the user.
+
+<!-- go -->
+| Field of `Visitor` | What it is |
+|---|---|
+| `Name` | The person's name |
+| `Detail` | A line below the name, such as an email address |
+| `Avatar` | The address of a picture. Without one, the initials are shown |
+<!-- /go -->
+<!-- rust -->
+| Field of `Visitor` | What it is |
+|---|---|
+| `name` | The person's name |
+| `detail` | A line below the name, such as an email address |
+| `avatar` | The address of a picture. Without one, the initials are shown |
+<!-- /rust -->
+
+The lines you add to the user menu are [links](#links). They come between "Profile" and "Log out", which the sign-in
+adds.
+
+## Links
+
+Links are buttons in the topbar. Each has a label and an address: a path on this site such as `/admin/posts` or `/`,
+or an address that starts with `https://`. A link without a label, with any other kind of address, or with an unknown
+icon stops the application.
+
+<!-- go -->
+| Field of `Link` | What it does |
+|---|---|
+| `Label` | The text. Required |
+| `Href` | Where it goes. Required |
+| `Icon` | A [built-in icon](navigation.md#built-in-icons) or one of your own |
+| `IconOnly` | Shows only the icon, with the label as a tooltip |
+| `Post` | Sends a POST with the CSRF token instead of opening the address. `Href` must then be a path on this site |
+| `Color`, `Variant`, `Size` | How the button looks. See [Topbar and render hooks](../styling/render-hooks.md#topbar-links) |
+| `Badge`, `BadgeColor` | A small badge on the button |
+| `Allow` | Who sees the link. The default is everyone in the panel |
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| `Link::new(label, href)` | The text, and where it goes. Both required |
+| `.icon(name)` | A [built-in icon](navigation.md#built-in-icons) or one of your own |
+| `.icon_only()` | Shows only the icon, with the label as a tooltip |
+| `.post()` | Sends a POST with the CSRF token instead of opening the address. The address must then be a path on this site |
+| `.color(...)`, `.variant(...)`, `.size(...)` | How the button looks. See [Topbar and render hooks](../styling/render-hooks.md#topbar-links) |
+| `.badge(text)`, `.badge_color(...)` | A small badge on the button |
+| `.allow(...)` | Who sees the link. The default is everyone in the panel |
+<!-- /rust -->
+
+A rule on a link only hides it. The page it points to must check for itself.
+
+## Logo
+
+Without a logo, the panel shows its name at the top of the menu. A logo puts a picture there instead, and the dark
+one is used in dark mode. Each is a path on your own site, starting with `/`, such as a file in your application's
+`public` folder; another site's address stops the application. When the menu is narrowed to icons, the first letter
+of the name shows instead.
+
+The picture in the browser's tab is your application's: a `<link rel="icon">` in the root view that the panel's pages
+are drawn in.
+
+## Notifications
+
+The bell in the topbar shows a count of unread notifications, and lists them when it is clicked. Your application keeps
+them; Larakit asks for them and tells you which ones were read.
+
+<!-- go -->
+| Field | What it does |
+|---|---|
+| `List` | The visitor's notifications, newest first. At most 100 are shown. Required |
+| `Read` | Marks the visitor's notifications as read: the ones in `ids`, or all of them when `all` is true. Required |
+| `Poll` | Looks for new ones this often. Without it, only when a page of the panel opens |
+
+A `Notification` has `ID`, `Title`, `Body`, `Icon`, `Color`, `Href`, `At` and `Read`. A notification without `At`
+gets the current time.
+<!-- /go -->
+<!-- rust -->
+| Method | What it does |
+|---|---|
+| `Notifications::new(list, read)` | `list` gives the visitor's notifications, newest first; at most 100 are shown. `read` marks the visitor's notifications as read: the ones in `ids`, or all of them when the third argument is true |
+| `.poll(every)` | Looks for new ones this often. Without it, only when a page of the panel opens |
+
+A `Notification` has `id`, `title`, `body`, `icon`, `color`, `href`, `at` and `read`. Set `at` yourself.
+<!-- /rust -->
+
+The color is one of `gray`, `primary`, `info`, `success`, `warning` or `danger`. The address is one as for a
+[link](#links); a click opens it and marks the notification as read.
+
+Both functions must only touch the visitor's own notifications. In the [complete panel](panel.md#a-complete-panel), the list is the comments that
+wait for approval, so a notification goes away once its comment is approved, and there is nothing to mark. An
+application that keeps notifications in a table marks them there.
+
+The bell has a permission of its own, `notifications`. See [Permissions](../users/permissions.md#permissions-by-name).

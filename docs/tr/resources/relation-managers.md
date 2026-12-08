@@ -236,7 +236,7 @@ altında, müşterinin siparişlerini en yenisi başta olacak şekilde gösteren
 arama kutusu, kendi **New** butonu ve her satırın menüsünde bir Delete'i vardır. Yeni bir sipariş, müşterinin
 sayfasının üzerinde bir dialog içinde açılır ve o müşteri için kaydedilir. Birden fazla ilişki yöneticisi varsa
 kartlar sekmelere dönüşür. Panelin formları bir dialog ya da çekmecede açıldığında kartlar orada, formun altındadır. Müşterinin sayfasını kendi bileşeniniz çizdiğinde kartlar sayfanın Larakit'e ait kısmında
-kalır; bkz. [Bir kaynağın sayfalarını kendiniz çizmek](overview.md#bir-kaynan-sayfalarn-kendiniz-izmek).
+kalır; bkz. [Bir kaynağın sayfalarını kendiniz çizmek](pages.md#bir-kaynan-sayfalarn-kendiniz-izmek).
 
 Alt kaynak panelin bir ekranı değildir: menüde girişi ve kendi adresi yoktur. Her satır zaten üst kaydın olduğu için
 üst kayıt için bir sütuna da ihtiyaç duymaz.
@@ -305,7 +305,7 @@ Bir ilişki yöneticisi hem üst kaydı hem alt kaynağı denetler. Kullanıcıl
 alt kaynağın izinleri karar verir: kartı görmek için `orders.view`, New butonu için `orders.create`, bir siparişi
 değiştirmek için `orders.update`, Delete ve diğer aksiyonlar için de `orders.action.delete` ve
 `orders.action.<name>`. Alt kaynağın kayıtlara dair kuralları da geçerlidir. Alt kaynağı göremeyen kullanıcılar kartı
-hiç görmez. Adları [İzinler](../permissions.md) açıklar.
+hiç görmez. Adları [İzinler](../users/permissions.md) açıklar.
 
 ## Bir ilişki yöneticisindeki her şey
 
