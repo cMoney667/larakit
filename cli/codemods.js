@@ -483,7 +483,7 @@ function uiStub(m, scriptFile, css) {
   const entry = (key, list, draw) => (list.length ? `    ${key}: { ${list.map((n) => `${/^[A-Za-z_$][\w$]*$/.test(n) ? n : JSON.stringify(n)}: ${draw}`).join(', ')} },\n` : '');
   return `// The browser part of the plugin ${m.id}, written by npx larakit upgrade in place of its Larakit 0.4 script
 // (${scriptFile ?? 'none'}). It draws nothing of its own yet: move the drawing of that script here, then copy this
-// folder to resources/js/larakit/plugins/${m.id} again. See docs/plugins.md.
+// folder to resources/js/larakit/plugins/${m.id} again. See docs/plugins/browser-part.md.
 import { definePlugin } from '@larakit/react';
 ${css ? `import './${css}';\n` : ''}
 /** The plugin, for larakit({ plugins: [${camel(m.id)}()] }) in resources/js/app.tsx. */

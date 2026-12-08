@@ -193,7 +193,7 @@ Larakit's; a plugin component that throws falls back to the layer under it. `bra
 - **Forms & Controls:** `form`, `field`, `button`, `section`, `tabs`, `modal`
 - **Dashboard & Feedback:** `dashboard`, `widget`, `stat`, `toast`, `loading`, `error`*
 
-(* app only.) Docs: https://larakit.com/docs/latest/go/panel/parts and https://larakit.com/docs/latest/go/panel/frontend
+(* app only.) Docs: https://larakit.com/docs/latest/go/styling/layout-parts and https://larakit.com/docs/latest/go/styling/frontend
 (swap `go` for `rust`).
 
 ### The app's frontend in short

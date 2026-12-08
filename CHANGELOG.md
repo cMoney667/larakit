@@ -68,7 +68,7 @@ npx larakit upgrade
 
 It changes the code where it is certain, shows each change first, adds the frontend Larakit needs, builds, and lists
 what is left to do by hand with file and line. When the build breaks, every file is put back. See
-[Upgrading from 0.4](docs/getting-started/upgrading.md).
+[Upgrading from 0.4](docs/introduction/upgrading.md).
 
 ### Breaking changes
 
@@ -185,7 +185,7 @@ what is left to do by hand with file and line. When the build breaks, every file
   the application and puts back what it wrote if the build fails. It then offers to run the pending migrations, which
   `--migrate` and `--no-migrate` answer ahead; `--scaffold-only` only writes the files. New panels get a welcome and a
   documentation widget, the roles question now defaults to no, and a Rust dependency on the unpublished 0.3.0 is
-  repaired. See [Installation](docs/getting-started/installation.md#troubleshooting).
+  repaired. See [Installation](docs/introduction/installation.md#troubleshooting).
 - `larakit make page` registers a new Rust page in a standard `src/admin.rs` by itself; running it again registers a
   page that is there already.
 - Searches ignore Turkish accents as well as case: "carsi" finds "çarşı", in a table, in global search, in Go and Rust.
@@ -223,7 +223,7 @@ what is left to do by hand with file and line. When the build breaks, every file
 - A roles field for a person's form: `RolesField("Roles")` in Go and `roles_field("Roles")` in Rust. It lists the
   roles as checkboxes and saves them with the record, with the rules of the Roles screen; nobody can change their own
   roles, also with an id that differs only by a space or letter case. See
-  [Roles in a person's form](docs/permissions.md#roles-in-a-persons-form).
+  [Roles in a person's form](docs/users/roles.md#roles-in-a-persons-form).
 - The HTML of a rich editor is now cleaned on the server too, before the input is validated, with the same tags the
   panel allows. Until now only the browser cleaned it, so a request sent around the panel could save a script. Go
   uses [bluemonday](https://github.com/microcosm-cc/bluemonday), Rust uses [ammonia](https://crates.io/crates/ammonia).
@@ -245,7 +245,7 @@ what is left to do by hand with file and line. When the build breaks, every file
 
 - The panel speaks the 64 languages of Filament, from `am` to `zh_TW`. Pick one with `Locale` in Go and `.locale(...)`
   in Rust, or one for each visitor with `LocaleOf` and `.locale_by(...)`. Arabic, Central Kurdish, Persian, Hebrew
-  and Urdu are shown right to left. See [Localization](docs/panel/localization.md).
+  and Urdu are shown right to left. See [Localization](docs/configuration/localization.md).
 - Change the panel's texts as in Laravel: `npx larakit lang publish tr` copies `tr.json` into `lang/vendor/larakit/`,
   where you edit it, and `npx larakit lang list` lists the languages. A file can change a few texts or add a
   language of its own, with `"_dir": "rtl"` if it is written right to left. Texts can also come from code:
@@ -280,7 +280,7 @@ what is left to do by hand with file and line. When the build breaks, every file
 - Go: `Column(...)` now works on yes/no, empty and date filters too. Before, they kept comparing the filter's name.
 - Custom pages without a plugin: `Pages` in Go and `.page(...)` in Rust add a page to the menu with a heading, a
   description, buttons (with a form if you like) and widgets. Its permissions are `page.{name}` and
-  `page.{name}.action.{action}`. See [Custom pages](docs/panel/pages.md).
+  `page.{name}.action.{action}`. See [Custom pages](docs/configuration/custom-pages.md).
 - Breaking: a plugin's page takes its function with `Load` (Rust: `.load(...)`):
   `NewPage("ratings", "Ratings").Load(load)` and `Page::new("ratings", "Ratings").load(load)`.
 - Rust: `.query(|request, query| ...)` limits a screen's records for each visitor, as `Query` does in Go. Records
