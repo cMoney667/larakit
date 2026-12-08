@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { compareVersions, stepsBetween } from './codemods.js';
 import { mask } from './source.js';
+import { frameworkOf, onFramework } from './setup.js';
 import { currentVersions, planUpgrade, refreshCopies } from './upgrade.js';
 
 const work = mkdtempSync(join(tmpdir(), 'larakit-upgrade-'));
@@ -35,7 +36,7 @@ const frontend = {
   'resources/views/app.html': '<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset="utf-8">\n        {{viteReactRefresh}}\n        {{.Head}}\n    </head>\n    <body>{{.Body}}</body>\n</html>\n',
   'vite.config.ts': "import inertia from '@inertiajs/vite';\nimport react from '@vitejs/plugin-react';\nimport { defineConfig } from 'vite';\n\nexport default defineConfig({\n    plugins: [inertia(), react()],\n});\n",
 };
-const goMod = 'module shop\n\ngo 1.27\n\nrequire (\n\tgithub.com/larakitdev/larakit-go v0.4.5\n\tgo.laravel.com v0.2.0\n)\n';
+const goMod = 'module shop\n\ngo 1.27\n\nrequire (\n\tgithub.com/larakitdev/larakit-go v0.4.5\n\tgo.laravel.com v0.3.0\n)\n';
 
 const goPanel = `package admin
 
@@ -118,7 +119,7 @@ test('versions: steps between them, and what the app uses', () => {
   assert.equal(stepsBetween('0.5.0', '0.5.0').length, 0);
   assert.throws(() => stepsBetween('0.3.0', '0.5.0'), /older than this upgrade knows/);
   assert.deepEqual(currentVersions(goApp(), 'go'), { server: '0.4.5', npm: undefined, local: false });
-  const rs = app({ 'Cargo.toml': '[package]\nname = "x"\n\n[dependencies]\nlarakit = "=0.4.5"\nlaravel-rust = "0.2"\n', 'package.json': '{"dependencies":{"@larakit/react":"^0.4.5"}}' });
+  const rs = app({ 'Cargo.toml': '[package]\nname = "x"\n\n[dependencies]\nlarakit = "=0.4.5"\nlaravel-rust = "0.3"\n', 'package.json': '{"dependencies":{"@larakit/react":"^0.4.5"}}' });
   assert.deepEqual(currentVersions(rs, 'rust'), { server: '0.4.5', npm: '0.4.5', local: false });
   const linked = app({ 'Cargo.toml': '[dependencies]\nlarakit = { path = "../larakit/rust" }\n' });
   assert.equal(currentVersions(linked, 'rust').local, true);
@@ -233,7 +234,7 @@ pub fn panel() -> Panel {
 }
 `;
 const rustApp = (extra = {}) => app({
-  ...frontend, 'Cargo.toml': '[package]\nname = "shop"\n\n[dependencies]\nlarakit = "=0.4.5"\nlaravel-rust = "0.2"\n',
+  ...frontend, 'Cargo.toml': '[package]\nname = "shop"\n\n[dependencies]\nlarakit = "=0.4.5"\nlaravel-rust = "0.3"\n',
   'src/admin.rs': rustPanel,
   'plugins/hello/larakit.json': '{\n  "id": "hello",\n  "name": "Hello",\n  "version": "1.0.0",\n  "protocol": 1,\n  "languages": ["rust"],\n  "script": "hello.js",\n  "replaces": ["empty"],\n  "hooks": ["topbar.end"]\n}\n',
   'plugins/hello/assets/hello.js': 'export default () => {};\n',
@@ -339,6 +340,24 @@ test('--dry-run shows the changes and the list, and changes nothing', () => {
   assert.equal(cli(dir, ['upgrade']).code, 2, 'without a terminal it needs --yes');
 });
 
+test('an app on another Laravel version is told to upgrade Laravel first, and nothing changes', () => {
+  const dir = goApp({ 'go.mod': goMod.replace('go.laravel.com v0.3.0', 'go.laravel.com v0.2.0') });
+  const before = readFileSync(join(dir, 'admin/admin.go'), 'utf8');
+  const r = cli(dir, ['upgrade', '--dry-run']);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /Larakit needs Laravel Go 0\.3\.x; this app uses v0\.2\.0\. Upgrade Laravel first \(ask your agent to use Laravel's upgrade skill/);
+  assert.equal(readFileSync(join(dir, 'admin/admin.go'), 'utf8'), before);
+});
+
+test('the Laravel version an app asks for', () => {
+  assert.equal(frameworkOf(goApp(), 'go'), 'v0.3.0');
+  assert.equal(frameworkOf(app({ 'Cargo.toml': '[dependencies]\nlaravel-rust = { version = "0.2", features = ["database"] }\n' }), 'rust'), '0.2');
+  assert.equal(frameworkOf(app({ 'Cargo.toml': '[dependencies]\nlaravel-rust = "^0.3.1"\n' }), 'rust'), '^0.3.1');
+  assert.equal(frameworkOf(app({}), 'go'), undefined);
+  for (const v of ['v0.3.0', 'v0.3.12', '0.3', '^0.3.1', '=0.3.0']) assert.ok(onFramework(v), v);
+  for (const v of ['v0.2.0', '0.2', 'v1.3.0', '0.30']) assert.ok(!onFramework(v), v);
+});
+
 test('a build that breaks puts every file back', () => {
   const dir = goApp();
   const files = ['admin/admin.go', 'themes/plugin.go', 'themes/larakit.json', 'go.mod', 'package.json', 'resources/js/app.tsx', 'panel-ui/ui.go'];
@@ -352,7 +371,7 @@ test('a build that breaks puts every file back', () => {
   for (const b of ['go', 'npm', 'gofmt']) chmodSync(join(bin, b), 0o755);
   const r = cli(dir, ['upgrade', '--yes'], { PATH: `${bin}:${process.env.PATH}` });
   assert.equal(r.code, 1, r.out);
-  assert.match(r.out, /◆ {2}Code updated/);
+  assert.match(r.out, /✓ {2}Code updated/);
   assert.match(r.out, /✗ {2}Built/);
   assert.match(r.out, /admin\/admin\.go:3:1: undefined: larakit\.Nope/);
   assert.match(r.out, /All changes were rolled back\./);

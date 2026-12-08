@@ -57,7 +57,9 @@ pub fn panel() -> Panel {
 <!-- go -->
 `models.User` is the model your application's session guard signs in, the one in
 `m.Web.Append(auth.Session[models.User]{})` in `bootstrap/app.go`. The panel needs to be told the model: it signs
-people in, checks passwords and changes profiles through the guard, and the guard works with that one type.
+people in, checks passwords and changes profiles through the guard, and the guard works with that one type. The model
+implements `auth.Authenticatable` (`AuthIdentifier`, `AuthPassword`, `AuthRememberToken`), as the `User` of a new
+Laravel Go application does.
 <!-- /go -->
 <!-- rust -->
 `User` is the model your application's session guard signs in, the one in

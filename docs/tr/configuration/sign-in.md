@@ -59,6 +59,8 @@ pub fn panel() -> Panel {
 `models.User`, uygulamanızın session guard'ının giriş yaptırdığı modeldir: `bootstrap/app.go` içindeki
 `m.Web.Append(auth.Session[models.User]{})` satırındaki model. Panele modelin söylenmesi gerekir: kişilere giriş
 yaptırmayı, şifreleri kontrol etmeyi ve profilleri değiştirmeyi guard üzerinden yapar, guard da o tek türle çalışır.
+Model, yeni bir Laravel Go uygulamasının `User`'ı gibi `auth.Authenticatable`'ı (`AuthIdentifier`, `AuthPassword`,
+`AuthRememberToken`) uygular.
 <!-- /go -->
 <!-- rust -->
 `User`, uygulamanızın session guard'ının giriş yaptırdığı modeldir: `src/app.rs` içindeki

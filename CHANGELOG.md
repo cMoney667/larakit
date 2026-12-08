@@ -2,6 +2,40 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+Larakit moves to Laravel Go and Laravel Rust 0.3. Upgrade Laravel first (ask your agent to use Laravel's upgrade
+skill, or follow its upgrade guide), then run `npx larakit@latest upgrade`.
+
+### Changed
+
+- The Go module, the Rust crate, the stars plugin and the projects `larakit install` makes need Laravel 0.3
+  (`go.laravel.com` v0.3, `laravel-rust` 0.3). Larakit 0.5.2 doesn't build with Laravel Go 0.3: `go get` of the new
+  Laravel moved an app with Larakit to a build error in `larakit-go/auth.go`. The Rust crate asked for
+  `laravel-rust` 0.2, so an app on 0.3 couldn't use it.
+- Go: the type given to `larakit.Auth[U]()` implements `auth.Authenticatable` (`AuthIdentifier`, `AuthPassword`,
+  `AuthRememberToken`), which Laravel Go 0.3 asks of every user type. Laravel's upgrade guide shows the methods to
+  add to `models.User`.
+- `npx larakit install` and `upgrade` take an app on Laravel 0.3 and stop on another version with one line: upgrade
+  Laravel first, then run the command again. `install` refused every app but 0.2, and said to update the framework
+  even when it was newer.
+
+- The CLI has a new look: a timeline of steps with spinners, boxes for what to do next, and the same style in every
+  command. In a terminal, `make`, `plugin new`, `ui publish`, `theme publish`, `lang publish` and `skills install`
+  ask for what you leave out, with arrow-key lists and a check on what you type. Scripts and CI work as before.
+
+### Fixed
+
+- The panel knows Laravel 0.3's answer to a stale CSRF token, a `403` with `X-CSRF-Error: token-mismatch`, as it knew
+  the `419` of 0.2: it asks for a new token and sends the request again once, then says the session ended. Without
+  this a stale token after a long pause showed as a refusal.
+- The CLI answers a missing or wrong argument with one line that says what is wrong and which `larakit help` page to
+  read, as it does for an unknown command. `larakit make` said `Unknown make target "undefined"`, `larakit plugin add`
+  without a source said it wasn't a plugin command, and `larakit make user` outside a project said it differently from
+  `doctor`. A command's unknown command gets the closest one too (`make resorce` → `make resource`), and a word too
+  many is named (`larakit doctor doesn't take extra`).
+- `larakit help make` says that `make resource` registers a Rust resource in the panel, as it does since 0.5.2.
+
 ## 0.5.2 (2026-12-08)
 
 Fixes and new docs for 0.5. An application on 0.5.1 moves with `npx larakit@latest upgrade`. One change can stop a

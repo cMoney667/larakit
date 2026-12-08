@@ -27,6 +27,22 @@ describe("the kit's JSON requests", () => {
     expect(failed).toMatchObject({ status: 419, message: 'Your session ended.' });
   });
 
+  it("know Laravel 0.3's stale token, a 403 with X-CSRF-Error, from a refusal", async () => {
+    setI18n('en', 'ltr', messages);
+    setPanelPath('/admin');
+    const urls: string[] = [];
+    const stale = () => new Response('{}', { status: 403, headers: { 'content-type': 'application/json', 'x-csrf-error': 'token-mismatch' } });
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => { urls.push(String(url)); return String(url).endsWith('/api/panel') ? json(200) : stale(); }));
+    const failed = await api('/orders/1/actions/ship', 'POST', {}).catch((e) => e);
+    expect(urls).toEqual(['/admin/api/orders/1/actions/ship', '/admin/api/panel', '/admin/api/orders/1/actions/ship']);
+    expect(failed).toMatchObject({ status: 419, message: 'Your session ended.' });
+
+    urls.length = 0;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => { urls.push(String(url)); return json(403, { message: 'This action is unauthorized.' }); }));
+    await expect(api('/orders/1/actions/ship', 'POST', {})).rejects.toMatchObject({ status: 403, message: 'This action is unauthorized.' });
+    expect(urls).toEqual(['/admin/api/orders/1/actions/ship']);
+  });
+
   it("say the server failed on a 5xx, with the failure's words only in debug mode", async () => {
     setI18n('en', 'ltr', messages);
     setPanelPath('/admin');
@@ -81,6 +97,16 @@ describe('an Inertia visit', () => {
     before({ url: new URL('http://localhost/admin/orders/1/actions/ship'), method: 'post', data: {}, headers: { 'X-Larakit-Again': '1' } });
     await act(async () => { expect(exception(419)).toBe(true); });
     expect(view.getByRole('alert').textContent).toContain('Your session ended.');
+    expect(visit).toHaveBeenCalledTimes(1);
+  });
+
+  it("is sent once more after Laravel 0.3's stale token, a 403 with X-CSRF-Error, and not after another 403", async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200)));
+    const visit = vi.spyOn(router, 'visit').mockImplementation(() => {});
+    await open();
+    before({ url: new URL('http://localhost/admin/orders/1/actions/ship'), method: 'post', data: {}, headers: {} });
+    expect(exception(403)).toBe(false);
+    await act(async () => { expect(exception(403, { 'x-csrf-error': 'token-mismatch' })).toBe(true); await new Promise((r) => setTimeout(r, 0)); });
     expect(visit).toHaveBeenCalledTimes(1);
   });
 

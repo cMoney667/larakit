@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { NOT_A_PROJECT, missing, unknown } from './help.js';
 
 const KINDS = ['resource', 'page', 'widget'];
 
@@ -39,7 +40,7 @@ export function detectLang(cwd, lang) {
   ].filter(Boolean);
   if (found.length === 1) return found[0];
   if (found.length > 1) throw new Error('This project is both Go and Rust. Specify --lang go or --lang rust.');
-  throw new Error('Could not detect a Laravel Go (go.mod) or Rust (Cargo.toml) project. Pass --lang go or --lang rust.');
+  throw new Error(NOT_A_PROJECT);
 }
 
 function goModule(cwd) {
@@ -334,10 +335,10 @@ export function make(cwd, kind, rawName, { lang, force, stats, dryRun, resource,
     return makeResourcePage(cwd, rawName, { lang, force, dryRun, resource, type });
   }
   if (!KINDS.includes(kind)) {
-    throw new Error(`Unknown make target "${kind}". Use resource, page, or widget.`);
+    throw new Error(kind === undefined ? missing('make', 'one of resource, page, widget or user') : unknown('make', undefined, kind));
   }
   if (!rawName) {
-    throw new Error(`Specify a name (such as "larakit make ${kind} Post").`);
+    throw new Error(missing(`make ${kind}`, `a name, such as larakit make ${kind} Post`));
   }
   if (stats && kind !== 'widget') throw new Error('--stats is for make widget.');
   const names = normalizeName(rawName);

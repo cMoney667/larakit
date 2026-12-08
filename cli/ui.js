@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { detect, panelFile } from './install.js';
+import { bold, createView, emerald, gray } from './view.js';
 
 export const PARTS = [
   ['Layout & Chrome', [
@@ -38,17 +39,21 @@ export const PARTS = [
   ]],
 ];
 
-const ALL_PARTS = PARTS.flatMap(([, items]) => items.map(([name]) => name));
+export const ALL_PARTS = PARTS.flatMap(([, items]) => items.map(([name]) => name));
 
 export function listParts() {
-  console.log(`${ALL_PARTS.length} parts of the layout an app can draw with its own component (larakit ui publish <part>):\n`);
+  const view = createView();
+  view.intro('UI Parts', `${ALL_PARTS.length} overridable components`);
+  view.line(`${ALL_PARTS.length} parts of the layout an app can draw with its own component ${gray('(larakit ui publish <part>)')}:`);
+  view.gap();
   for (const [group, items] of PARTS) {
-    console.log(`  ${group}:`);
+    view.heading(group);
     for (const [name, desc] of items) {
-      console.log(`    ${name.padEnd(16)} ${desc}`);
+      view.line(`  ${emerald(name.padEnd(16))} ${desc}`);
     }
-    console.log('');
+    view.gap();
   }
+  view.outro('Override individual parts or pass --all to eject the full kit.');
 }
 
 const COMPONENTS = 'resources/js/larakit/components';
@@ -118,8 +123,17 @@ export default function ${pascal(part)}(props: ${pascal(part)}Props) {
     writeFileSync(panel, registered);
     if (lang === 'go') spawnSync('gofmt', ['-w', panel]);
   }
-  console.log(`Published ${unique.length === 1 ? 'a component' : `${unique.length} components`} to ${relative(cwd, outDir) || '.'}/: ${parts.map(([, name]) => name).join(', ')}`);
-  if (registered !== undefined) console.log(`Gave ${unique.join(', ')} to them in ${panelFile(lang)}.`);
-  else if (lang === 'go') console.log(`Add to the panel in ${panelFile(lang)}:\n  Parts: map[string]string{${parts.map(([p, n]) => `${JSON.stringify(p)}: ${JSON.stringify(n)}`).join(', ')}},`);
-  else console.log(`Add to the panel in ${panelFile(lang)}:\n${parts.map(([p, n]) => `  .part(${JSON.stringify(p)}, ${JSON.stringify(n)})`).join('\n')}`);
+  const view = createView();
+  view.intro('Publish UI Parts', `${unique.length} ${unique.length === 1 ? 'component' : 'components'} · ${lang}`);
+  view.done(`Published ${unique.length === 1 ? 'a component' : `${unique.length} components`} to ${relative(cwd, outDir) || '.'}/: ${parts.map(([, name]) => name).join(', ')}`);
+  if (registered !== undefined) {
+    view.done(`Gave ${unique.join(', ')} to them in ${panelFile(lang)}.`);
+  } else if (lang === 'go') {
+    view.box(`Add to the panel in ${panelFile(lang)}`, [
+      `Parts: map[string]string{${parts.map(([p, n]) => `${JSON.stringify(p)}: ${JSON.stringify(n)}`).join(', ')}},`,
+    ], { tone: 'info' });
+  } else {
+    view.box(`Add to the panel in ${panelFile(lang)}`, parts.map(([p, n]) => `.part(${JSON.stringify(p)}, ${JSON.stringify(n)})`), { tone: 'info' });
+  }
+  view.outro('Edit the TSX files and import Props from @larakit/react; Default stays ready.');
 }

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { bold, createView, emerald, gray } from './view.js';
 
 export const PRESETS = {
   ink: {
@@ -53,14 +54,18 @@ export const TOKENS = [
 ];
 
 export function listThemes() {
-  console.log('Presets:\n');
+  const view = createView();
+  view.intro('Themes', `${Object.keys(PRESETS).length} presets · 33 CSS tokens`);
+  view.heading('Presets');
   for (const [name, p] of Object.entries(PRESETS)) {
-    console.log(`  ${name.padEnd(11)} ${p.label}`);
+    view.line(`  ${emerald(name.padEnd(12))} ${p.label}`);
   }
-  console.log('\nCSS Tokens (--lk-<token>):\n');
+  view.gap();
+  view.heading('CSS Tokens (--lk-<token>)');
   for (const [group, names] of TOKENS) {
-    console.log(`  ${group}: ${names.join(', ')}`);
+    view.line(`  ${bold(group)}: ${gray(names.join(', '))}`);
   }
+  view.outro('Publish an editable theme stylesheet with larakit theme publish [preset].');
 }
 
 export function publishTheme(cwd, preset = 'ink', { out, force } = {}) {
@@ -114,21 +119,30 @@ ${formatVars(base.dark)}
 [data-lk="table-card"] { border-width: 1px; }
 */
 `;
+  const view = createView();
+  view.intro('Publish Theme', `preset "${name}"`);
   writeFileSync(dest, css);
   const rel = relative(cwd, dest) || dest;
-  console.log(`Published "${name}" theme stylesheet to ${rel}`);
+  view.done(`Published "${name}" theme stylesheet to ${rel}`);
   // The panel is drawn with the app's own stylesheet: it imports the theme after Larakit's.
   const app = join(cwd, 'resources', 'css', 'app.css');
   const from = relative(dirname(app), dest).replaceAll('\\', '/');
   const line = `@import '${from.startsWith('.') ? from : './' + from}';`;
   const text = existsSync(app) ? readFileSync(app, 'utf8') : undefined;
-  if (text?.includes(line)) return;
+  if (text?.includes(line)) {
+    view.outro('Theme tokens are ready to customize.');
+    return;
+  }
   const theme = text?.match(/^@import\s+['"]@larakit\/react\/theme\.css['"];[^\n]*\n/m);
   if (theme) {
     const at = theme.index + theme[0].length;
     writeFileSync(app, text.slice(0, at) + line + '\n' + text.slice(at));
-    console.log(`Imported it in resources/css/app.css, after Larakit's theme.`);
+    view.done(`Imported it in resources/css/app.css, after Larakit's theme.`);
+    view.outro('Edit CSS variables in ' + rel + ' to restyle your panel.');
   } else {
-    console.log(`\nImport it in the stylesheet app.tsx imports, after @import '@larakit/react/theme.css':\n  ${line}`);
+    view.box('Import stylesheet', [
+      `Add after @import '@larakit/react/theme.css';`,
+      emerald(line),
+    ], { tone: 'info' });
   }
 }

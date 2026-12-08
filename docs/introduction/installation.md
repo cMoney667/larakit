@@ -77,7 +77,7 @@ A new application uses PostgreSQL. Its `.env` file has `DB_CONNECTION=postgres` 
   change the `database-postgres` feature of `laravel-rust` to `database-sqlite`:
 
   ```toml
-  laravel-rust = { version = "0.2", features = ["database-sqlite", "redis", "sqs"] }
+  laravel-rust = { version = "0.3", features = ["database-sqlite", "redis", "sqs"] }
   ```
 
   Then point `.env` at the file:
@@ -304,8 +304,10 @@ application. See [Deployment](../deployment/overview.md).
 ## Troubleshooting
 
 <!-- go -->
-- **"This installer targets Laravel Go 0.2.x".** Larakit needs go.laravel.com v0.2. Upgrade the application first,
-  with the [Laravel Go upgrade guide](https://github.com/laravel/go-framework/blob/0.x/docs/upgrade.md).
+- **"Larakit needs Laravel Go 0.3.x".** Larakit needs go.laravel.com v0.3. Upgrade the application first: ask your
+  agent to use Laravel's upgrade skill, or follow the
+  [Laravel Go upgrade guide](https://github.com/laravel/go-framework/blob/0.x/docs/upgrade.md). Then run the command
+  again.
 - **"Do this first, then run npx larakit install again".** The command couldn't find where to register the panel, or
   a frontend file it needs (`package.json`, `resources/js/app.tsx`, `resources/css/app.css`, `vite.config.ts`). It
   changed nothing. Do the listed steps [by hand](manual-installation.md), or start from an application that `laravel new` made.
@@ -315,8 +317,10 @@ application. See [Deployment](../deployment/overview.md).
   `go.mod`.
 <!-- /go -->
 <!-- rust -->
-- **"This installer targets Laravel Rust 0.2.x".** Larakit needs laravel-rust 0.2. Upgrade the application first,
-  with the [Laravel Rust upgrade guide](https://github.com/laravel/rust-framework/blob/0.x/UPGRADE.md).
+- **"Larakit needs Laravel Rust 0.3.x".** Larakit needs laravel-rust 0.3. Upgrade the application first: ask your
+  agent to use Laravel's upgrade skill, or follow the
+  [Laravel Rust upgrade guide](https://github.com/laravel/rust-framework/blob/0.x/docs/upgrade.md). Then run the
+  command again.
 - **"Do this first, then run npx larakit install again".** The command couldn't find where to register the panel, or
   a frontend file it needs (`package.json`, `resources/js/app.tsx`, `resources/css/app.css`, `vite.config.ts`). It
   changed nothing. Do the listed steps [by hand](manual-installation.md), or start from an application that `laravel new` made.

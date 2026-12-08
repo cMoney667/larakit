@@ -12,10 +12,11 @@ import { runApp } from './app.js';
 import { listHooks } from './hooks.js';
 import { addPlugin, updatePlugins } from './plugin.js';
 import { installSkills, listSkills } from './skills.js';
-import { listThemes, publishTheme } from './theme.js';
-import { listParts, publishParts } from './ui.js';
+import { PRESETS, listThemes, publishTheme } from './theme.js';
+import { PARTS, listParts, publishParts } from './ui.js';
 import { upgradeProject } from './upgrade.js';
-import { details, unknown, usage } from './help.js';
+import { checkWords, details, unknown, usage } from './help.js';
+import { ask, createView, interactive, multiselect, red, select } from './view.js';
 
 const fail = (message) => { throw new Error(message); };
 
@@ -54,6 +55,7 @@ try {
   else if (group === 'help') console.log(details(command) ?? fail(unknown(command)));
   else if (values.help) console.log(details(group) ?? fail(unknown(group)));
   else if (foreign) fail(unknown(group, `--${foreign}`));
+  else if (checkWords(positionals, { ask: interactive() })) fail(checkWords(positionals, { ask: interactive() }));
   else if (values.roles && values['no-roles'] || values.migrate && (values['no-migrate'] || values['scaffold-only']) || values['dry-run'] && values['scaffold-only']) fail(`Those options can't go together. See larakit help ${group}.`);
   else if (group === 'install' && !command) {
     if (values['scaffold-only']) {
@@ -61,7 +63,10 @@ try {
       const plan = withWarning(planInstall(dir, options), options);
       process.exitCode = await apply(dir, plan, values);
       if (!process.exitCode && plan.changes.length) {
-        console.log('Run larakit install again to fetch the packages, build, migrate and add the first admin.');
+        const view = createView();
+        view.box('Scaffold complete', [
+          'Run larakit install again to fetch the packages, build, migrate and add the first admin.',
+        ], { tone: 'info' });
       }
     } else {
       process.exitCode = await installProject(dir, values);
@@ -78,20 +83,128 @@ try {
   } else if (group === 'roles' && command === 'remove' && !target) process.exitCode = await apply(dir, planRolesRemove(dir, values), values);
   else if (group === 'make' && command === 'user' && !target) process.exitCode = await runApp(dir, 'larakit:user', values);
   else if (group === 'doctor' && !command) process.exitCode = await doctorProject(dir, values);
-  else if (group === 'make' && !rest.length) console.log(make(dir, command, target, { ...values, dryRun: values['dry-run'] }));
-  else if (group === 'lang' && command === 'list' && !target) listLocales();
-  else if (group === 'lang' && command === 'publish') publishLocales(dir, positionals.slice(2), values);
-  else if (group === 'theme' && command === 'list' && !target) listThemes();
-  else if (group === 'theme' && command === 'publish' && !rest.length) publishTheme(dir, target, values);
-  else if (group === 'ui' && command === 'list' && !target) listParts();
-  else if (group === 'ui' && command === 'publish') publishParts(dir, positionals.slice(2), values);
-  else if (group === 'hooks' && command === 'list' && !target) listHooks();
+  else if (group === 'make' && !rest.length) {
+    let kind = command;
+    let name = target;
+    let makeOpts = { ...values, dryRun: values['dry-run'] };
+    if (interactive() && (!kind || (!name && kind !== 'user'))) {
+      const view = createView();
+      view.intro('Make', 'Generate Larakit panel code');
+      if (!kind) {
+        kind = await select(view, {
+          question: 'What would you like to generate?',
+          options: [
+            { value: 'resource', label: 'resource', hint: 'CRUD resource + React table & form pages' },
+            { value: 'page', label: 'page', hint: 'Standalone or resource custom page' },
+            { value: 'widget', label: 'widget', hint: 'Dashboard widget or stats overview' },
+            { value: 'user', label: 'user', hint: 'Create a panel user interactively' },
+          ],
+        });
+      }
+      if (kind === 'user') {
+        process.exitCode = await runApp(dir, 'larakit:user', values);
+        kind = null;
+      } else if (!name) {
+        name = await ask(view, {
+          question: `Name for the ${kind}`,
+          placeholder: kind === 'resource' ? 'Order' : kind === 'widget' ? 'SalesChart' : 'Settings',
+          check: (v) => (/^[A-Za-z][A-Za-z0-9 _-]*$/.test(v.trim()) ? null : 'Start with a letter (letters, digits, spaces, _ or -).'),
+        });
+      }
+    }
+    if (kind) renderCreated('Make', `${kind} ${name ?? ''}`.trim(), make(dir, kind, name, makeOpts));
+  } else if (group === 'lang' && command === 'list' && !target) listLocales();
+  else if (group === 'lang' && command === 'publish') {
+    let requested = positionals.slice(2);
+    let opts = values;
+    if (interactive() && !requested.length && !values.all) {
+      const view = createView();
+      view.intro('Publish Locales', 'Override or add translation JSON files');
+      const raw = await ask(view, {
+        question: 'Which locale codes do you want to publish?',
+        hint: 'comma or space separated (e.g. tr, de, ar) or "all"',
+        placeholder: 'tr, de',
+        check: (v) => (v.trim() ? null : 'Enter one or more locale codes, or "all".'),
+      });
+      const tokens = raw.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+      if (tokens.includes('all')) opts = { ...values, all: true };
+      else requested = tokens;
+    }
+    publishLocales(dir, requested, opts);
+  } else if (group === 'theme' && command === 'list' && !target) listThemes();
+  else if (group === 'theme' && command === 'publish' && !rest.length) {
+    let preset = target;
+    if (interactive() && !preset) {
+      const view = createView();
+      view.intro('Publish Theme', 'Create an editable theme CSS stylesheet');
+      preset = await select(view, {
+        question: 'Choose a base theme preset',
+        options: Object.entries(PRESETS).map(([key, p]) => ({ value: key, label: key, hint: p.label })),
+      });
+    }
+    publishTheme(dir, preset, values);
+  } else if (group === 'ui' && command === 'list' && !target) listParts();
+  else if (group === 'ui' && command === 'publish') {
+    let requested = positionals.slice(2);
+    if (interactive() && !requested.length && !values.all) {
+      const view = createView();
+      view.intro('Publish UI Parts', `Choose from ${PARTS.flatMap(([, items]) => items).length} overridable components`);
+      requested = await multiselect(view, {
+        question: 'Which UI parts do you want to publish?',
+        hint: 'space toggles · a toggles all · enter confirms',
+        required: true,
+        options: PARTS.flatMap(([grp, items]) => items.map(([name, desc]) => ({ value: name, label: name, hint: `${grp} — ${desc}` }))),
+      });
+    }
+    publishParts(dir, requested, values);
+  } else if (group === 'hooks' && command === 'list' && !target) listHooks();
   else if (group === 'hooks' && command === 'publish') throw new Error('hooks publish made a plugin for the embedded UI, which Larakit 0.5 no longer has. Fill a hook from the server with RenderHook (Go) or .render_hook(...) (Rust), draw a part with your own component (larakit ui publish <part>), or give a plugin\'s ui hooks (larakit plugin new).');
   else if (group === 'skills' && command === 'list' && !target) listSkills();
-  else if (group === 'skills' && command === 'install' && !target) installSkills(dir, values);
-  else if (group !== 'plugin' || rest.length && command !== 'update') fail(unknown(group));
-  else if (command === 'new' && target) console.log(create(target, values));
-  else if (command === 'test') process.exitCode = await test(target ?? '.', values.skip);
+  else if (group === 'skills' && command === 'install' && !target) {
+    let opts = values;
+    if (interactive() && !values.target && !values.dir) {
+      const view = createView();
+      view.intro('Install AI Skills', 'Choose target directories');
+      const picked = await select(view, {
+        question: 'Where should Larakit install the AI skills?',
+        options: [
+          { value: 'all', label: 'all', hint: '.agents/skills, .claude/skills & .cursor/skills' },
+          { value: 'agents', label: 'agents', hint: '.agents/skills (Antigravity, Codex)' },
+          { value: 'claude', label: 'claude', hint: '.claude/skills (Claude Code)' },
+          { value: 'cursor', label: 'cursor', hint: '.cursor/skills (Cursor)' },
+        ],
+      });
+      opts = { ...values, target: picked };
+    }
+    installSkills(dir, opts);
+  } else if (group !== 'plugin' || rest.length && command !== 'update') fail(unknown(group));
+  else if (command === 'new' && (target || interactive())) {
+    let id = target;
+    let opts = values;
+    if (interactive() && (!id || !values.lang)) {
+      const view = createView();
+      view.intro('New Plugin', 'Scaffold a Larakit plugin');
+      if (!id) {
+        id = await ask(view, {
+          question: 'Plugin id (kebab-case)',
+          placeholder: 'audit-log',
+          check: (v) => (/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(v.trim()) ? null : 'Use lowercase letters, digits, and single dashes (e.g. audit-log).'),
+        });
+      }
+      if (!values.lang) {
+        const lang = await select(view, {
+          question: 'Which server backends should the plugin scaffold?',
+          options: [
+            { value: 'go,rust', label: 'Go & Rust', hint: 'Dual-backend module + crate (recommended)' },
+            { value: 'go', label: 'Go only', hint: 'Go module + browser UI' },
+            { value: 'rust', label: 'Rust only', hint: 'Rust crate + browser UI' },
+          ],
+        });
+        opts = { ...opts, lang };
+      }
+    }
+    renderCreated('New Plugin', `larakit-${id}`, create(id, opts));
+  } else if (command === 'test') process.exitCode = await test(target ?? '.', values.skip);
   else if (command === 'add' && target) process.exitCode = await addPlugin(dir, target, values);
   else if (command === 'update') process.exitCode = await updatePlugins(dir, positionals.slice(2), values);
   else fail(unknown(group));
@@ -100,9 +213,26 @@ try {
   if (e.cancelled) process.exitCode = 130;
   else {
     // A step the install view showed already said what failed: the rest of the message is the detail.
-    console.error(e.shown ? e.message.split('\n').slice(0, 40).join('\n') : e.message);
+    const msg = e.shown ? e.message.split('\n').slice(0, 40).join('\n') : e.message;
+    if (process.stderr.isTTY && !process.env.NO_COLOR) {
+      const lines = String(msg).split('\n');
+      console.error(`  ${red('✗')} ${lines[0]}`);
+      for (const extra of lines.slice(1)) console.error(`    ${extra}`);
+    } else {
+      console.error(msg);
+    }
     process.exitCode = e.shown ? 1 : 2;
   }
+}
+
+function renderCreated(title, subtitle, output) {
+  const lines = String(output).split('\n');
+  const first = lines[0] ?? '';
+  const body = lines.slice(1).map((l) => l.replace(/^  /, '')).filter((l, i, arr) => !(i === 0 && l === '') && !(i === arr.length - 1 && l === ''));
+  const view = createView();
+  view.intro(title, subtitle);
+  view.done(first);
+  if (body.length) view.box('Next', body, { tone: 'success' });
 }
 
 /** Roles without a super admin give an empty panel to everyone, so say so (install makes the first admin one). */

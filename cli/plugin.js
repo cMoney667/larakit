@@ -7,7 +7,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { ignorePlugins } from './frontend.js';
 import { detect, panelFile } from './install.js';
 import { run, runJSON } from './setup.js';
-import { createView, firstLine, gray } from './view.js';
+import { createView, emerald, firstLine, gray } from './view.js';
 
 const COPIES = 'resources/js/larakit/plugins';
 const APP = 'resources/js/app.tsx';
@@ -329,11 +329,14 @@ export async function addPlugin(dir, what, { lang, version, force } = {}) {
       return server.manual ? `${APP} · server part by hand` : `${APP} · ${panelFile(lang)}`;
     });
     if (server.manual) {
-      view.warn('Do this yourself', '');
-      view.line(server.manual);
+      view.gap();
+      view.box('Manual registration required', [server.manual], { tone: 'warn', icon: '▲' });
     }
     await doctor(view, dir, lang);
-    view.outro(`Added ${m.name ?? m.id} ${m.version}.`);
+    view.gap();
+    view.box(`Added ${m.name ?? m.id} ${m.version}`, [
+      `${emerald('✓')}  Plugin ready in ${COPIES}/${m.id}`,
+    ], { tone: server.manual ? 'warn' : 'success', icon: server.manual ? '▲' : '✓' });
     return server.manual ? 1 : 0;
   } catch (error) {
     if (copied) rmSync(copied, { recursive: true, force: true });

@@ -7,7 +7,7 @@ import { runApp } from './app.js';
 import { PAGES } from './frontend.js';
 import { detect } from './install.js';
 import { run, runJSON } from './setup.js';
-import { createView } from './view.js';
+import { createView, emerald, gray } from './view.js';
 
 const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : undefined);
 const bare = (version) => version?.replace(/^v/, '').replace(/\+.*$/, '');
@@ -78,7 +78,7 @@ export async function doctorProject(dir, values) {
     view.fail(error.message.split('\n')[0]);
     worst = 2;
   }
-  view.outro(`The app's larakit:doctor:`);
+  view.section(`App health (${emerald('larakit:doctor')})`);
   const code = await runApp(dir, 'larakit:doctor', values);
   return worst === 2 ? 1 : code;
 }

@@ -11,9 +11,9 @@ import { frontendFindings, serverVersion } from './doctor.js';
 import { BASE, PAGES, ignorePlugins, larakitPackages, packageManager, planFrontend } from './frontend.js';
 import { VERSION, detect } from './install.js';
 import { doctor as appDoctor, language, registerUi } from './plugin.js';
-import { checkout, run, runJSON } from './setup.js';
+import { checkout, frameworkAdvice, frameworkOf, onFramework, run, runJSON } from './setup.js';
 import { lineDiff, mask } from './source.js';
-import { ask, createView, firstLine, gray, interactive, took } from './view.js';
+import { ask, createView, cyan, firstLine, gray, interactive, took } from './view.js';
 
 const GO_MODULE = 'github.com/larakitdev/larakit-go';
 const COPIES = 'resources/js/larakit/plugins';
@@ -423,6 +423,12 @@ export async function upgradeProject(dir, values) {
     view.outro(`This app has ${newer[1]}, newer than this larakit (${to}). Run npx larakit@latest upgrade, or update the larakit you installed.`);
     return 1;
   }
+  // Larakit moves with Laravel's minor version: on another, the app's own code has to move first.
+  const framework = frameworkOf(dir, lang);
+  if (framework && !onFramework(framework)) {
+    view.outro(frameworkAdvice(lang, framework));
+    return 1;
+  }
 
   const lock = join(dir, '.larakit-upgrade.lock');
   if (!dry) {
@@ -572,7 +578,10 @@ export async function upgradeProject(dir, values) {
       project.manual(`${k.file}.new`, 0, `You changed ${posix.basename(k.file)}, so the new one is beside it (+${k.added} -${k.removed}): merge it, then delete the .new.`);
     }
     const todo = todoList(view, project);
-    view.outro(`Upgraded to ${to}${todo ? ': finish the list above' : ''}.`);
+    view.gap();
+    view.box(todo ? 'Upgraded with follow-up steps' : `Upgraded to ${to}`, [
+      todo ? 'Finish the remaining manual steps shown above.' : `Everything is up to date on Larakit ${cyan(to)}.`,
+    ], { tone: todo ? 'warn' : 'success', icon: todo ? '▲' : '✓' });
     return todo ? 1 : 0;
   } finally {
     if (scratch) rmSync(scratch, { recursive: true, force: true });

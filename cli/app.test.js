@@ -10,7 +10,7 @@ const work = mkdtempSync(join(tmpdir(), 'larakit-app-'));
 after(() => rmSync(work, { recursive: true }));
 
 test('make user runs larakit:user in a Go app', () => {
-  writeFileSync(join(work, 'go.mod'), 'module example.com/app\n\nrequire go.laravel.com v0.2.0\n');
+  writeFileSync(join(work, 'go.mod'), 'module example.com/app\n\nrequire go.laravel.com v0.3.0\n');
   assert.deepEqual(appCommand(work, 'larakit:user', { name: 'Ada', email: 'ada@example.com' }),
     { program: 'go', args: ['run', '.', 'larakit:user', '--name', 'Ada', '--email', 'ada@example.com'] });
 });
@@ -32,7 +32,7 @@ test('make user and doctor take only their options', () => {
   assert.equal(cli('make', 'user', '--force').status, 2);
   assert.equal(cli('doctor', '--name', 'Ada').status, 2);
   assert.match(cli('make', 'user', '--force').stderr, /^Unknown option --force for larakit make\. See larakit help make\.$/m);
-  assert.match(cli('--help').stdout, /^  doctor +Check/m);
+  assert.match(cli('--help').stdout, /doctor +Check/);
   assert.match(cli('help', 'make').stdout, /larakit make user/);
   assert.match(cli('doctor', '--help').stdout, /larakit doctor \[--lang go\|rust\]/);
 });

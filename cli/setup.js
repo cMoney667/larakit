@@ -11,13 +11,37 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { packageManager } from './frontend.js';
 import { addSuperAdmin, detect, hasRoles, panelFile, planInstall, VERSION } from './install.js';
-import { ask, createView, firstLine, interactive, took } from './view.js';
+import { ask, bold, createView, cyan, emerald, firstLine, gray, interactive, mint, took } from './view.js';
 
 const goPackage = 'github.com/larakitdev/larakit-go';
+/** The minor version of Laravel Go and Laravel Rust that this Larakit is built on. */
+export const FRAMEWORK = '0.3';
 const frameworkHelp = {
-  go: 'https://github.com/laravel/go/releases/tag/v0.2.0',
-  rust: 'https://github.com/laravel/rust-framework/releases/tag/v0.2.0',
+  go: 'https://github.com/laravel/go-framework/blob/0.x/docs/upgrade.md',
+  rust: 'https://github.com/laravel/rust-framework/blob/0.x/docs/upgrade.md',
 };
+
+/** Whether a Go module version (v0.3.1) or a Cargo requirement (0.3, ^0.3.1) is on FRAMEWORK. */
+export function onFramework(version) {
+  const [major, minor] = String(version).replace(/^[v=~^]\s*/, '').split('.');
+  return `${major}.${minor}` === FRAMEWORK;
+}
+
+/** The Laravel version an app asks for, from go.mod or Cargo.toml, or undefined when it can't be read. */
+export function frameworkOf(dir, lang) {
+  const file = join(dir, lang === 'go' ? 'go.mod' : 'Cargo.toml');
+  if (!existsSync(file)) return undefined;
+  const text = readFileSync(file, 'utf8');
+  const found = lang === 'go'
+    ? text.match(/^\s*(?:require\s+)?go\.laravel\.com\s+(v\S+)/m)
+    : text.match(/^laravel-rust\s*=\s*(?:"([^"]+)"|\{[^}\n]*\bversion\s*=\s*"([^"]+)")/m);
+  return found?.[1] ?? found?.[2];
+}
+
+/** What to say about an app on another Laravel version: upgrade Laravel first. */
+export function frameworkAdvice(lang, current) {
+  return `Larakit needs Laravel ${lang === 'go' ? 'Go' : 'Rust'} ${FRAMEWORK}.x; this app uses ${current}. Upgrade Laravel first (ask your agent to use Laravel's upgrade skill, or follow ${frameworkHelp[lang]}), then run larakit again.`;
+}
 
 export function run(cwd, command, args, { limit = 16 * 1024 * 1024, env, quiet = false } = {}) {
   return new Promise((done, fail) => {
@@ -43,7 +67,7 @@ export async function runJSON(cwd, command, args, options = {}) {
 }
 
 function unsupported(lang, current) {
-  return new Error(`This installer targets Laravel ${lang === 'go' ? 'Go' : 'Rust'} 0.2.x; the project uses ${current}. Update the framework and its application APIs first: ${frameworkHelp[lang]}`);
+  return new Error(frameworkAdvice(lang, current));
 }
 
 /** The Larakit checkout that --local names, or undefined. */
@@ -60,7 +84,7 @@ async function inspectGo(dir, local) {
   const mod = await runJSON(dir, 'go', ['mod', 'edit', '-json']);
   const framework = mod.Require?.find(({ Path }) => Path === 'go.laravel.com');
   if (!framework) throw new Error('Add a direct go.laravel.com requirement to go.mod before installing Larakit.');
-  if (!/^v0\.2\./.test(framework.Version)) throw unsupported('go', framework.Version);
+  if (!onFramework(framework.Version)) throw unsupported('go', framework.Version);
 
   const dep = mod.Require?.find(({ Path }) => Path === goPackage);
   const replacement = mod.Replace?.find(({ Old }) => Old.Path === goPackage && (!Old.Version || Old.Version === dep?.Version));
@@ -99,7 +123,7 @@ async function inspectGo(dir, local) {
     async build(scratch) {
       const selected = await runJSON(dir, 'go', ['list', '-m', '-json', 'go.laravel.com']);
       const version = selected.Replace?.Version || selected.Version;
-      if (!/^v0\.2\./.test(version)) throw unsupported('go', version);
+      if (!onFramework(version)) throw unsupported('go', version);
       binary = join(scratch, process.platform === 'win32' ? 'app.exe' : 'app');
       await run(dir, 'go', ['build', ...modFlags, '-o', binary, '.']);
     },
@@ -117,7 +141,7 @@ async function inspectRust(dir, local) {
   const framework = primary('laravel-rust');
   if (!framework) throw new Error('The application needs a normal laravel-rust dependency in Cargo.toml.');
   const fixed = framework.req.match(/^[=~^]?\s*(\d+)\.(\d+)(?:\.[\d*]+)?$/);
-  if (fixed && (fixed[1] !== '0' || fixed[2] !== '2')) throw unsupported('rust', framework.req);
+  if (fixed && !onFramework(`${fixed[1]}.${fixed[2]}`)) throw unsupported('rust', framework.req);
 
   const dep = primary('larakit');
   if (dep?.optional) throw new Error('The existing larakit dependency is optional. Enable it unconditionally before installing the panel.');
@@ -421,10 +445,31 @@ export async function installProject(dir, values) {
         view.warn('Admin skipped', 'Add one with npx larakit make user.');
       }
     }
-    if (generated) view.line(`Password of ${admin.email}: ${generated}  (shown once)`);
-    if (reached === 'later') view.outro('The panel is installed.');
-    else if (!reached) view.outro(`The panel is installed. Run npx larakit install again once the database answers.`);
-    else view.outro(`Ready. Run laravel dev, then open ${url}`);
+    if (generated) {
+      view.line(`Password of ${bold(admin.email)}: ${mint(generated)}  ${gray('(shown once)')}`);
+    }
+    view.gap();
+    if (reached === 'later') {
+      view.box('Panel installed', [
+        `Migrations were skipped (${gray(tools.manual)}).`,
+        'Run migrations, then re-run npx larakit install to add the first admin.',
+      ], { tone: 'warn', icon: '▲' });
+    } else if (!reached) {
+      view.box('Panel installed', [
+        'Database is unreachable right now. Check DB_* in .env,',
+        `then re-run ${emerald('npx larakit install')} once the database answers.`,
+      ], { tone: 'warn', icon: '▲' });
+    } else {
+      const serve = lang === 'go' ? 'go run . serve' : 'laravel dev';
+      view.box('Panel ready', [
+        'Start local development using:',
+        '',
+        `  ${emerald('1.')} ${cyan(serve)}`,
+        `  ${emerald('2.')} Open ${cyan(url)}`,
+        `  ${emerald('3.')} ${gray('npx larakit make resource Post')}  ${gray('# Scaffold your first CRUD screen')}`,
+        ...(generated ? ['', `${bold('Generated password:')} ${mint(generated)}  ${gray('(save it now)')}`] : []),
+      ], { tone: 'success', icon: '✓' });
+    }
     return code;
   } finally {
     if (scratch) rmSync(scratch, { recursive: true, force: true });
