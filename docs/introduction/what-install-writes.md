@@ -5,6 +5,37 @@ description: The panel and frontend files that npx larakit install adds to a pro
 
 # What install writes
 
+`npx larakit install` adds these files to a new application, and changes these. They show in `git status`, so you
+can see each change with `git diff` and undo it there.
+
+<!-- go -->
+| File | What changes |
+|---|---|
+| `admin/admin.go` | New: the panel. See [The panel](#the-panel) |
+| `bootstrap/app.go` | `admin.Panel()` in `Packages`, and the import of `app/admin` |
+| `go.mod`, `go.sum` | The module `github.com/larakitdev/larakit-go` |
+| `package.json`, its lock file | `@larakit/core` and `@larakit/react` |
+| `resources/js/pages/larakit/` | New: eight one-line page files. See [The frontend](#the-frontend) |
+| `resources/js/app.tsx` | The call to `larakit()` |
+| `resources/css/app.css` | The panel's styles |
+| `.env` | Only when there was none: a copy of `.env.example` with a fresh `APP_KEY` |
+<!-- /go -->
+<!-- rust -->
+| File | What changes |
+|---|---|
+| `src/admin.rs` | New: the panel. See [The panel](#the-panel) |
+| `src/lib.rs` | `pub mod admin;` |
+| `src/app.rs` | `providers.add(crate::admin::panel())` in `with_providers` |
+| `Cargo.toml`, `Cargo.lock` | The crate `larakit` |
+| `package.json`, its lock file | `@larakit/core` and `@larakit/react` |
+| `resources/js/pages/larakit/` | New: eight one-line page files. See [The frontend](#the-frontend) |
+| `resources/js/app.tsx` | The call to `larakit()` |
+| `resources/css/app.css` | The panel's styles |
+| `.env` | Only when there was none: a copy of `.env.example` with a fresh `APP_KEY` |
+<!-- /rust -->
+
+The database gets the application's own tables from its migrations, and one row in `users` for the first admin.
+
 ## The panel
 
 <!-- go -->

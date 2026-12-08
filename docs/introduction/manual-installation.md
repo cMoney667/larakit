@@ -125,7 +125,9 @@ application has.
 **6. Call `larakit()`** in `resources/js/app.tsx`, before `createInertiaApp`, and **add the styles** to
 `resources/css/app.css`, as in [The frontend](what-install-writes.md#the-frontend).
 
-**7. Build and migrate.** Run `npm install` and `npm run build`, then your application's migrations:
+**7. Build and migrate.** Run `npm install` and `npm run build`. Then, with the database of
+[Installation](installation.md#2-choose-a-database) running, run your application's migrations and add the first
+person who signs in:
 
 <!-- go -->
 ```bash
@@ -140,5 +142,5 @@ cargo run -- larakit:user
 ```
 <!-- /rust -->
 
-The second command asks for the name, email and password of someone who signs in. Then run `laravel dev` and open
-`/admin`.
+The second command asks for the name, email and password of someone who signs in. Then run `laravel dev`, open
+`http://127.0.0.1:8000/admin` and sign in, as in [Installation](installation.md#4-run-the-application).

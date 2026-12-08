@@ -14,14 +14,17 @@ Ne kuracağınızı görmek için [canlı demoyu](https://demo.larakit.com) dene
 ## Giriş
 
 - [Tanıtım](introduction/overview.md): Larakit nedir, nasıl çalışır ve neye ihtiyaç duyar.
-- [Kurulum](introduction/installation.md): bir projeye tek komutla bir panel ekleyin.
+- [Kurulum](introduction/installation.md): bir uygulama oluşturun, tek komutla panel ekleyin, çalıştırın ve giriş yapın.
   - [Install'un yazdıkları](introduction/what-install-writes.md): komutun eklediği panel ve frontend dosyaları.
   - [Elle kurulum](introduction/manual-installation.md): komutun değiştiremediği bir proje için her adımı.
 - [0.4'ten yükseltme](introduction/upgrading.md): bir projeyi `npx larakit@latest upgrade` ile 0.5'e taşıyın.
 
 ## Rehberler
 
-- [İlk kaynağınız](guides/first-resource.md): arama, filtre, form, aksiyon ve panosu olan bir yazılar tablosu.
+- [İlk kaynağınız](guides/first-resource.md): yazılar tablosu ve modeli, ardından formu, araması, filtresi ve bir butonu olan bir ekran.
+- [Kendi sayfanız](guides/custom-page.md): kendi React bileşeninizin çizdiği, verisi sunucudan gelen bir sayfa.
+- [Bir pano](guides/dashboard.md): `npx larakit make widget` ile yazı sayıları, bir grafik ve son yazılar.
+- [Roller](guides/roles.md): rolleri açın, Roller ekranında bir rol oluşturun ve birine verin.
 
 ## Kaynaklar
 

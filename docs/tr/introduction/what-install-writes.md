@@ -5,6 +5,38 @@ description: npx larakit install'un bir projeye eklediği panel ve frontend dosy
 
 # Install'un yazdıkları
 
+`npx larakit install` yeni bir uygulamaya şu dosyaları ekler ve şunları değiştirir. Hepsi `git status` içinde
+görünür; her değişikliği `git diff` ile görebilir ve orada geri alabilirsiniz.
+
+<!-- go -->
+| Dosya | Ne değişir |
+|---|---|
+| `admin/admin.go` | Yeni: panel. Bkz. [Panel](#panel) |
+| `bootstrap/app.go` | `Packages` içinde `admin.Panel()` ve `app/admin` import'u |
+| `go.mod`, `go.sum` | `github.com/larakitdev/larakit-go` modülü |
+| `package.json`, lock dosyası | `@larakit/core` ve `@larakit/react` |
+| `resources/js/pages/larakit/` | Yeni: tek satırlık sekiz sayfa dosyası. Bkz. [Frontend](#frontend) |
+| `resources/js/app.tsx` | `larakit()` çağrısı |
+| `resources/css/app.css` | Panelin stilleri |
+| `.env` | Yalnızca hiç yoksa: `.env.example` dosyasının yeni bir `APP_KEY` ile kopyası |
+<!-- /go -->
+<!-- rust -->
+| Dosya | Ne değişir |
+|---|---|
+| `src/admin.rs` | Yeni: panel. Bkz. [Panel](#panel) |
+| `src/lib.rs` | `pub mod admin;` |
+| `src/app.rs` | `with_providers` içinde `providers.add(crate::admin::panel())` |
+| `Cargo.toml`, `Cargo.lock` | `larakit` crate'i |
+| `package.json`, lock dosyası | `@larakit/core` ve `@larakit/react` |
+| `resources/js/pages/larakit/` | Yeni: tek satırlık sekiz sayfa dosyası. Bkz. [Frontend](#frontend) |
+| `resources/js/app.tsx` | `larakit()` çağrısı |
+| `resources/css/app.css` | Panelin stilleri |
+| `.env` | Yalnızca hiç yoksa: `.env.example` dosyasının yeni bir `APP_KEY` ile kopyası |
+<!-- /rust -->
+
+Veritabanı, uygulamanın kendi migration'larından kendi tablolarını ve ilk yönetici için `users` tablosunda bir satır
+alır.
+
 ## Panel
 
 <!-- go -->

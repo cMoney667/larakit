@@ -1,31 +1,110 @@
 ---
 title: İlk kaynağınız
-description: Blog yazıları için arama, sıralama, filtre, form, aksiyon ve panosu olan bir ekranı adım adım kurun.
+description: Blog yazıları için bir ekranı adım adım kurun; veritabanındaki tablodan bir forma, bir filtreye ve bir butona kadar.
 ---
 
 # İlk kaynağınız
 
-Bir ekran, bir modelin kayıtlarını bir tabloda, onları oluşturup değiştirmek için bir formla birlikte gösterir. Bu
-rehberde bir blogun yazıları için bir ekran kuracaksınız: arama ve sıralamalı bir tablo, duruma göre bir filtre,
-girdisini doğrulayan bir form, bir "Publish" butonu ve küçük bir pano. Sayfanın sonunda kopyalamaya hazır dosyanın
-tamamı var.
+Bir kaynak (resource), bir model için bir ekrandır: kayıtlarının bir tablosu ve onları oluşturup değiştirmek için bir
+form. Bu rehberde bir blogun yazıları için bir tane kuracaksınız. `posts` tablosunu ve `Post` modelini yapacak,
+yazıları bir tabloda gösterecek, bir form, arama, sıralama, bir filtre ve bir "Publish" butonu ekleyeceksiniz. Son
+bölümde dosyanın tamamı, kopyalanmaya hazır olarak durur.
 
-[Kurulum](../introduction/installation.md) adımının <!-- go -->`admin/admin.go`<!-- /go --><!-- rust -->`src/admin.rs`<!-- /rust --> içine yazdığı panelden başlar
-ve ekranı kendi dosyasına, <!-- go -->`admin/posts.go`<!-- /go --><!-- rust -->`src/admin/posts.rs`<!-- /rust --> içine koyar.
-Çalışırken `laravel dev` açık kalsın: her kaydettiğinizde uygulama yeniden başlar ve tarayıcı değişikliği gösterir.
+Rehber, [Kurulum](../introduction/installation.md) sayfasının bittiği yerden başlar: `/admin` adresinde paneli olan
+`blog` adında bir uygulama, çalışan `laravel dev` ve giriş yapmış olarak siz. `laravel dev` kendi terminalinde
+çalışmaya devam etsin; bu rehberin komutlarını ikinci bir terminalde, uygulamanın dizininde çalıştırın.
 
 <img alt="Arama, filtreler ve aksiyonlar içeren bir kayıt tablosu" src="../../images/table.png">
 
-## Modeller
+## 1. Yazılar tablosu
 
-Blogun yazı yazan kullanıcıları var. Bunlar uygulamanızın sıradan modelleridir; Larakit onlarda fazladan hiçbir şey
-istemez. Bir yazının bir başlığı, bir gövdesi, bir durumu (`draft` ya da `published`), bir yayın tarihi ve bir yazarı
-vardır:
+Bir yazının başlığı, gövdesi, durumu (`draft` ya da `published`), yayın tarihi ve uygulamanın kullanıcılarından biri
+olan bir yazarı vardır. Önce onları tutan tabloyu yapın. Bir migration oluşturun:
+
+```bash
+laravel make:migration create_posts_table
+```
 
 <!-- go -->
-`models/post.go` içinde:
+Komut `database/migrations/` içinde, adı tarih ve saatle başlayan bir dosya yazar, örneğin
+`database/migrations/2026_12_08_120000_create_posts_table.go`, ve onu `database/migrations/migrations.go` içinde
+listeler. Yeni dosyayı açın ve tabloya sütunlarını verin:
+
+```go
+// database/migrations/2026_12_08_120000_create_posts_table.go
+package migrations
+
+import (
+	"context"
+
+	"go.laravel.com/schema"
+)
+
+func createPostsTable(ctx context.Context) error {
+	return schema.Create(ctx, "posts", func(table *schema.Blueprint) {
+		table.ID()
+		table.ForeignID("user_id").Constrained().CascadeOnDelete()
+		table.String("title")
+		table.Text("body")
+		table.String("status").Default("draft")
+		table.Timestamp("published_at").Nullable()
+		table.Timestamps()
+	})
+}
+```
+<!-- /go -->
+<!-- rust -->
+Komut `database/migrations/` içinde, adı tarih ve saatle başlayan bir dosya yazar, örneğin
+`database/migrations/2026_12_08_120000_create_posts_table.rs`. Uygulama o dizindeki her dosyayı kendisi bulur. Yeni
+dosyayı açın ve tabloya sütunlarını verin:
+
+```rust
+// database/migrations/2026_12_08_120000_create_posts_table.rs
+use laravel::db::AnyTransaction;
+
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+    tx.schema()
+        .create("posts", |table| {
+            table.id();
+            table.foreign_id("user_id").constrained().cascade_on_delete();
+            table.string("title");
+            table.text("body");
+            table.string("status").default("draft");
+            table.timestamp("published_at").nullable();
+            table.timestamps();
+        })
+        .await
+}
+```
+<!-- /rust -->
+
+`user_id`, `users` tablosunu gösterir; bir kullanıcıyı silmek yazılarını da siler. Son satır `created_at` ve
+`updated_at` sütunlarını ekler. Ardından tabloyu oluşturun:
+
+```bash
+laravel migrate
+```
+
+**Görmeniz gereken:**
+
+```text
+Migrating `2026_12_08_120000_create_posts_table`...
+1 migration ran.
+```
+
+## 2. Post modeli
+
+Model, uygulamanızın sıradan bir modelidir. Larakit onda fazladan hiçbir şey istemez.
+
+<!-- go -->
+`models/post.go` dosyasını oluşturun:
 
 ```go fragment
+// models/post.go
+package models
+
+import "time"
+
 type Post struct {
 	ID          int64
 	UserID      int64
@@ -40,11 +119,12 @@ type Post struct {
 }
 ```
 
-`model:"belongs_to"` etiketli `User` alanı, bir sütunun yazarın adını göstermesini sağlar. `User`, yeni bir
-uygulamanın `ID`, `Name` ve `Email` alanları olan kullanıcı modelidir. `posts` tablonuzda bunlara karşılık gelen
-sütunlar olmalı.
+Her alan tablonun bir sütunudur. `model:"belongs_to"` etiketli `User` alanı, `UserID` ile bulunan yazardır. `User`,
+uygulamayla gelen kullanıcı modelidir ve `models/user.go` içindedir.
 <!-- /go -->
 <!-- rust -->
+`src/models/post.rs` dosyasını oluşturun:
+
 ```rust
 // src/models/post.rs
 use laravel::model::{BelongsTo, model};
@@ -54,8 +134,8 @@ use crate::models::User;
 
 #[model]
 pub struct Post {
-    pub id: i64,
-    pub user_id: i64,
+    pub id: u64,
+    pub user_id: u64,
     pub title: String,
     pub body: String,
     pub status: String,
@@ -67,38 +147,31 @@ pub struct Post {
 }
 ```
 
-`#[belongs_to]` alanı, bir sütunun yazarın adını göstermesini sağlar. `User` modeli, yeni bir uygulamanın `id`,
-`name` ve `email` alanları olan modelidir. `posts` tablonuzda bunlara karşılık gelen sütunlar olmalı.
-<!-- /rust -->
+Her alan tablonun bir sütunudur. `#[belongs_to]` alanı, `user_id` ile bulunan yazardır. `User`, uygulamayla gelen
+kullanıcı modelidir ve `src/models/user.rs` içindedir. Onun id'si bir `u64` olduğu için `user_id` de öyledir.
 
-## Hızlı yol
+Ardından modeli, kullanıcı modelinin yanına, `src/models/mod.rs` dosyasına ekleyin:
 
-Komut satırı bir model için başlangıç resource'u yazabilir:
+```rust fragment
+// src/models/mod.rs
+mod post;
+mod user;
 
-```bash
-npx larakit make resource Post
+pub use post::Post;
+pub use user::{User, UserFactory};
 ```
-
-<!-- go -->
-`Post()` fonksiyonuyla, ID ve Name sütunları olan `post` adlı bir ekran içeren `admin/post.go` dosyasını yazar ve
-`Post()` çağrısını `admin/admin.go` içindeki `Screens` listesine ekler. Sütunları modelde olanlarla değiştirin (bir
-yazının `name` alanı değil, `title` alanı vardır): panel uygulama başlarken her sütunu denetler ve bulamadığı sütunun
-adını veren bir mesajla uygulamayı durdurur.
-<!-- /go -->
-<!-- rust -->
-`resource()` fonksiyonuyla, ID sütunu olan `post` adlı bir ekran içeren `src/admin/post.rs` dosyasını yazar ve
-`src/admin.rs` içine eklenecek iki satırı yazdırır: en üste `mod post;`, panele de `.screen(post::resource())`.
 <!-- /rust -->
 
-Bu sayfanın geri kalanı ekranı elle, parça parça kurar; böylece her parçanın ne yaptığını görürsünüz.
+**Görmeniz gereken:** `laravel dev` terminalinde uygulamanın hatasız yeniden build edilmesi. Panelde henüz bir şey
+değişmez.
 
-## 1. Yazıların tablosu
+## 3. Yazılar tablosu ekranı
 
-Bir resource, tek bir modelin ekranıdır. Adresinde kullanılan bir adı (`posts`, `/admin/posts` adresindedir) ve menü
-için bir etiketi vardır. Tablonun ne göstereceğini sütunlar söyler.
+Bir kaynağın adresinde kullanılan bir adı (`posts`, `/admin/posts` adresindedir) ve menü için bir etiketi vardır.
+Sütunları, tablonun ne göstereceğini söyler.
 
 <!-- go -->
-Panel dosyasının yanında `admin/posts.go` dosyasını oluşturun:
+Panel dosyasının yanına `admin/posts.go` dosyasını oluşturun:
 
 ```go
 // admin/posts.go
@@ -122,17 +195,19 @@ func Posts() *larakit.Resource[models.Post] {
 }
 ```
 
-Bir sütunun anahtarı gösterilecek alanın adıdır; `user.name` ise `User` ilişkisini izler. Larakit ilişkiyi bütün
-sayfa için tek seferde yükler; bu yüzden bir sayfa, kaç satırı olursa olsun aynı birkaç sorguyu çalıştırır.
+Bir sütunun anahtarı gösterilecek alanı adlandırır; `user.name`, `User` ilişkisini izler. Larakit bir sayfanın
+bütün yazarlarını tek seferde yükler; böylece bir sayfa, kaç satırı olursa olsun aynı birkaç sorguyu çalıştırır.
 
-Sonra ekranı panele, `admin/admin.go` içindeki `Panel()` fonksiyonuna ekleyin:
+Ardından ekranı panele ekleyin. `admin/admin.go` içinde, `Auth` satırının altına bir `Screens` satırı ekleyin:
 
 ```go fragment
+// admin/admin.go, in Panel()
+Auth:    larakit.Auth[models.User](),
 Screens: []larakit.Screen{Posts()},
 ```
 <!-- /go -->
 <!-- rust -->
-`src/admin/posts.rs` dosyasını oluşturun:
+`src/admin/posts.rs` dosyasını oluşturun. Bu, `src/admin.rs` panel dosyasının `posts` modülüdür:
 
 ```rust
 // src/admin/posts.rs
@@ -153,94 +228,31 @@ pub fn resource() -> Resource<Post> {
 }
 ```
 
-Her sütun değerini bir closure ile okur; sorgu da yazarı `.with(Post::user)` ile bütün sayfa için tek seferde
-yükler.
+Her sütun değerini bir closure ile okur. Sorgu yazarları `.with(Post::user)` ile bir sayfanın tamamı için tek seferde
+yükler; böylece bir sayfa, kaç satırı olursa olsun aynı birkaç sorguyu çalıştırır.
 
-Sonra ekranı `src/admin.rs` içinde panele ekleyin: en üste `mod posts;`, `panel()` içindeki zincirin sonuna da
-ekranı:
+Ardından ekranı panele ekleyin. `src/admin.rs` içinde modülü `use` satırlarının altında tanımlayın ve ekranı
+`.auth(...)` satırından sonra ekleyin:
 
 ```rust fragment
+// src/admin.rs
 mod posts;
 
-// at the end of the chain in panel():
+// in panel(), after .auth(larakit::auth::<User>()):
 .screen(posts::resource())
 ```
 <!-- /rust -->
 
-`/admin` adresini açın. "Posts" menüde, `file` ikonuyla duruyor. Ona tıklamak `/admin/posts` adresini, bütün
-yazılar arasında sayfa sayfa gezilen bir tabloyu açar.
+**Görmeniz gereken:** menüde sayfa ikonuyla "Posts". `/admin/posts` adresini açar: Title, Author, Status ve Created
+başlıklı bir tablo ve henüz yazı olmadığı için "Nothing found.". Bir sonraki adım, yazı yazmak için bir form ekler.
 
-## 2. Arama ve sıralama
-
-Başlığı aranabilir ve sıralanabilir yapın, en yeniler önce gelecek şekilde sıralayın. Bir anahtarın önündeki `-`
-azalan sıra demektir.
-
-```go fragment
-larakit.Text("title", "Title").Sortable().Searchable(),
-larakit.Text("user.name", "Author"),
-larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
-larakit.Text("created_at", "Created").Since().Sortable(),
-```
-
-```rust fragment
-text("title", "Title", |p: &Post| p.title.clone())
-    .sortable(Post::title)
-    .searchable(Post::title),
-text("user.name", "Author", |p: &Post| p.user.name.clone()),
-badge("status", "Status", |p: &Post| p.status.clone())
-    .colors([("draft", "warning"), ("published", "success")]),
-text("created_at", "Created", |p: &Post| p.created_at.to_string())
-    .since()
-    .sortable(Post::created_at),
-```
-
-Sonra resource üzerinde:
-
-```go fragment
-DefaultSort("-created_at").GloballySearchable()
-```
-
-```rust fragment
-.default_sort("-created_at")
-.globally_searchable()
-```
-
-Tablonun artık bir arama kutusu var ve sıralanabilir bir başlığa tıklamak tabloyu ona göre sıralar. Durum sarı ya da
-yeşil bir badge, tarih de "3 hours ago" olarak görünür. Yazılar ayrıca panelin üstündeki, ⌘K ya da Ctrl+K ile açılan
-arama kutusunda da çıkar. Her sütun türünü ve biçimini [Sütunlar](../tables/columns/overview.md) listeler.
-
-## 3. Bir filtre
-
-Bir filtre tabloyu daraltır. Bu filtre yazıları durumlarına göre seçer:
-
-```go fragment
-Filters(
-	larakit.SelectFilter[models.Post]("status", "Status",
-		larakit.Choice{Value: "draft", Label: "Draft"},
-		larakit.Choice{Value: "published", Label: "Published"}),
-)
-```
-
-```rust fragment
-.filters([select_filter(
-    "status",
-    "Status",
-    Post::status,
-    [
-        Choice::new("draft", "Draft"),
-        Choice::new("published", "Published"),
-    ],
-)])
-```
-
-Tabloya bir filtre butonu gelir. Filtreyi bir adres de seçebilir: `/admin/posts?filter.status=draft` taslakları
-açar, yani onlara bağlantı verebilirsiniz. Tarihler, evet/hayır ve kendi filtreleriniz [Filtreler](../tables/filters/overview.md)
-sayfasında.
+Bir değişiklikten sonra uygulama başlamazsa `laravel dev` terminali nedenini gösterir. Panel başlarken her sütunu
+kontrol eder: modelde olmayan bir anahtar, sütunu adlandıran bir mesajla uygulamayı durdurur.
 
 ## 4. Bir form
 
-Bir form, yazı oluşturmayı ve değiştirmeyi sağlar. Önce formun gönderdiği girdiyi yazın. Bu, uygulamanızın her
-zamanki doğrulanmış girdisidir:
+Form, insanların yazı oluşturmasını ve değiştirmesini sağlar. İki parçası vardır: gönderdiği girdi ve onu kontrol
+eden kurallar, ve gösterdiği alanlar. Önce girdi. Bu, uygulamanızın her zamanki doğrulanmış girdisidir:
 
 <!-- go -->
 ```go
@@ -252,6 +264,7 @@ import (
 	"go.laravel.com/validation/rule"
 )
 
+// PostInput is what the post form sends.
 type PostInput struct {
 	Title  string `json:"title"`
 	Body   string `json:"body"`
@@ -262,99 +275,225 @@ type PostInput struct {
 func (f *PostInput) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Title, rule.Required, rule.Max(120)),
-		rule.Field(&f.Body, rule.Max(5000)),
+		rule.Field(&f.Body, rule.Required, rule.Max(5000)),
 		rule.Field(&f.Status, rule.Required, rule.In("draft", "published")),
 		rule.Field(&f.UserID, rule.Required, rule.Exists("users", "id")),
 	)
 }
 ```
+
+Ardından formu kaynağa ekleyin. `admin/posts.go` dosyasının şimdiki hâlinin tamamı şudur:
+
+```go
+// admin/posts.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+
+	"app/models"
+)
+
+// Posts is the screen of the blog's posts, at /admin/posts.
+func Posts() *larakit.Resource[models.Post] {
+	return larakit.For[models.Post]("posts", "Posts").Icon("file").
+		Columns(
+			larakit.Text("title", "Title"),
+			larakit.Text("user.name", "Author"),
+			larakit.Badge("status", "Status"),
+			larakit.Text("created_at", "Created").DateTime(),
+		).
+		Form(func(in models.PostInput, p *models.Post) {
+			p.Title, p.Body, p.Status, p.UserID = in.Title, in.Body, in.Status, in.UserID
+		},
+			larakit.TextInput("title", "Title").Required(),
+			larakit.Textarea("body", "Body").Rows(8).Required(),
+			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
+			larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
+		)
+}
+```
+
+`Form`, kontrol edilmiş girdiyi yazıya kopyalayan bir fonksiyon ve alanları alır. Yazıyı Larakit kaydeder.
 <!-- /go -->
 <!-- rust -->
 ```rust
 // src/models/post_input.rs
+/// What the post form sends.
 #[laravel::input]
 #[validate(anyone)]
 pub struct PostInput {
     #[validate(required, max_length(120))]
     pub title: String,
-    #[serde(default)]
-    #[validate(max_length(5000))]
+    #[validate(required, max_length(5000))]
     pub body: String,
     #[validate(required, one_of("draft", "published"))]
     pub status: String,
     #[validate(required, exists("users", "id"))]
-    pub user_id: i64,
+    pub user_id: u64,
 }
 ```
-<!-- /rust -->
 
-Sonra formun kendisi: alanları ve geçerli girdiyle ne yapılacağı.
-<!-- go -->
-Bir fonksiyon girdiyi modele kopyalar, Larakit de kaydeder.
-<!-- /go -->
-<!-- rust -->
-Bir closure yazı oluşturur, bir diğeri günceller.
-<!-- /rust -->
-
-```go fragment
-Form(func(in models.PostInput, p *models.Post) {
-	p.Title, p.Body, p.Status, p.UserID = in.Title, in.Body, in.Status, in.UserID
-},
-	larakit.TextInput("title", "Title").Required(),
-	larakit.Textarea("body", "Body").Rows(8),
-	larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
-	larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
-)
-```
+Bunu da `src/models/mod.rs` dosyasına ekleyin:
 
 ```rust fragment
-.form(
-    items![
-        text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-        textarea("body", "Body", |p: &Post| p.body.clone()).rows(8),
-        select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
-            .required(),
-        select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
-            .default_value("draft")
-            .required(),
-    ],
-    |input: PostInput| async move {
-        create!(Post {
-            title: input.title,
-            body: input.body,
-            status: input.status,
-            user_id: input.user_id,
-        })
-        .await
-    },
-    |mut post: Post, input: PostInput| async move {
-        update!(post {
-            title: input.title,
-            body: input.body,
-            status: input.status,
-            user_id: input.user_id,
-        })
-        .await?;
-        Ok(post)
-    },
-)
+// src/models/mod.rs
+mod post;
+mod post_input;
+mod user;
+
+pub use post::Post;
+pub use post_input::PostInput;
+pub use user::{User, UserFactory};
 ```
 
-Tablonun artık formu `/admin/posts/create` adresinde açan bir "New" butonu var; bir satıra tıklamak da yazıyı
-`/admin/posts/7/edit` adresinde düzenlemek için açar. Kurallar sunucuda çalışır: biri başarısız olursa form mesajı
-alanının altında gösterir. Bir alanı zorunlu işaretlemek onu yalnızca tarayıcıda zorunlu gösterir; geçerli olan
-girdinin kurallarıdır. "Author", siz yazdıkça kullanıcıları ada göre arayan bir select'tir.
+Ardından formu kaynağa ekleyin. `src/admin/posts.rs` dosyasının şimdiki hâlinin tamamı şudur:
+
+```rust
+// src/admin/posts.rs
+use larakit::{Resource, badge, items, select, select_from, text, text_input, textarea};
+use laravel::model::{create, update};
+
+use crate::models::{Post, PostInput, User};
+
+/// The screen of the blog's posts, at /admin/posts.
+pub fn resource() -> Resource<Post> {
+    Resource::new("posts", "Posts", || Post::query().with(Post::user))
+        .icon("file")
+        .columns([
+            text("title", "Title", |p: &Post| p.title.clone()),
+            text("user.name", "Author", |p: &Post| p.user.name.clone()),
+            badge("status", "Status", |p: &Post| p.status.clone()),
+            text("created_at", "Created", |p: &Post| p.created_at.to_string()).date_time(),
+        ])
+        .form(
+            items![
+                text_input("title", "Title", |p: &Post| p.title.clone()).required(),
+                textarea("body", "Body", |p: &Post| p.body.clone()).rows(8).required(),
+                select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                    .required(),
+                select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
+                    .default_value("draft")
+                    .required(),
+            ],
+            |input: PostInput| async move {
+                create!(Post {
+                    title: input.title,
+                    body: input.body,
+                    status: input.status,
+                    user_id: input.user_id,
+                })
+                .await
+            },
+            |mut post: Post, input: PostInput| async move {
+                update!(post {
+                    title: input.title,
+                    body: input.body,
+                    status: input.status,
+                    user_id: input.user_id,
+                })
+                .await?;
+                Ok(post)
+            },
+        )
+}
+```
+
+`.form(...)`, alanları, kontrol edilmiş girdiden bir yazı oluşturan bir closure'ı ve bir yazıyı güncelleyen bir
+closure'ı alır.
+<!-- /rust -->
+
+**Görmeniz gereken:** tablonun üstünde bir "New" butonu. `/admin/posts/create` adresinde Title, Body, Author ve
+`draft` ile başlayan Status alanlarıyla "Create post" formunu açar. "Author", siz yazarken kullanıcıları ada göre
+arayan bir seçim kutusudur. Bir yazı yazın, yazar olarak kendinizi seçin ve "Create" butonuna basın. Pencere kapanır
+ve yazı tabloda görünür. Her satırda, aynı formu `/admin/posts/1/edit` gibi bir adreste açan bir "Edit" butonu
+vardır.
+
+Başlık boşken "Create" butonuna basın: form açık kalır ve başlığın altında bir mesaj çıkar. Kurallar sunucuda
+çalışır. Bir alanı zorunlu işaretlemek tarayıcıda yalnızca bir yıldız gösterir; asıl önemli olan girdinin
+kurallarıdır.
 
 <img alt="Bölümleri, bir toggle'ı ve bir dosya bırakma alanı olan bir düzenleme formu" src="../../images/form.png">
 
 Form tablonun üstünde bir pencerede açılır. Bunun yerine bir çekmecede ya da kendi sayfasında da açılabilir; bkz.
-[Temalar ve layout](../styling/themes-and-layout.md). Bölümleri, sekmeleri ve her alan türünü [Formlar](../forms/overview.md)
-ve [Alanlar](../forms/fields/overview.md) anlatır.
+[Temalar ve yerleşim](../styling/themes-and-layout.md). [Formlar](../forms/overview.md) ve [Alanlar](../forms/fields/overview.md)
+bölümleri, sekmeleri ve her alan türünü anlatır.
 
-## 5. Bir aksiyon
+## 5. Arama, sıralama ve bir filtre
 
-Bir aksiyon tek bir kayıt için bir butondur. Bu aksiyon bir taslağı yayınlar. Yetkilendirmesi butonun hangi
-yazılarda görüneceğine karar verir; butona basıldığında sunucu bunu yeniden kontrol eder.
+Aranacak bir şey olsun diye iki üç yazı daha yazın. Ardından başlığı aranabilir ve sıralanabilir yapın, durumu
+renklendirin ve tarihi "ne kadar önce" olarak gösterin. Sütunları şunlarla değiştirin:
+
+```go fragment
+Columns(
+	larakit.Text("title", "Title").Sortable().Searchable(),
+	larakit.Text("user.name", "Author"),
+	larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
+	larakit.Text("created_at", "Created").Since().Sortable(),
+).
+```
+
+```rust fragment
+.columns([
+    text("title", "Title", |p: &Post| p.title.clone())
+        .sortable(Post::title)
+        .searchable(Post::title),
+    text("user.name", "Author", |p: &Post| p.user.name.clone()),
+    badge("status", "Status", |p: &Post| p.status.clone())
+        .colors([("draft", "warning"), ("published", "success")]),
+    text("created_at", "Created", |p: &Post| p.created_at.to_string())
+        .since()
+        .sortable(Post::created_at),
+])
+```
+
+Ardından sütunlardan sonra en yeniyi başa alan sıralamayı ve yazıları duruma göre seçen bir filtreyi ekleyin. Bir
+anahtarın önündeki `-`, en yeni önce demektir:
+
+```go fragment
+DefaultSort("-created_at").
+Filters(
+	larakit.SelectFilter[models.Post]("status", "Status",
+		larakit.Choice{Value: "draft", Label: "Draft"},
+		larakit.Choice{Value: "published", Label: "Published"}),
+).
+```
+
+```rust fragment
+.default_sort("-created_at")
+.filters([select_filter(
+    "status",
+    "Status",
+    Post::status,
+    [
+        Choice::new("draft", "Draft"),
+        Choice::new("published", "Published"),
+    ],
+)])
+```
+
+<!-- go -->
+Son olarak, yazıların panelin üstündeki arama kutusunda da çıkması için `Icon("file")` sonrasına
+`GloballySearchable()` ekleyin. Bunlar yeni bir import istemez.
+<!-- /go -->
+<!-- rust -->
+Son olarak, yazıların panelin üstündeki arama kutusunda da çıkması için `.icon("file")` sonrasına
+`.globally_searchable()` ekleyin. `select_filter` ve `Choice` yenidir: onları `use larakit::{...}` satırına ekleyin.
+<!-- /rust -->
+
+**Görmeniz gereken:** tablonun üstünde bir arama kutusu. Title ya da Created başlığına tıklamak o sütuna göre
+sıralar, ikinci tıklama sırayı tersine çevirir. Durum sarı ya da yeşil bir rozettir ve tarih "5 minutes ago" diye
+okunur. Arama kutusunun sağındaki filtre butonu taslakları ya da yayımlanmış yazıları seçer ve adres de onu izler:
+`/admin/posts?filter.status=draft` taslakları açar, böylece onlara bağlantı verebilirsiniz. ⌘K ya da Ctrl+K,
+yazıları başlığa göre bulan panel aramasını açar.
+
+[Sütunlar](../tables/columns/overview.md) her sütun türünü ve biçimini listeler; [Filtreler](../tables/filters/overview.md)
+tarih, evet/hayır ve kendi filtrelerinizi anlatır.
+
+## 6. Yayımlayan bir buton
+
+Bir aksiyon, her satırdaki bir butondur. Bu buton bir taslağı yayımlar. Yetkilendirmesi butonun hangi yazılarda
+görüneceğine karar verir ve butona basıldığında sunucu bunu yeniden kontrol eder. Onu formdan sonra ekleyin:
 
 ```go fragment
 Actions(
@@ -381,93 +520,26 @@ Actions(
 .authorize(|_, post: &Post| post.status == "draft")])
 ```
 
-Taslakların artık bir "Publish" butonu var. Önce "Publish this post?" diye sorar; aksiyonun döndürdüğü metin, aksiyon
-çalıştıktan sonra bir mesaj olarak gösterilir. Birçok kayıt için aksiyonları, tablonun üstündeki aksiyonları ve
-kendi formu olan aksiyonları [Aksiyonlar](../actions/overview.md) anlatır.
+<!-- go -->
+Dört import ister: `context`, `time`, `github.com/larakitdev/larakit-go/action` ve `go.laravel.com/model`. Aşağıdaki
+tam dosyada hepsi var.
+<!-- /go -->
+<!-- rust -->
+İki import ister: `use larakit::action::Action;` ve `use laravel::time::Timestamp;`. Aşağıdaki tam dosyada ikisi de
+var.
+<!-- /rust -->
 
-## 6. Bir pano
+**Görmeniz gereken:** her taslakta "Edit" butonunun yanında bir "Publish" butonu. Önce "Publish this post?" diye
+sorar. Çalıştıktan sonra sağ üstte "Published." mesajı çıkar, rozet yeşile döner ve buton o satırdan kalkar.
 
-Widget'lar olunca panel bir panoyla açılır. İşte iki sayı ve en son yazılar. Bunları yazılar dosyasına ekleyin:
+[Aksiyonlar](../actions/overview.md) birden çok kayıt için aksiyonları, tablonun üstündeki aksiyonları ve kendi formu
+olan aksiyonları anlatır.
 
-```go fragment
-// PostCounts counts the drafts and the published posts.
-func PostCounts() *larakit.Widget {
-	return larakit.Stats("overview", "Overview", func(ctx context.Context) ([]larakit.Stat, error) {
-		drafts, err := model.Query[models.Post]().WhereEq("status", "draft").Count(ctx)
-		if err != nil {
-			return nil, err
-		}
-		published, err := model.Query[models.Post]().WhereEq("status", "published").Count(ctx)
-		return []larakit.Stat{
-			{Label: "Drafts", Value: drafts, Icon: "edit", Screen: "posts"},
-			{Label: "Published", Value: published, Icon: "check", Screen: "posts"},
-		}, err
-	}).Wide()
-}
-
-// LatestPosts lists the five newest posts.
-func LatestPosts() *larakit.Widget {
-	return larakit.List("latest", "Latest posts", 5, func(_ context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
-		return q.OrderByDesc("created_at")
-	}, larakit.Text("title", "Title"), larakit.Badge("status", "Status")).
-		Screen("posts").Link("View all", "posts")
-}
-```
-
-```rust fragment
-/// Counts the drafts and the published posts.
-pub fn counts() -> Widget {
-    stats("overview", "Overview", || async {
-        let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
-        let published = Post::query().filter(Post::status.eq("published")).count().await?;
-        Ok(vec![
-            Stat::new("Drafts", drafts).icon("edit").screen("posts"),
-            Stat::new("Published", published).icon("check").screen("posts"),
-        ])
-    })
-    .wide()
-}
-
-/// Lists the five newest posts.
-pub fn latest() -> Widget {
-    let newest = || Post::query().order_by(Post::created_at.desc());
-    let columns = [
-        text("title", "Title", |p: &Post| p.title.clone()),
-        badge("status", "Status", |p: &Post| p.status.clone()),
-    ];
-    list("latest", "Latest posts", 5, newest, columns)
-        .screen("posts")
-        .link("View all", "posts")
-}
-```
-
-Sonra bunları panoya, kurulumun oraya koyduğu iki widget'ın yerine koyun:
-
-```go fragment
-Dashboard: []*larakit.Widget{PostCounts(), LatestPosts()},
-```
-
-```rust fragment
-.dashboard([posts::counts(), posts::latest()])
-```
-
-`/admin` artık kaç taslak ve kaç yayınlanmış yazı olduğunu ve en yeni beş yazıyı gösteriyor. Bir sayıya tıklamak
-yazıları, bir yazıya tıklamak o yazıyı, "View all" de tabloyu açar. Sayma işi veritabanında yapılır; bu yüzden pano,
-kaç yazı olursa olsun hızlı kalır. Grafikler ve tarih filtresi [Panolar](../widgets/overview.md) sayfasında.
-
-## Ekranın tamamı
+## Dosyanın tamamı
 
 <!-- go -->
-`admin/admin.go` içindeki panel ekranı ve widget'ları adlarıyla verir:
-
-```go fragment
-// admin/admin.go, in Panel()
-Auth:      larakit.Auth[models.User](),
-Screens:   []larakit.Screen{Posts()},
-Dashboard: []*larakit.Widget{PostCounts(), LatestPosts()},
-```
-
-`admin/posts.go` dosyasının tamamı da şu, kopyalamaya hazır:
+Bu, kopyalanmaya hazır `admin/posts.go` dosyasının tamamıdır. Yukarıdaki bir adım build olmazsa dosyanızı bununla
+karşılaştırın.
 
 ```go
 // admin/posts.go
@@ -503,7 +575,7 @@ func Posts() *larakit.Resource[models.Post] {
 			p.Title, p.Body, p.Status, p.UserID = in.Title, in.Body, in.Status, in.UserID
 		},
 			larakit.TextInput("title", "Title").Required(),
-			larakit.Textarea("body", "Body").Rows(8),
+			larakit.Textarea("body", "Body").Rows(8).Required(),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
 			larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
 		).
@@ -516,52 +588,20 @@ func Posts() *larakit.Resource[models.Post] {
 				Authorize(func(_ context.Context, p *models.Post) bool { return p.Status == "draft" }),
 		)
 }
-
-// PostCounts counts the drafts and the published posts.
-func PostCounts() *larakit.Widget {
-	return larakit.Stats("overview", "Overview", func(ctx context.Context) ([]larakit.Stat, error) {
-		drafts, err := model.Query[models.Post]().WhereEq("status", "draft").Count(ctx)
-		if err != nil {
-			return nil, err
-		}
-		published, err := model.Query[models.Post]().WhereEq("status", "published").Count(ctx)
-		return []larakit.Stat{
-			{Label: "Drafts", Value: drafts, Icon: "edit", Screen: "posts"},
-			{Label: "Published", Value: published, Icon: "check", Screen: "posts"},
-		}, err
-	}).Wide()
-}
-
-// LatestPosts lists the five newest posts.
-func LatestPosts() *larakit.Widget {
-	return larakit.List("latest", "Latest posts", 5, func(_ context.Context, q *model.Builder[models.Post]) *model.Builder[models.Post] {
-		return q.OrderByDesc("created_at")
-	}, larakit.Text("title", "Title"), larakit.Badge("status", "Status")).
-		Screen("posts").Link("View all", "posts")
-}
 ```
+
+Bu rehberin dosyaları `database/migrations/…_create_posts_table.go`, `models/post.go`, `models/post_input.go`,
+`admin/posts.go` ve `admin/admin.go` içindeki `Screens` satırıdır.
 <!-- /go -->
 <!-- rust -->
-`src/admin.rs` içindeki panel ekranı ve widget'ları adlarıyla verir:
-
-```rust fragment
-// src/admin.rs
-mod posts;
-
-// in panel(), in place of the installer's .dashboard(...):
-.dashboard([posts::counts(), posts::latest()])
-.auth(larakit::auth::<User>())
-.screen(posts::resource())
-```
-
-`src/admin/posts.rs` dosyasının tamamı da şu, kopyalamaya hazır:
+Bu, kopyalanmaya hazır `src/admin/posts.rs` dosyasının tamamıdır. Yukarıdaki bir adım build olmazsa dosyanızı bununla
+karşılaştırın.
 
 ```rust
 // src/admin/posts.rs
 use larakit::action::Action;
 use larakit::{
-    Choice, Resource, Stat, Widget, badge, items, list, select, select_filter, select_from, stats,
-    text, text_input, textarea,
+    Choice, Resource, badge, items, select, select_filter, select_from, text, text_input, textarea,
 };
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
@@ -597,7 +637,7 @@ pub fn resource() -> Resource<Post> {
         .form(
             items![
                 text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                textarea("body", "Body", |p: &Post| p.body.clone()).rows(8),
+                textarea("body", "Body", |p: &Post| p.body.clone()).rows(8).required(),
                 select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
                     .required(),
                 select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
@@ -636,42 +676,38 @@ pub fn resource() -> Resource<Post> {
         .confirm("Publish this post?")
         .authorize(|_, post: &Post| post.status == "draft")])
 }
-
-/// Counts the drafts and the published posts.
-pub fn counts() -> Widget {
-    stats("overview", "Overview", || async {
-        let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
-        let published = Post::query().filter(Post::status.eq("published")).count().await?;
-        Ok(vec![
-            Stat::new("Drafts", drafts).icon("edit").screen("posts"),
-            Stat::new("Published", published).icon("check").screen("posts"),
-        ])
-    })
-    .wide()
-}
-
-/// Lists the five newest posts.
-pub fn latest() -> Widget {
-    let newest = || Post::query().order_by(Post::created_at.desc());
-    let columns = [
-        text("title", "Title", |p: &Post| p.title.clone()),
-        badge("status", "Status", |p: &Post| p.status.clone()),
-    ];
-    list("latest", "Latest posts", 5, newest, columns)
-        .screen("posts")
-        .link("View all", "posts")
-}
 ```
+
+Bu rehberin dosyaları `database/migrations/…_create_posts_table.rs`, `src/models/post.rs`,
+`src/models/post_input.rs`, `src/models/mod.rs`, `src/admin/posts.rs` ve `src/admin.rs` içindeki iki satırdır.
 <!-- /rust -->
 
-## Buradan sonra
+## Bir dahaki sefere, kısa yol
 
-- [Kaynaklar](../resources/overview.md): bir ekranın neye izin verdiği ve onu kimin görebileceği.
-- [Tablolar](../tables/overview.md), [Sütunlar](../tables/columns/overview.md) ve [Filtreler](../tables/filters/overview.md).
-- [Formlar](../forms/overview.md), [Alanlar](../forms/fields/overview.md),
-  [Select'ler ve ilişkiler](../forms/selects/overview.md) ve [Dosya yüklemeleri](../forms/file-uploads.md);
-  örneğin her yazı için bir kapak resmi.
-- [Aksiyonlar](../actions/overview.md) ve [Panolar](../widgets/overview.md).
-- Ekranlarınızın etrafındaki panel için [Yapılandırma](../configuration/panel.md), [Navigasyon](../configuration/navigation.md)
-  ve [Temalar ve layout](../styling/themes-and-layout.md).
-- [İzinler](../users/permissions.md): kim neyi görebilir ve değiştirebilir.
+Bir sonraki modeliniz için komut satırı başlangıç kaynağını yazar:
+
+```bash
+npx larakit make resource Category
+```
+
+<!-- go -->
+`Category()` fonksiyonuyla `admin/category.go` dosyasını yazar: ID ve Name sütunları olan `category` adında bir
+ekran. Ayrıca `admin/admin.go` içinde `Screens` listesine `Category()` ekler. Yeniden yüklemeden önce sütunları
+modelde olanlarla değiştirin: bir sütunun anahtarı modelde yoksa panel uygulamayı durdurur.
+<!-- /go -->
+<!-- rust -->
+`resource()` fonksiyonuyla, ID sütunu olan `category` adında bir ekran içeren `src/admin/category.rs` dosyasını
+yazar ve `src/admin.rs` dosyasına iki satır ekler: en üste `mod category;` ve panele
+`.screen(category::resource())`.
+<!-- /rust -->
+
+Model ve migration'ı yine 1. ve 2. adımlardaki gibi sizin yazmanız gerekir. Bkz. [make](../cli/make.md).
+
+## Sırada ne var
+
+- [Kendi sayfanız](custom-page.md): kendi React bileşeninizin çizdiği bir yazarlar sayfası.
+- [Bir pano](dashboard.md): ilk sayfada yazı sayıları, bir grafik ve son yazılar.
+- [Roller](roles.md): bir editörün geri kalanı görmeden yazı yazmasını sağlayın.
+- Bir ekranın yapabildiği her şey için [Kaynaklar](../resources/overview.md), [Tablolar](../tables/overview.md),
+  [Formlar](../forms/overview.md) ve [Aksiyonlar](../actions/overview.md); örneğin
+  [Dosya yükleme](../forms/file-uploads.md) ile her yazı için bir kapak resmi.
