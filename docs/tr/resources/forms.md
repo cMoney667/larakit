@@ -204,6 +204,17 @@ okur. İstisnalar hiç okunmayan [parola](fields.md#parolalar) alanı ve anahtar
 Değeri closure okuduğu için anahtarın bir sütun olması gerekmez.
 <!-- /rust -->
 
+Input'ta formun bir alanını karşılayan alan yoksa panel açılmaz, çünkü o alana yazılan hiçbir zaman kaydedilmezdi.
+Hata alanın adını söyler.
+<!-- go -->
+Input'taki bir alan `json` etiketindeki anahtarı, etiketi yoksa Go'daki adını karşılar: `Title string`, `"title"`'ı
+değil `"Title"`'ı karşılar.
+<!-- /go -->
+<!-- rust -->
+Input'taki bir alan kendi adını ya da `#[serde(rename)]`'in verdiği adı karşılar.
+<!-- /rust -->
+Kimsenin değiştiremediği bir alanın, örneğin iki formda da kilitli olanın, input'ta karşılığı olması gerekmez.
+
 Bir alanın "zorunlu", en fazla uzunluk ya da en küçük değer gibi seçenekleri yalnızca tarayıcıda işe yarar. Alanı
 işaretler ve form gönderilmeden önce bariz hataları yakalarlar, ama herkes tarayıcı olmadan da istek gönderebilir.
 Neyin geçerli olduğuna sizin kurallarınız karar verir.

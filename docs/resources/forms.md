@@ -204,6 +204,17 @@ The exceptions are a [password](fields.md#passwords), which is never read, and a
 The closure reads the value, so a key doesn't have to be a column.
 <!-- /rust -->
 
+The panel doesn't start when the input has no field for a field of the form, because what is typed in it would never
+be saved. The error names the field.
+<!-- go -->
+A field of the input takes the key of its `json` tag, or its Go name when it has none: `Title string` takes
+`"Title"`, not `"title"`.
+<!-- /go -->
+<!-- rust -->
+A field of the input takes its own name, or the one that `#[serde(rename)]` gives it.
+<!-- /rust -->
+A field that nobody can change, such as one that is disabled on both forms, needs no field in the input.
+
 Options of a field such as "required", a maximum length or a minimum help in the browser only. They mark the field
 and catch obvious mistakes before the form is sent, but anyone can send a request without the browser. Your rules
 decide what is valid.
