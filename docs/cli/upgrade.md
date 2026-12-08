@@ -20,7 +20,7 @@ and the line. Before it writes, it shows each change as file:line with the old a
 
 <!-- go -->
 ```text
-┌  Larakit 0.4.5 → 0.5.2 · Laravel Go
+┌  Larakit 0.4.5 → 0.5.3 · Laravel Go
 │
 ◇  These code changes will be made:
 │  admin/admin.go:16    Login: "/login" / Logout  →  Auth: larakit.AppAuth("/login")
@@ -37,12 +37,12 @@ and the line. Before it writes, it shows each change as file:line with the old a
 │  admin/admin.go:17    Logout: "/logout" was removed. Add a POST route that signs out, then write
 │                       Auth: larakit.AppAuth("/login").Logout("/logout").
 │
-└  Upgraded to 0.5.2: finish the list above.
+└  Upgraded to 0.5.3: finish the list above.
 ```
 <!-- /go -->
 <!-- rust -->
 ```text
-┌  Larakit 0.4.5 → 0.5.2 · Laravel Rust
+┌  Larakit 0.4.5 → 0.5.3 · Laravel Rust
 │
 ◇  These code changes will be made:
 │  src/admin.rs:14      .login("/login") / .logout()  →  .auth(larakit::app_auth("/login"))
@@ -59,7 +59,7 @@ and the line. Before it writes, it shows each change as file:line with the old a
 │  src/admin.rs:15      .logout::<User>() was removed. Add a POST route that signs out, then write
 │                       .auth(larakit::app_auth("/login").logout("/logout")).
 │
-└  Upgraded to 0.5.2: finish the list above.
+└  Upgraded to 0.5.3: finish the list above.
 ```
 <!-- /rust -->
 
