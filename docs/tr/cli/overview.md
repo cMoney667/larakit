@@ -53,8 +53,13 @@ Dosya değiştiren komutlar neyi değiştirdiklerini gösterir. `install` ve `up
 çalışırken gösterir; bir adım başarısız olursa her dosyayı geri getirir. Cevap verilecek bir terminal yoksa, örneğin
 bir script'te ya da CI'da, `--yes` verin. Değişiklikler git'te görünür; onları orada inceleyip geri alabilirsiniz.
 
+Bir terminalde bazı komutlar eksik bıraktığınızı sorar: `make` ne yapılacağını ve adını, `plugin new` eklentinin
+id'sini ve dillerini, `ui publish` parçaları, `theme publish` hazır temayı, `lang publish` dilleri, `skills install`
+de nereye kurulacağını. Soruları atlamak için bunları komut satırında verin.
+
 Bilmediği bir komut ya da seçenek, eksik ya da fazla bir sözcük tek satırla cevaplanır: ne yanlış ve hangi
-`larakit help` sayfasına bakılacağı. Komut 2 koduyla çıkar.
+`larakit help` sayfasına bakılacağı. Komut 2 koduyla çıkar. Terminal yoksa eksik bir sözcük de bu satırla
+cevaplanır.
 
 ## help ve version
 

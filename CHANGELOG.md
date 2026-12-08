@@ -20,6 +20,10 @@ skill, or follow its upgrade guide), then run `npx larakit@latest upgrade`.
   Laravel first, then run the command again. `install` refused every app but 0.2, and said to update the framework
   even when it was newer.
 
+- The CLI has a new look: a timeline of steps with spinners, boxes for what to do next, and the same style in every
+  command. In a terminal, `make`, `plugin new`, `ui publish`, `theme publish`, `lang publish` and `skills install`
+  ask for what you leave out, with arrow-key lists and a check on what you type. Scripts and CI work as before.
+
 ### Fixed
 
 - The panel knows Laravel 0.3's answer to a stale CSRF token, a `403` with `X-CSRF-Error: token-mismatch`, as it knew

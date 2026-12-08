@@ -406,7 +406,7 @@ test("make page --resource writes the component of a resource's own page and nam
   const before = readFileSync(join(goApp, 'admin/orders.go'), 'utf8');
   const dry = run(goApp, 'page', 'Edit', '--resource', 'orders', '--type', 'edit', '--dry-run');
   assert.equal(dry.code, 0, dry.out);
-  assert.match(dry.out, /Would create resources\/js\/larakit\/components\/orders\/Edit\.tsx\.\nWould name it in admin\/orders\.go\./);
+  assert.match(dry.out, /Would create resources\/js\/larakit\/components\/orders\/Edit\.tsx\.[\s\S]*Would name it in admin\/orders\.go\./);
   assert.equal(readFileSync(join(goApp, 'admin/orders.go'), 'utf8'), before);
   const made = run(goApp, 'page', 'Edit', '--resource', 'orders', '--type', 'edit');
   assert.equal(made.code, 0, made.out);

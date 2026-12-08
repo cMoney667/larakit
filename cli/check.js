@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { languages } from './create.js';
 import { HOOKS } from './hooks.js';
+import { createView, emerald, gray, red, yellow } from './view.js';
 
 const name = /^[a-z0-9-]+$/;
 const keys = ['$schema', 'id', 'name', 'version', 'protocol', 'languages', 'ui', 'columns', 'fields', 'widgets', 'pages', 'bars', 'replaces', 'hooks', 'permissions'];
@@ -143,21 +144,25 @@ async function testUi(dir, m, say) {
 export async function test(where, skip) {
   const dir = resolve(where), skipped = (skip ?? '').split(',').filter(Boolean);
   if (skipped.length) languages(skipped.join(','));
+  const view = createView();
   let failed = 0, warned = 0;
   const say = {
-    ok: (t) => console.log(`ok    ${t}`),
-    fail: (t) => { failed++; console.log(`FAIL  ${t}`); },
-    warn: (t) => { warned++; console.log(`warn  ${t}`); },
-    skip: (t) => { warned++; console.log(`skip  ${t}`); },
+    ok: (t) => console.log(`${emerald('ok  ')}  ${t}`),
+    fail: (t) => { failed++; console.log(`${red('FAIL')}  ${t}`); },
+    warn: (t) => { warned++; console.log(`${yellow('warn')}  ${t}`); },
+    skip: (t) => { warned++; console.log(`${gray('skip')}  ${t}`); },
   };
   const end = () => {
-    console.log(failed ? `\n${failed} failed, ${warned} to look at.` : warned ? `\nPassed, with ${warned} to look at.` : '\nPassed.');
+    console.log('');
+    const summary = failed ? `${failed} failed, ${warned} to look at.` : warned ? `Passed, with ${warned} to look at.` : 'Passed.';
+    view.box('Plugin test', [summary], { tone: failed ? 'error' : warned ? 'warn' : 'success', icon: failed ? '✗' : warned ? '▲' : '✓' });
     return failed ? 1 : 0;
   };
   const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
   let m;
   try { m = json(join(dir, 'larakit.json')); } catch (e) { say.fail(`larakit.json can't be read: ${e.message}`); return end(); }
+  view.intro('Plugin Test', m.name ? `${m.name} (${m.id})` : (m.id ?? dir));
   const bad = manifest(m, dir);
   if (bad.length) { bad.forEach((b) => say.fail(`larakit.json: ${b}`)); return end(); }
   say.ok('larakit.json');

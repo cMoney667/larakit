@@ -53,8 +53,13 @@ Commands that change files show what they change. `install` and `upgrade` ask th
 as it runs; when a step fails, they put every file back. Without a terminal to answer in, such as in a script or in
 CI, pass `--yes`. The changes show in git, so you can review and undo them there.
 
+In a terminal, some commands ask for what you leave out: `make` asks what to make and its name, `plugin new` the
+plugin's id and languages, `ui publish` the parts, `theme publish` the preset, `lang publish` the languages and
+`skills install` where to put them. Give them on the command line to skip the questions.
+
 A command or option it doesn't know, a missing word or one too many gets one line back that says what is wrong and
-which `larakit help` page to read, and the command exits with code 2.
+which `larakit help` page to read, and the command exits with code 2. Without a terminal, a missing word gets that
+line too.
 
 ## help and version
 

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { ARGS, COMMANDS, DETAILS, subcommands } from './help.js';
+import { ARGS, COMMANDS, DETAILS, checkWords, subcommands } from './help.js';
 
 // An empty directory: no command may get as far as looking for a project.
 const work = mkdtempSync(join(tmpdir(), 'larakit-help-'));
@@ -78,4 +78,15 @@ test('a command outside a project says so in the same words everywhere', () => {
 
 test('hooks publish still says what took its place', () => {
   assert.match(cli('hooks', 'publish').out, /no longer has/);
+});
+
+test('in a terminal, a command that asks for a missing word asks in place of the line', () => {
+  for (const words of [['make'], ['make', 'resource'], ['make', 'page'], ['make', 'widget'], ['plugin', 'new']]) {
+    assert.equal(checkWords(words, { ask: true }), undefined, words.join(' '));
+    assert.match(checkWords(words), /needs/, words.join(' '));
+  }
+  // What can't be asked is still said: a command it doesn't have, a word too many, a word that isn't asked for.
+  assert.match(checkWords(['make', 'foo'], { ask: true }), /^Unknown command make foo\./);
+  assert.match(checkWords(['doctor', 'extra'], { ask: true }), /doesn't take extra/);
+  assert.match(checkWords(['plugin', 'add'], { ask: true }), /needs what to add/);
 });

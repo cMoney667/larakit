@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
-import { createInterface } from 'node:readline/promises';
 import { planFrontend } from './frontend.js';
 import { NOT_A_PROJECT } from './help.js';
+import { ask, createView, interactive } from './view.js';
 
 // The panel file is ours as long as it has this line. Roles live between the two markers.
 const MADE = 'Created by larakit install.';
@@ -283,22 +283,41 @@ export function planRolesRemove(dir, { lang }) {
 }
 
 /** Shows the plan, asks, and writes. Returns the exit code. */
-export async function apply(dir, plan, { yes, out = console.log }) {
+export async function apply(dir, plan, { yes, out = console.log } = {}) {
+  const customOut = out !== console.log;
+  const view = createView(customOut ? (s) => out(s.replace(/\n$/, '')) : undefined);
+  const emit = (text) => (customOut ? out(text) : view.line(text));
+
+  if (!customOut) view.intro(`Larakit ${VERSION}`);
   if (plan.already) {
-    out(plan.already + ' Nothing changed.');
+    if (customOut) out(plan.already + ' Nothing changed.');
+    else view.outro(plan.already + ' Nothing changed.');
     return 0;
   }
   if (plan.changes.length === 0 && plan.manual.length === 0) {
-    out('Larakit is installed already. Nothing changed.');
+    if (customOut) out('Larakit is installed already. Nothing changed.');
+    else view.outro('Larakit is installed already. Nothing changed.');
     return 0;
   }
   if (plan.changes.length) {
-    out('larakit will change these files:');
-    for (const c of plan.changes) out(`  ${existsSync(join(dir, c.file)) ? 'change' : 'create'}  ${c.file}  (${c.why})`);
+    if (customOut) out('larakit will change these files:');
+    else view.heading('larakit will change these files:');
+    const items = plan.changes.map((c) => ({
+      action: existsSync(join(dir, c.file)) ? 'change' : 'create',
+      file: c.file,
+      why: c.why,
+    }));
+    if (customOut) {
+      for (const c of items) out(`  ${c.action}  ${c.file}  (${c.why})`);
+    } else {
+      view.changes(items);
+      view.gap();
+    }
     if (!yes) {
       if (!process.stdin.isTTY) throw new Error('Add --yes to change the files without asking.');
-      if (!(await confirm('Go ahead?', true))) {
-        out('Nothing changed.');
+      if (!(await ask(view, { question: 'Go ahead?', kind: 'confirm', fallback: true }))) {
+        if (customOut) out('Nothing changed.');
+        else view.outro('Nothing changed.');
         return 1;
       }
     }
@@ -310,35 +329,32 @@ export async function apply(dir, plan, { yes, out = console.log }) {
       const go = plan.changes.filter((c) => c.file.endsWith('.go')).map((c) => join(dir, c.file));
       if (go.length) spawnSync('gofmt', ['-w', ...go]);
     }
-    out('Done. The changes show in git, so you can undo them there.');
+    if (customOut) out('Done. The changes show in git, so you can undo them there.');
+    else view.done('Changes written', 'inspect anytime with git diff');
   }
-  for (const m of plan.manual) out('You do this yourself: ' + m);
-  if (plan.after) out(plan.after);
+  for (const m of plan.manual) emit('You do this yourself: ' + m);
+  if (plan.after) emit(plan.after);
+  if (!customOut) {
+    view.gap();
+    view.box('Done', ['The changes show in git, so you can undo them there.'], { tone: plan.manual.length ? 'warn' : 'success', icon: plan.manual.length ? '▲' : '✓' });
+  }
   return plan.manual.length ? 1 : 0;
-}
-
-async function ask(question, fallback) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    const answer = (await rl.question(`${question} ${fallback ? `(${fallback}) ` : ''}`)).trim();
-    return answer || fallback;
-  } finally {
-    rl.close();
-  }
-}
-
-export async function confirm(question, yes) {
-  const answer = (await ask(question + (yes ? ' (Y/n)' : ' (y/N)'), '')).toLowerCase();
-  return answer === '' ? yes : answer === 'y' || answer === 'yes';
 }
 
 /** The super admins of `larakit roles install`, asked when someone is there to answer. */
 export async function questions(values) {
-  const tty = process.stdin.isTTY && process.stdout.isTTY && !values.yes;
+  const tty = interactive() && !values.yes;
   const ids = values.super?.split(',').map((s) => s.trim()).filter(Boolean);
   const options = { lang: values.lang, superAdmins: ids };
   if (ids === undefined && tty) {
-    options.superAdmins = (await ask('User id of the first super admin, who may do everything:', '')).split(',').map((s) => s.trim()).filter(Boolean);
+    const view = createView();
+    const raw = await ask(view, {
+      question: 'User id of the first super admin',
+      hint: 'comma-separated, or Enter to skip',
+      placeholder: '1',
+      fallback: '',
+    });
+    options.superAdmins = raw.split(',').map((s) => s.trim()).filter(Boolean);
   }
   return options;
 }

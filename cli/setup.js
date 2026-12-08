@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { packageManager } from './frontend.js';
 import { addSuperAdmin, detect, hasRoles, panelFile, planInstall, VERSION } from './install.js';
-import { ask, createView, firstLine, interactive, took } from './view.js';
+import { ask, bold, createView, cyan, emerald, firstLine, gray, interactive, mint, took } from './view.js';
 
 const goPackage = 'github.com/larakitdev/larakit-go';
 /** The minor version of Laravel Go and Laravel Rust that this Larakit is built on. */
@@ -445,10 +445,31 @@ export async function installProject(dir, values) {
         view.warn('Admin skipped', 'Add one with npx larakit make user.');
       }
     }
-    if (generated) view.line(`Password of ${admin.email}: ${generated}  (shown once)`);
-    if (reached === 'later') view.outro('The panel is installed.');
-    else if (!reached) view.outro(`The panel is installed. Run npx larakit install again once the database answers.`);
-    else view.outro(`Ready. Run laravel dev, then open ${url}`);
+    if (generated) {
+      view.line(`Password of ${bold(admin.email)}: ${mint(generated)}  ${gray('(shown once)')}`);
+    }
+    view.gap();
+    if (reached === 'later') {
+      view.box('Panel installed', [
+        `Migrations were skipped (${gray(tools.manual)}).`,
+        'Run migrations, then re-run npx larakit install to add the first admin.',
+      ], { tone: 'warn', icon: '▲' });
+    } else if (!reached) {
+      view.box('Panel installed', [
+        'Database is unreachable right now. Check DB_* in .env,',
+        `then re-run ${emerald('npx larakit install')} once the database answers.`,
+      ], { tone: 'warn', icon: '▲' });
+    } else {
+      const serve = lang === 'go' ? 'go run . serve' : 'laravel dev';
+      view.box('Panel ready', [
+        'Start local development using:',
+        '',
+        `  ${emerald('1.')} ${cyan(serve)}`,
+        `  ${emerald('2.')} Open ${cyan(url)}`,
+        `  ${emerald('3.')} ${gray('npx larakit make resource Post')}  ${gray('# Scaffold your first CRUD screen')}`,
+        ...(generated ? ['', `${bold('Generated password:')} ${mint(generated)}  ${gray('(save it now)')}`] : []),
+      ], { tone: 'success', icon: '✓' });
+    }
     return code;
   } finally {
     if (scratch) rmSync(scratch, { recursive: true, force: true });

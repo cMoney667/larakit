@@ -1,5 +1,5 @@
 // What `larakit help` prints: a short list of the commands, and a page of its own for each with `larakit help <command>`.
-import { bold, cyan, gray } from './view.js';
+import { badge, bold, createView, cyan, emerald, gray, mint } from './view.js';
 
 /** The commands, in the order the list shows them: [name, its arguments, one line on what it does]. */
 export const COMMANDS = [
@@ -160,33 +160,53 @@ Lists the bundled AI agent skills, or copies them to .agents/skills, .claude/ski
 
 /** The short list `larakit help` prints. */
 export function usage(version) {
+  const buf = [];
+  const view = createView((s) => buf.push(s));
   const width = Math.max(...COMMANDS.map(([name, args]) => `${name} ${args}`.trim().length)) + 3;
-  const row = (left, plain, right) => `  ${left}${' '.repeat(width - plain.length)}${right}`;
-  return [
-    `Larakit CLI ${version}`,
-    '',
-    `${bold('Usage:')} ${cyan('larakit')} ${gray('<COMMAND> [OPTIONS]')}`,
-    '',
-    bold('Commands:'),
-    ...COMMANDS.map(([name, args, what]) => row(`${cyan(name)}${args ? ' ' + gray(args) : ''}`, `${name} ${args}`.trim(), what)),
-    '',
-    bold('Options:'),
-    row(cyan('-h, --help'), '-h, --help', 'Print help'),
-    row(cyan('-v, --version'), '-v, --version', 'Print version'),
-    '',
-    bold('Examples:'),
-    '  larakit install',
-    '  larakit make resource Post',
-    '  larakit plugin add github.com/you/larakit-x',
-    '  larakit help install',
-    '',
-    `Run ${cyan('larakit help <command>')} for a command's options.`,
-  ].join('\n');
+  const row = (name, args, what) => {
+    const plainLen = `${name}${args ? ' ' + args : ''}`.length;
+    const pad = ' '.repeat(Math.max(2, width - plainLen));
+    view.line(`${emerald(name)}${args ? ' ' + gray(args) : ''}${pad}${what}`);
+  };
+  const find = (name) => COMMANDS.find(([n]) => n === name);
+
+  view.intro(`Larakit CLI ${gray(`v${version}`)}`, 'Admin panels for Laravel Go & Rust');
+  view.heading('Usage');
+  view.line(`${emerald('larakit')} ${gray('<command> [options]')}`);
+  view.gap();
+
+  for (const [heading, names] of [
+    ['Setup & Health', ['install', 'upgrade', 'doctor', 'roles']],
+    ['Generators', ['make']],
+    ['Customization & AI', ['ui', 'theme', 'lang', 'hooks', 'skills']],
+    ['Plugins', ['plugin']],
+  ]) {
+    view.heading(heading);
+    for (const name of names) {
+      const cmd = find(name);
+      if (cmd) row(cmd[0], cmd[1], cmd[2]);
+    }
+    view.gap();
+  }
+
+  view.heading('Options');
+  view.line(`${cyan('-h, --help')}             Print help`);
+  view.line(`${cyan('-v, --version')}          Print version`);
+  view.outro(`Run ${mint('larakit help <command>')} for detailed flags and examples.`);
+  buf.push('\n');
+  view.box('Quickstart', [
+    `${emerald('$')} npx larakit install             ${gray('# Add panel, frontend & roles')}`,
+    `${emerald('$')} npx larakit make resource Post  ${gray('# Scaffold a CRUD resource')}`,
+    `${emerald('$')} npx larakit skills install      ${gray('# Teach your AI assistant Larakit')}`,
+  ], { tone: 'success', icon: '◆' });
+  return buf.join('').trimEnd();
 }
 
 /** A command's own page, or undefined when there is no such command. */
 export function details(command) {
-  return DETAILS[command] && `${bold('Larakit')} ${cyan(command)}\n\n${DETAILS[command]}`;
+  if (!DETAILS[command]) return undefined;
+  const header = `${badge('LARAKIT')}  ${bold(command)}`;
+  return `${header}\n\n${DETAILS[command]}`;
 }
 
 /** The commands that go after a group's name, such as resource, page, widget and user for make. */
@@ -247,17 +267,21 @@ export function missing(command, what) {
   return line(`larakit ${command} needs ${what}.`, command.split(' ')[0]);
 }
 
+/** The commands that ask for a missing word in a terminal, in place of saying it is missing. */
+export const ASKS = new Set(['make', 'make resource', 'make page', 'make widget', 'plugin new']);
+
 /**
  * What is wrong with the command's words (the positionals after larakit), or undefined when they are right:
- * a command the CLI doesn't have, a missing word, or one too many.
+ * a command the CLI doesn't have, a missing word, or one too many. With `ask` (someone at a terminal) a word that a
+ * command of ASKS asks for may be missing; a script still gets the line.
  */
-export function checkWords([group, ...words]) {
+export function checkWords([group, ...words], { ask = false } = {}) {
   if (!DETAILS[group]) return unknown(group);
   const subs = subcommands(group);
   let command = group;
   if (subs) {
     const [sub, ...rest] = words;
-    if (sub === undefined) return missing(group, `one of ${or(subs)}`);
+    if (sub === undefined) return ask && ASKS.has(group) ? undefined : missing(group, `one of ${or(subs)}`);
     // hooks publish is gone, and says what took its place.
     if (group === 'hooks' && sub === 'publish') return undefined;
     if (!subs.includes(sub)) return unknown(group, undefined, sub);
@@ -265,7 +289,7 @@ export function checkWords([group, ...words]) {
     words = rest;
   }
   const [fewest, most, what] = ARGS[command];
-  if (words.length < fewest) return missing(command, what);
+  if (words.length < fewest) return ask && ASKS.has(command) ? undefined : missing(command, what);
   if (words.length > most) return line(`larakit ${command} doesn't take ${words.slice(most).join(' ')}.`, group);
   return undefined;
 }
