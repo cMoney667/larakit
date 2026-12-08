@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { create } from './create.js';
 import { test } from './check.js';
-import { installProject } from './setup.js';
+import { installProject, migrateRoles } from './setup.js';
 import { VERSION, apply, planInstall, planRolesInstall, planRolesRemove, questions } from './install.js';
 import { doctorProject } from './doctor.js';
 import { listLocales, publishLocales } from './lang.js';
@@ -38,7 +38,7 @@ try {
   const [group, command, target, ...rest] = positionals;
   const allowed = group === 'install' ? ['lang', 'path', 'roles', 'no-roles', 'local', 'yes', 'migrate', 'no-migrate', 'scaffold-only', 'dry-run', 'admin-email', 'admin-name', 'admin-password']
     : group === 'upgrade' ? ['lang', 'local', 'yes', 'dry-run', 'from', 'no-build']
-    : group === 'roles' ? (command === 'install' ? ['lang', 'super', 'yes'] : ['lang', 'yes'])
+    : group === 'roles' ? (command === 'install' ? ['lang', 'super', 'yes', 'migrate', 'no-migrate'] : ['lang', 'yes'])
     : group === 'make' ? (command === 'user' ? ['lang', 'name', 'email', 'password'] : ['lang', 'force', 'dry-run', ...(command === 'widget' ? ['stats'] : command === 'page' ? ['resource', 'type'] : [])])
     : group === 'doctor' ? ['lang']
     : group === 'lang' ? (command === 'publish' ? ['dir', 'all', 'force'] : [])
@@ -70,7 +70,11 @@ try {
     process.exitCode = await upgradeProject(dir, values);
   } else if (group === 'roles' && command === 'install' && !target) {
     const options = await questions(values);
-    process.exitCode = await apply(dir, withWarning(planRolesInstall(dir, options), { ...options, roles: true }), values);
+    const plan = withWarning(planRolesInstall(dir, options), { ...options, roles: true });
+    let code = await apply(dir, plan, values);
+    // Roles turned on just now need their tables: a panel with roles and no tables answers 500.
+    if (code === 0 && plan.changes.length && !plan.screenOnly) code = await migrateRoles(dir, plan.lang, values);
+    process.exitCode = code;
   } else if (group === 'roles' && command === 'remove' && !target) process.exitCode = await apply(dir, planRolesRemove(dir, values), values);
   else if (group === 'make' && command === 'user' && !target) process.exitCode = await runApp(dir, 'larakit:user', values);
   else if (group === 'doctor' && !command) process.exitCode = await doctorProject(dir, values);
