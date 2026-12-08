@@ -53,7 +53,8 @@ Dosya değiştiren komutlar neyi değiştirdiklerini gösterir. `install` ve `up
 çalışırken gösterir; bir adım başarısız olursa her dosyayı geri getirir. Cevap verilecek bir terminal yoksa, örneğin
 bir script'te ya da CI'da, `--yes` verin. Değişiklikler git'te görünür; onları orada inceleyip geri alabilirsiniz.
 
-Bilinmeyen bir komut ya da seçenek yardımı yazdırır ve 2 koduyla çıkar.
+Bilmediği bir komut ya da seçenek, eksik ya da fazla bir sözcük tek satırla cevaplanır: ne yanlış ve hangi
+`larakit help` sayfasına bakılacağı. Komut 2 koduyla çıkar.
 
 ## help ve version
 
@@ -65,5 +66,5 @@ npx larakit --version
 
 `help`, `--help`, `-h` ya da hiç komut vermemek komutları her biri bir satırda listeler. `help <komut>` ya da bir
 komuttan sonra `--help` o komutun seçeneklerini gösterir. Bilmediği bir komuta tek satırla, en yakın komutu söyleyerek
-cevap verir; örneğin `doct` için `doctor`. `version`, `--version` ya da `-v`
+cevap verir; örneğin `doct` için `doctor`, `make resorce` için `make resource`. `version`, `--version` ya da `-v`
 bu komutun kurduğu ve yükselttiği Larakit sürümünü, örneğin `0.5.2`, yazdırır.

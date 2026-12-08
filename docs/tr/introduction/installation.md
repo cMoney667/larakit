@@ -82,7 +82,7 @@ bir PostgreSQL sunucusu.
   `Cargo.toml` içinde `laravel-rust` paketinin `database-postgres` özelliğini `database-sqlite` yapın:
 
   ```toml
-  laravel-rust = { version = "0.2", features = ["database-sqlite", "redis", "sqs"] }
+  laravel-rust = { version = "0.3", features = ["database-sqlite", "redis", "sqs"] }
   ```
 
   Ardından `.env` dosyasını bu dosyaya yönlendirin:
@@ -314,8 +314,10 @@ cargo build --release
 ## Sorun giderme
 
 <!-- go -->
-- **"This installer targets Laravel Go 0.2.x".** Larakit go.laravel.com v0.2 ister. Önce uygulamayı
-  [Laravel Go yükseltme rehberi](https://github.com/laravel/go-framework/blob/0.x/docs/upgrade.md) ile yükseltin.
+- **"Larakit needs Laravel Go 0.3.x".** Larakit go.laravel.com v0.3 ister. Önce uygulamayı yükseltin: agent'ınızdan
+  Laravel'in upgrade skill'ini kullanmasını isteyin ya da
+  [Laravel Go yükseltme rehberini](https://github.com/laravel/go-framework/blob/0.x/docs/upgrade.md) izleyin. Sonra
+  komutu yeniden çalıştırın.
 - **"Do this first, then run npx larakit install again".** Komut paneli nereye kaydedeceğini ya da ihtiyaç duyduğu
   bir frontend dosyasını (`package.json`, `resources/js/app.tsx`, `resources/css/app.css`, `vite.config.ts`)
   bulamadı. Hiçbir şeyi değiştirmedi. Listelenen adımları [elle](manual-installation.md) yapın ya da `laravel new`
@@ -326,8 +328,10 @@ cargo build --release
   `go.mod` dosyasıyla çalıştırın.
 <!-- /go -->
 <!-- rust -->
-- **"This installer targets Laravel Rust 0.2.x".** Larakit laravel-rust 0.2 ister. Önce uygulamayı
-  [Laravel Rust yükseltme rehberi](https://github.com/laravel/rust-framework/blob/0.x/UPGRADE.md) ile yükseltin.
+- **"Larakit needs Laravel Rust 0.3.x".** Larakit laravel-rust 0.3 ister. Önce uygulamayı yükseltin: agent'ınızdan
+  Laravel'in upgrade skill'ini kullanmasını isteyin ya da
+  [Laravel Rust yükseltme rehberini](https://github.com/laravel/rust-framework/blob/0.x/docs/upgrade.md) izleyin.
+  Sonra komutu yeniden çalıştırın.
 - **"Do this first, then run npx larakit install again".** Komut paneli nereye kaydedeceğini ya da ihtiyaç duyduğu
   bir frontend dosyasını (`package.json`, `resources/js/app.tsx`, `resources/css/app.css`, `vite.config.ts`)
   bulamadı. Hiçbir şeyi değiştirmedi. Listelenen adımları [elle](manual-installation.md) yapın ya da `laravel new`

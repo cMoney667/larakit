@@ -15,7 +15,7 @@ import { installSkills, listSkills } from './skills.js';
 import { PRESETS, listThemes, publishTheme } from './theme.js';
 import { PARTS, listParts, publishParts } from './ui.js';
 import { upgradeProject } from './upgrade.js';
-import { details, unknown, usage } from './help.js';
+import { checkWords, details, unknown, usage } from './help.js';
 import { ask, createView, interactive, multiselect, red, select } from './view.js';
 
 const fail = (message) => { throw new Error(message); };
@@ -55,6 +55,7 @@ try {
   else if (group === 'help') console.log(details(command) ?? fail(unknown(command)));
   else if (values.help) console.log(details(group) ?? fail(unknown(group)));
   else if (foreign) fail(unknown(group, `--${foreign}`));
+  else if (checkWords(positionals, { ask: interactive() })) fail(checkWords(positionals, { ask: interactive() }));
   else if (values.roles && values['no-roles'] || values.migrate && (values['no-migrate'] || values['scaffold-only']) || values['dry-run'] && values['scaffold-only']) fail(`Those options can't go together. See larakit help ${group}.`);
   else if (group === 'install' && !command) {
     if (values['scaffold-only']) {

@@ -57,7 +57,7 @@ Die [Dokumentation](https://larakit.com/docs) (auf Englisch) zeigt jede Seite ei
 
 | | Version |
 |---|---|
-| Go | 1.27.4 oder neuer, go.laravel.com v0.2 |
+| Go | 1.27.4 oder neuer, go.laravel.com v0.3 |
 | Rust | 1.99 oder neuer, laravel-rust 0.2 |
 | Node.js | 20.11 oder neuer (Für das Frontend der Anwendung und den Befehl `larakit`) |
 | Datenbanken | SQLite, PostgreSQL, MySQL |

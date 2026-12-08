@@ -11,7 +11,7 @@ import { frontendFindings, serverVersion } from './doctor.js';
 import { BASE, PAGES, ignorePlugins, larakitPackages, packageManager, planFrontend } from './frontend.js';
 import { VERSION, detect } from './install.js';
 import { doctor as appDoctor, language, registerUi } from './plugin.js';
-import { checkout, run, runJSON } from './setup.js';
+import { checkout, frameworkAdvice, frameworkOf, onFramework, run, runJSON } from './setup.js';
 import { lineDiff, mask } from './source.js';
 import { ask, createView, cyan, firstLine, gray, interactive, took } from './view.js';
 
@@ -421,6 +421,12 @@ export async function upgradeProject(dir, values) {
   const newer = [[from, `Larakit ${from}`], [now.npm, `@larakit/react ${now.npm}`]].find(([v]) => v && compareVersions(v, to) > 0);
   if (newer) {
     view.outro(`This app has ${newer[1]}, newer than this larakit (${to}). Run npx larakit@latest upgrade, or update the larakit you installed.`);
+    return 1;
+  }
+  // Larakit moves with Laravel's minor version: on another, the app's own code has to move first.
+  const framework = frameworkOf(dir, lang);
+  if (framework && !onFramework(framework)) {
+    view.outro(frameworkAdvice(lang, framework));
     return 1;
   }
 

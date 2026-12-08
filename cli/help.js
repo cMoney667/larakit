@@ -16,6 +16,38 @@ export const COMMANDS = [
   ['skills', '<list|install>', 'Install the AI agent skills'],
 ];
 
+/**
+ * The words each command takes after its name: [fewest, most, what a missing one is]. A command with words of its
+ * own (make resource, plugin add) is the group and that word.
+ */
+export const ARGS = {
+  install: [0, 0],
+  upgrade: [0, 0],
+  doctor: [0, 0],
+  'make resource': [1, 1, 'a name, such as larakit make resource Post'],
+  'make page': [1, 1, 'a name, such as larakit make page Reports'],
+  'make widget': [1, 1, 'a name, such as larakit make widget Sales'],
+  'make user': [0, 0],
+  'roles install': [0, 0],
+  'roles remove': [0, 0],
+  'plugin add': [1, 1, 'what to add: a Go module, a crate, a git URL or a folder, such as larakit plugin add github.com/you/larakit-x'],
+  'plugin update': [0, Infinity],
+  'plugin new': [1, 1, "the plugin's id, such as larakit plugin new stars"],
+  'plugin test': [0, 1],
+  'ui list': [0, 0],
+  'ui publish': [0, Infinity],
+  'theme list': [0, 0],
+  'theme publish': [0, 1],
+  'lang list': [0, 0],
+  'lang publish': [0, Infinity],
+  'hooks list': [0, 0],
+  'skills list': [0, 0],
+  'skills install': [0, 0],
+};
+
+/** What every command says outside a Laravel Go or Rust project. */
+export const NOT_A_PROJECT = "This is not a Laravel Go or Rust project: run larakit in the project's directory.";
+
 /** Each command's own page: how to call it, and what it does. */
 export const DETAILS = {
   install: `larakit install [--path /admin] [--roles | --no-roles] [--admin-email a@b.c] [--admin-name Ada]
@@ -53,8 +85,8 @@ Checks that @larakit/* match the Go module or Rust crate and that the panel's pa
 app's larakit:doctor (settings, components, plugins' ui copies, tables and users).`,
 
   make: `larakit make resource <Name> [--lang go|rust] [--force] [--dry-run]
-    Writes the resource's server file, admin/<name>.go or src/admin/<name>.rs. In Go it is registered in the
-    panel that larakit install made; in Rust it says the line to add.
+    Writes the resource's server file, admin/<name>.go or src/admin/<name>.rs, and registers the resource in the
+    panel that larakit install made.
 
 larakit make page <Name> [--lang go|rust] [--force] [--dry-run]
     Writes the page's server file and resources/js/larakit/components/pages/<Name>.tsx, which draws it, and
@@ -177,9 +209,14 @@ export function details(command) {
   return `${header}\n\n${DETAILS[command]}`;
 }
 
-/** The command closest to a mistyped one, such as doctor for doct, or undefined when none is close. */
-export function closest(word) {
-  const names = COMMANDS.map(([name]) => name);
+/** The commands that go after a group's name, such as resource, page, widget and user for make. */
+export function subcommands(group) {
+  const names = Object.keys(ARGS).filter((k) => k.startsWith(`${group} `)).map((k) => k.slice(group.length + 1));
+  return names.length ? names : undefined;
+}
+
+/** The name closest to a mistyped one, such as doctor for doct, or undefined when none is close. */
+export function closest(word, names = COMMANDS.map(([name]) => name)) {
   const prefix = names.find((n) => word && n.startsWith(word));
   if (prefix) return prefix;
   let best, score = 3;
@@ -204,13 +241,55 @@ function distance(a, b) {
   return row[b.length];
 }
 
-/** The message for a command or option the CLI doesn't have: one line, and where to look. */
-export function unknown(group, option) {
-  if (option) {
-    const page = DETAILS[group] ? `larakit help ${group}` : 'larakit help';
-    return `Unknown option ${option}${DETAILS[group] ? ` for larakit ${group}` : ''}. See ${page}.`;
+/** Every message about the command line: what is wrong, then the help page to read. */
+function line(text, group) {
+  return `${text} See ${DETAILS[group] ? `larakit help ${group}` : 'larakit help'}.`;
+}
+
+const or = (names) => `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
+
+/**
+ * The message for a command, a group's command or an option the CLI doesn't have: one line, the closest name when
+ * one is close, and where to look.
+ */
+export function unknown(group, option, command) {
+  if (option) return line(`Unknown option ${option}${DETAILS[group] ? ` for larakit ${group}` : ''}.`, group);
+  if (command !== undefined) {
+    const near = closest(command, subcommands(group));
+    return line(`Unknown command ${group} ${command}.${near ? ` Did you mean larakit ${group} ${near}?` : ''}`, group);
   }
-  if (DETAILS[group]) return `That isn't a larakit ${group} command. See larakit help ${group}.`;
   const near = closest(group);
-  return `Unknown command ${group}.${near ? ` Did you mean larakit ${near}?` : ''} See larakit help.`;
+  return line(`Unknown command ${group}.${near ? ` Did you mean larakit ${near}?` : ''}`);
+}
+
+/** The message for a command that is missing a word. */
+export function missing(command, what) {
+  return line(`larakit ${command} needs ${what}.`, command.split(' ')[0]);
+}
+
+/** The commands that ask for a missing word in a terminal, in place of saying it is missing. */
+export const ASKS = new Set(['make', 'make resource', 'make page', 'make widget', 'plugin new']);
+
+/**
+ * What is wrong with the command's words (the positionals after larakit), or undefined when they are right:
+ * a command the CLI doesn't have, a missing word, or one too many. With `ask` (someone at a terminal) a word that a
+ * command of ASKS asks for may be missing; a script still gets the line.
+ */
+export function checkWords([group, ...words], { ask = false } = {}) {
+  if (!DETAILS[group]) return unknown(group);
+  const subs = subcommands(group);
+  let command = group;
+  if (subs) {
+    const [sub, ...rest] = words;
+    if (sub === undefined) return ask && ASKS.has(group) ? undefined : missing(group, `one of ${or(subs)}`);
+    // hooks publish is gone, and says what took its place.
+    if (group === 'hooks' && sub === 'publish') return undefined;
+    if (!subs.includes(sub)) return unknown(group, undefined, sub);
+    command = `${group} ${sub}`;
+    words = rest;
+  }
+  const [fewest, most, what] = ARGS[command];
+  if (words.length < fewest) return ask && ASKS.has(command) ? undefined : missing(command, what);
+  if (words.length > most) return line(`larakit ${command} doesn't take ${words.slice(most).join(' ')}.`, group);
+  return undefined;
 }
