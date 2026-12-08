@@ -1,0 +1,200 @@
+---
+title: The server part
+description: How a plugin's server code brings its widgets, pages, looks and routes.
+---
+
+# The server part
+
+The server part reads `larakit.json` and brings the widgets, pages, looks and routes. This is the one of Stars,
+without its look; the whole file is <!-- go -->[`plugins/stars/stars.go`](../../plugins/stars/stars.go):<!-- /go --><!-- rust -->[`plugins/stars/src/lib.rs`](../../plugins/stars/src/lib.rs):<!-- /rust -->
+
+```go fragment
+//go:embed larakit.json
+var manifest []byte
+
+// Plugin shows ratings as stars. average is what the widget and the page show.
+func Plugin(average func(ctx context.Context) (float64, error)) *larakit.Plugin {
+	data := func(ctx context.Context) (map[string]any, error) {
+		n, err := average(ctx)
+		return map[string]any{"average": n, "max": 5}, err
+	}
+	return &larakit.Plugin{
+		Manifest: manifest,
+		Dashboard: []*larakit.Widget{
+			larakit.CustomWidget("stars/average", "stars-average", "Average rating", data),
+		},
+		Pages: []*larakit.Page{larakit.NewPage("ratings", "Ratings").Load(data).Icon("star")},
+		Routes: func(route *routing.Router, prefix string) {
+			route.Get(prefix+"/about", func(*web.Request) *web.Response { return web.JSON(map[string]string{"name": "Stars"}) })
+			route.Post(prefix+"/thanks", func(*web.Request) *web.Response { return web.JSON(map[string]string{"message": "Thank you"}) })
+		},
+	}
+}
+```
+
+```rust fragment
+/// Shows ratings as stars. `average` is what the widget and the page show.
+pub fn plugin<F>(average: impl Fn() -> F + Send + Sync + 'static) -> Plugin
+where
+    F: Future<Output = laravel::Result<f64>> + Send + 'static,
+{
+    let average = Arc::new(average);
+    let data = move || {
+        let average = average();
+        async move { Ok(json!({ "average": average.await?, "max": 5 })) }
+    };
+    Plugin::new(include_str!("../larakit.json"))
+        .widget(custom_widget("stars/average", "stars-average", "Average rating", data.clone()))
+        .page(Page::new("ratings", "Ratings").load(data).icon("star"))
+        .routes(|route, prefix| {
+            route.get(&format!("{prefix}/about"), || async {
+                Json(json!({ "name": "Stars" }))
+            });
+            route.post(&format!("{prefix}/thanks"), || async {
+                Json(json!({ "message": "Thank you" }))
+            });
+        })
+}
+```
+
+<!-- go -->
+`//go:embed` reads `larakit.json` next to the code, so the manifest is in one place. `Plugin` is a struct: name the
+fields you set.
+
+| Field | What it holds |
+|---|---|
+| `Manifest` | The text of `larakit.json` |
+| `Screens` | Screens, after the panel's own |
+| `Dashboard` | Widgets, after the panel's own |
+| `Pages` | Pages, in the menu after the screens |
+| `Presets` | Looks, chosen as `id/name` |
+| `Routes` | Requests of the plugin's own, below `prefix` |
+| `Boot` | Anything else for the application, such as migrations or jobs |
+
+`Check()` runs the panel's own checks on the plugin, with each of its looks: call it in a test.
+<!-- /go -->
+<!-- rust -->
+`include_str!` reads `larakit.json` from the crate, so the manifest is in one place. `Plugin::new` takes it, and the
+rest are methods:
+
+| Method | What it adds |
+|---|---|
+| `.screen(resource)` | A screen, after the panel's own |
+| `.widget(widget)` | A widget, after the panel's own |
+| `.page(page)` | A page, in the menu after the screens |
+| `.preset(name, preset)` | A look, chosen as `id/name` |
+| `.routes(\|route, prefix\| ...)` | Requests of the plugin's own, below `prefix` |
+| `.boot(\|app\| ...)` | Anything else for the application, such as migrations or jobs |
+
+`.check()` runs the panel's own checks on the plugin, with each of its looks: call it in a test.
+<!-- /rust -->
+
+## Pages
+
+A plugin's page has a name from `pages` in `larakit.json`, a label, and a load function, whose answer the browser
+component gets as `data`. It lives at `{panel}/{plugin}/{page}`, such as `/admin/stars/ratings`, and the server draws
+it too when server-side rendering is on.
+
+What follows the page's address is the component's `path`: on `/admin/stars/ratings/about` it is `about`, still
+encoded. `href('about')` makes such a link, `href()` links to the page itself, and `reload()` loads `data` again.
+
+The page also takes an icon for the menu, a group heading, and a check of who may open it. Its permission is
+`page.{plugin}/{page}`, such as `page.stars/ratings`; see [Permissions](../users/permissions.md).
+
+<!-- go -->
+```go fragment
+larakit.NewPage("ratings", "Ratings").Load(data).
+	Icon("star").
+	Group("Content").
+	Allow(func(ctx context.Context) bool { return auth.ID(ctx) == "1" })
+```
+<!-- /go -->
+<!-- rust -->
+```rust fragment
+Page::new("ratings", "Ratings")
+    .load(data)
+    .icon("star")
+    .group("Content")
+    .allow(|request| larakit::user_id(request) == Some("1"))
+```
+<!-- /rust -->
+
+A plugin's page is drawn by its `ui` alone: widgets, forms and components of the panel's own pages are not for it.
+For a page of one application, see [Pages](../configuration/pages.md).
+
+## Looks
+
+A look has tokens for both modes, and for light and dark mode alone, as a [theme](../styling/themes-and-layout.md#tokens)
+has. Stars brings `night`:
+
+<!-- go -->
+```go fragment
+Presets: map[string]larakit.Preset{
+	"night": {
+		Tokens: map[string]string{"primary": "#7c3aed", "radius": "1rem"},
+		Dark:   map[string]string{"primary": "#a78bfa", "on-primary": "#1e1b4b", "bg": "#0b0a1a", "surface": "#17152b"},
+	},
+},
+```
+<!-- /go -->
+<!-- rust -->
+```rust fragment
+.preset(
+    "night",
+    Preset {
+        tokens: tokens(&[("primary", "#7c3aed"), ("radius", "1rem")]),
+        dark: tokens(&[("primary", "#a78bfa"), ("on-primary", "#1e1b4b"), ("bg", "#0b0a1a")]),
+        ..Preset::default()
+    },
+)
+```
+
+`tokens` there is a small function of the plugin that makes a `Tokens` map from pairs.
+<!-- /rust -->
+
+A panel chooses it by the plugin's id and its name:
+
+<!-- go -->
+```go fragment
+Theme: larakit.Theme{Preset: "stars/night"},
+```
+<!-- /go -->
+<!-- rust -->
+```rust fragment
+.theme(Theme { preset: "stars/night".into(), ..Theme::default() })
+```
+<!-- /rust -->
+
+## Routes
+
+The plugin's own requests live below `prefix`, which is `{panel}/api/plugins/{id}`, such as
+`/admin/api/plugins/stars`. Only people the panel lets in can reach them, and a request that changes something needs
+the CSRF token, as every request of the panel does. `pluginApi` sends it.
+
+While someone previews the panel as a role, the routes answer only `GET`. No permission of the panel covers a route,
+so a route that needs one checks it itself:
+
+<!-- go -->
+```go fragment
+Routes: func(route *routing.Router, prefix string) {
+	route.Post(prefix+"/thanks", func(r *web.Request) *web.Response {
+		if auth.ID(r) != "1" {
+			return web.Abort(403)
+		}
+		return web.JSON(map[string]string{"message": "Thank you"})
+	})
+},
+```
+<!-- /go -->
+<!-- rust -->
+```rust fragment
+.routes(|route, prefix| {
+    route.post(&format!("{prefix}/thanks"), |request: Request| async move {
+        if larakit::user_id(&request) != Some("1") {
+            return Err(laravel::abort(403));
+        }
+        Ok(Json(json!({ "message": "Thank you" })))
+    });
+})
+```
+<!-- /rust -->

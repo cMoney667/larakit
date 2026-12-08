@@ -2,6 +2,51 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## 0.5.2 (2026-12-08)
+
+Fixes and new docs for 0.5. An application on 0.5.1 moves with `npx larakit@latest upgrade`. One change can stop a
+panel from starting: a form field that its input struct doesn't take is now an error (see Fixed), and the error names
+the field to add.
+
+### Changed
+
+- `larakit help` lists the commands, one line each, and `larakit help <command>` (or `--help` after a command) shows
+  that command's options. A command or option it doesn't know gets one line back, with the closest command, in place
+  of the whole help.
+
+### Fixed
+
+- `npx larakit make resource` registers a Rust resource in the `src/admin.rs` that `larakit install` made, with
+  `mod <name>;` and `.screen(<name>::resource())`, as it does for pages and widgets and as Go does. It printed the lines
+  to add before.
+- The Go module, the stars plugin and the Go project `larakit install` makes need Go 1.27.4, which fixes a crash
+  in `net/http` (GO-2026-6859). The docs asked for it already; `go.mod` said 1.27.3.
+- `npx larakit roles install` runs the migrations that make the tables of the roles, as `install --roles` does, and
+  says what to run when it doesn't. The Roles screen answered with an error (`no such table: larakit_roles`) until you
+  ran them yourself. `--no-migrate` leaves them to you; with `APP_ENV=production` it asks, or runs them with `--migrate`.
+- The panel doesn't start when a form's input struct has no field for one of the form's fields, and the error names
+  the field. What was typed in such a field was dropped without a word: in Go, a field without a `json` tag takes its
+  Go name, so `Title string` never got `"title"`. This covers the forms of resources and pages; a field disabled on
+  both forms, and the roles field, need no place in the input.
+- The `larakit` crate, the stars plugin and the Rust project `larakit install` makes need `serde_json` 1.0.157, which
+  fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 (a stack overflow on untrusted JSON) and RUSTSEC-2026-0659.
+- `npx larakit doctor` and `upgrade` say to run `npx larakit@latest upgrade` when `@larakit/*` and the server
+  package differ. They said to install the npm packages at the server's version, which could mean going back.
+- `npx larakit upgrade` stops when `@larakit/react` is newer than the command, as it did for the server package. It
+  said "Upgraded" and left the versions apart, and its doctor line said "no problems" above the problems it listed.
+- `npx larakit doctor` and `upgrade` take larakit-go from a `go.work` checkout as local. They reported "larakit-go
+  is undefined" and asked to install `@larakit/core@undefined`.
+
+### Docs
+
+- The docs are split into sections with short pages (introduction, guides, resources, tables, forms, infolists,
+  actions, widgets, configuration, users, styling, advanced, plugins, command line, deployment), as larakit.com's
+  menu shows them.
+- The beginner pages are rewritten, and four guides build something step by step: a first resource, a dashboard, a
+  page of your own and roles.
+- The permissions page says that a screen with a form lists its `{screen}.create` permission even when its create
+  rule says no to everyone.
+
 ## 0.5.1 (2026-12-06)
 
 Fixes for 0.5.0. An application on 0.5.0 moves with `npx larakit@latest upgrade`, which changes no code.
@@ -36,7 +81,7 @@ npx larakit upgrade
 
 It changes the code where it is certain, shows each change first, adds the frontend Larakit needs, builds, and lists
 what is left to do by hand with file and line. When the build breaks, every file is put back. See
-[Upgrading from 0.4](docs/getting-started/upgrading.md).
+[Upgrading from 0.4](docs/introduction/upgrading.md).
 
 ### Breaking changes
 
@@ -153,7 +198,7 @@ what is left to do by hand with file and line. When the build breaks, every file
   the application and puts back what it wrote if the build fails. It then offers to run the pending migrations, which
   `--migrate` and `--no-migrate` answer ahead; `--scaffold-only` only writes the files. New panels get a welcome and a
   documentation widget, the roles question now defaults to no, and a Rust dependency on the unpublished 0.3.0 is
-  repaired. See [Installation](docs/getting-started/installation.md#troubleshooting).
+  repaired. See [Installation](docs/introduction/installation.md#troubleshooting).
 - `larakit make page` registers a new Rust page in a standard `src/admin.rs` by itself; running it again registers a
   page that is there already.
 - Searches ignore Turkish accents as well as case: "carsi" finds "çarşı", in a table, in global search, in Go and Rust.
@@ -191,7 +236,7 @@ what is left to do by hand with file and line. When the build breaks, every file
 - A roles field for a person's form: `RolesField("Roles")` in Go and `roles_field("Roles")` in Rust. It lists the
   roles as checkboxes and saves them with the record, with the rules of the Roles screen; nobody can change their own
   roles, also with an id that differs only by a space or letter case. See
-  [Roles in a person's form](docs/permissions.md#roles-in-a-persons-form).
+  [Roles in a person's form](docs/users/roles.md#roles-in-a-persons-form).
 - The HTML of a rich editor is now cleaned on the server too, before the input is validated, with the same tags the
   panel allows. Until now only the browser cleaned it, so a request sent around the panel could save a script. Go
   uses [bluemonday](https://github.com/microcosm-cc/bluemonday), Rust uses [ammonia](https://crates.io/crates/ammonia).
@@ -213,7 +258,7 @@ what is left to do by hand with file and line. When the build breaks, every file
 
 - The panel speaks the 64 languages of Filament, from `am` to `zh_TW`. Pick one with `Locale` in Go and `.locale(...)`
   in Rust, or one for each visitor with `LocaleOf` and `.locale_by(...)`. Arabic, Central Kurdish, Persian, Hebrew
-  and Urdu are shown right to left. See [Localization](docs/panel/localization.md).
+  and Urdu are shown right to left. See [Localization](docs/configuration/localization.md).
 - Change the panel's texts as in Laravel: `npx larakit lang publish tr` copies `tr.json` into `lang/vendor/larakit/`,
   where you edit it, and `npx larakit lang list` lists the languages. A file can change a few texts or add a
   language of its own, with `"_dir": "rtl"` if it is written right to left. Texts can also come from code:
@@ -248,7 +293,7 @@ what is left to do by hand with file and line. When the build breaks, every file
 - Go: `Column(...)` now works on yes/no, empty and date filters too. Before, they kept comparing the filter's name.
 - Custom pages without a plugin: `Pages` in Go and `.page(...)` in Rust add a page to the menu with a heading, a
   description, buttons (with a form if you like) and widgets. Its permissions are `page.{name}` and
-  `page.{name}.action.{action}`. See [Custom pages](docs/panel/pages.md).
+  `page.{name}.action.{action}`. See [Custom pages](docs/configuration/custom-pages.md).
 - Breaking: a plugin's page takes its function with `Load` (Rust: `.load(...)`):
   `NewPage("ratings", "Ratings").Load(load)` and `Page::new("ratings", "Ratings").load(load)`.
 - Rust: `.query(|request, query| ...)` limits a screen's records for each visitor, as `Query` does in Go. Records

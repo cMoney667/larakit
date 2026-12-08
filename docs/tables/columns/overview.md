@@ -1,0 +1,190 @@
+---
+title: Columns
+description: Every kind of column in a resource's table, and every way to format its value.
+---
+
+# Columns
+
+A column shows one value of each record in a resource's [table](../overview.md): text, a badge, a check or a cross, a
+picture or a color. Methods on the column format the value as money, a date or "3 hours ago", put an icon or text
+around it, let people edit it in the table, or add a total below it. You need this page whenever you choose what a
+table shows.
+
+## A complete example
+
+This is the posts screen of a blog, with a column of each common kind.
+
+```go
+// admin/posts.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+
+	"app/models"
+)
+
+// Posts is the screen of the blog's posts, at /admin/posts.
+func Posts() *larakit.Resource[models.Post] {
+	return larakit.For[models.Post]("posts", "Posts").
+		Icon("file").
+		Columns(
+			larakit.Image("cover", "Cover").Size(48),
+			larakit.Text("title", "Title").Sortable().Searchable().Limit(40).Description("slug"),
+			larakit.Text("user.name", "Author").Sortable().Icon("user"),
+			larakit.Text("category.name", "Category").Placeholder("None"),
+			larakit.Badge("status", "Status").
+				Colors(map[string]string{"draft": "warning", "published": "success"}).
+				Labels(map[string]string{"draft": "Draft", "published": "Published"}),
+			larakit.Bool("featured", "Featured").Center(),
+			larakit.Text("views", "Views").Number(0).End().Sortable().Summarize(larakit.Sum().Label("Total")),
+			larakit.Text("published_at", "Published").Date().Sortable(),
+			larakit.Text("updated_at", "Updated").Since().Hidden(),
+		).
+		DefaultSort("-published_at")
+}
+```
+
+```rust
+// src/admin/posts.rs
+use larakit::{Resource, Summary, badge, boolean, image, text};
+
+use crate::models::Post;
+
+/// The screen of the blog's posts, at /admin/posts.
+pub fn resource() -> Resource<Post> {
+    Resource::new("posts", "Posts", || {
+        Post::query().with(Post::user).with(Post::category)
+    })
+    .icon("file")
+    .columns([
+        image("cover", "Cover", |p: &Post| p.cover.clone()).size(48),
+        text("title", "Title", |p: &Post| p.title.clone())
+            .sortable(Post::title)
+            .searchable(Post::title)
+            .limit(40)
+            .description(|p: &Post| p.slug.clone()),
+        text("user.name", "Author", |p: &Post| p.user.name.clone()).icon("user"),
+        text("category.name", "Category", |p: &Post| {
+            p.category.as_ref().map(|c| c.name.clone())
+        })
+        .placeholder("None"),
+        badge("status", "Status", |p: &Post| p.status.clone())
+            .colors([("draft", "warning"), ("published", "success")])
+            .labels([("draft", "Draft"), ("published", "Published")]),
+        boolean("featured", "Featured", |p: &Post| p.featured).center(),
+        text("views", "Views", |p: &Post| p.views)
+            .number(0)
+            .end()
+            .sortable(Post::views)
+            .summarize([Summary::sum().label("Total")]),
+        text("published_at", "Published", |p: &Post| {
+            p.published_at.map(|t| t.to_string())
+        })
+        .date()
+        .sortable(Post::published_at),
+        text("updated_at", "Updated", |p: &Post| p.updated_at.to_string())
+            .since()
+            .hidden(),
+    ])
+    .default_sort("-published_at")
+}
+```
+
+At `/admin/posts` each row starts with a small cover picture. The title is cut after 40 letters, with the slug in
+small text below it. The author has a person icon, a post without a category shows "None", and the status is a
+yellow "Draft" or a green "Published" badge. Featured posts have a check, the views are right-aligned with their
+total in the table's footer, and the date reads like "Mar 4". The Updated column ("3 hours ago") is hidden until
+someone turns it on with the Columns button.
+
+## Keys and values
+
+Each column has a key and a label. The label is the column's heading. The key names the column in the table's
+[address](../sorting-and-searching.md#addresses), such as `sort=-published_at`, and in the CSV export.
+
+<!-- go -->
+The key is a column of the model, in snake case: `published_at` is the field `PublishedAt`, or the field whose `db`
+tag says so. A dot follows a relationship, so `user.name` is the `Name` of the post's `User`. Larakit checks every key
+when the panel starts and loads the relationships that the columns name.
+<!-- /go -->
+<!-- rust -->
+The key is a name of your choice, and the function after the label reads the value. It may return anything that
+turns into JSON: text, a number, a `bool`, or an `Option`, where `None` is no value. The resource's query loads the
+relationships the functions read, as `.with(Post::user)` does above.
+<!-- /rust -->
+
+## Kinds of columns
+
+<!-- go -->
+| Column | Shows |
+| --- | --- |
+| `Text(key, label)` | The value as text. The [formats](text.md#formats) turn it into money, numbers or dates. |
+| `Badge(key, label)` | The value as a [badge](badge.md), with a color for each value. |
+| `Bool(key, label)` | A check for true, a cross for false. `1`, `"1"` and `"true"` count as true. |
+| `Image(key, label)` | A [picture](image.md). The value is its address. |
+| `Color(key, label)` | A small swatch and the value, a CSS color such as `#bef264`. |
+| `Custom(kind, key, label)` | The value with a plugin's component. See [Columns from plugins](custom.md#columns-from-plugins). |
+<!-- /go -->
+<!-- rust -->
+| Column | Shows |
+| --- | --- |
+| `text(key, label, read)` | The value as text. The [formats](text.md#formats) turn it into money, numbers or dates. |
+| `badge(key, label, read)` | The value as a [badge](badge.md), with a color for each value. |
+| `boolean(key, label, read)` | A check for true, a cross for false. `1`, `"1"` and `"true"` count as true. |
+| `image(key, label, read)` | A [picture](image.md). The value is its address. |
+| `color(key, label, read)` | A small swatch and the value, a CSS color such as `#bef264`. |
+| `custom(kind, key, label, read)` | The value with a plugin's component. See [Columns from plugins](custom.md#columns-from-plugins). |
+<!-- /rust -->
+
+## Checks when the panel starts
+
+The panel checks the columns once, when it starts, and stops with a message if one is wrong:
+
+<!-- go -->
+- a key that the model doesn't have,
+- an editable column whose field doesn't fit, or a related one without `UpdateCell`,
+- a sum or average of a column that doesn't hold numbers,
+<!-- /go -->
+- a currency that isn't three capital letters, or more than 20 decimals,
+- a size over 1000 pixels,
+- a format on a column that isn't text or a badge,
+- colors or labels on a column that isn't a badge, or a color that doesn't exist,
+- a round picture or a size on a column that isn't a picture,
+- a select without choices,
+- a component name that can't be a file, or a plugin's column that no plugin has.
+
+## Everything on a column
+
+<!-- go -->
+| Method | Section |
+| --- | --- |
+| `Text`, `Badge`, `Bool`, `Image`, `Color`, `Custom` | [Kinds of columns](#kinds-of-columns) |
+| `Sortable()`, `Searchable()` | [Tables](../sorting-and-searching.md#sorting) |
+| `Toggleable()`, `Hidden()` | [Tables](../overview.md#columns-people-can-hide) |
+| `Money`, `Cents`, `Number`, `Date`, `DateTime`, `Time`, `Since` | [Formats](text.md#formats) |
+| `Prefix`, `Suffix`, `Description`, `Placeholder`, `Tooltip`, `Limit` | [Text around the value](text.md#text-around-the-value) |
+| `Icon`, `IconAfter`, `IconColors`, `Center`, `End`, `NoWrap`, `Copyable` | [Icons and alignment](text.md#icons-and-alignment) |
+| `Colors`, `Labels` | [Badges](badge.md) |
+| `Size`, `Round` | [Pictures](image.md) |
+| `EditableText`, `EditableNumber`, `EditableToggle`, `EditableSelect` | [Editing in the table](editable.md) |
+| `TextInputColumn`, `ToggleColumn`, `SelectColumn` | The same, as one call: `Text(...).EditableText()` and so on |
+| `UpdateCell`, `AllowEditCell` on the resource | [Editing in the table](editable.md) |
+| `Summarize` with `Sum`, `Avg`, `Min`, `Max`, `Count` | [Totals below a column](../summaries.md) |
+| `Component`, `Props`, `PartKey` | [Cells of your own](custom.md#cells-of-your-own) |
+<!-- /go -->
+<!-- rust -->
+| Method | Section |
+| --- | --- |
+| `text`, `badge`, `boolean`, `image`, `color`, `custom` | [Kinds of columns](#kinds-of-columns) |
+| `sortable`, `sortable_by`, `searchable`, `searchable_by` | [Tables](../sorting-and-searching.md#sorting) |
+| `toggleable`, `hidden` | [Tables](../overview.md#columns-people-can-hide) |
+| `money`, `cents`, `number`, `date`, `date_time`, `time`, `since` | [Formats](text.md#formats) |
+| `prefix`, `suffix`, `description`, `placeholder`, `tooltip`, `limit` | [Text around the value](text.md#text-around-the-value) |
+| `icon`, `icon_after`, `icon_colors`, `center`, `end`, `no_wrap`, `copyable` | [Icons and alignment](text.md#icons-and-alignment) |
+| `colors`, `labels` | [Badges](badge.md) |
+| `size`, `round` | [Pictures](image.md) |
+| `editable_text`, `editable_number`, `editable_toggle`, `editable_select`, `allow_edit` | [Editing in the table](editable.md) |
+| `summarize` with `Summary::sum`, `avg`, `min`, `max`, `count` | [Totals below a column](../summaries.md) |
+| `component`, `props`, `part_key` | [Cells of your own](custom.md#cells-of-your-own) |
+| `can_sort`, `can_search` | [Data screens](../../advanced/data-screens.md) |
+<!-- /rust -->

@@ -7,9 +7,21 @@ import { after, test } from 'node:test';
 
 const work = mkdtempSync(join(tmpdir(), 'larakit-install-'));
 after(() => rmSync(work, { recursive: true }));
+// go and cargo stand-ins for the migrations roles install runs: they note their arguments in ran.txt and answer as
+// the app does, or as an app whose database doesn't answer when STUB_FAIL is set.
+const stubs = join(work, 'bin');
+mkdirSync(stubs);
+for (const name of ['go', 'cargo']) {
+  writeFileSync(join(stubs, name), '#!/bin/sh\necho "$0 $*" >> ran.txt\nif [ -n "$STUB_FAIL" ]; then echo "Error: connection refused" >&2; exit 1; fi\necho "2 migrations ran"\n', { mode: 0o755 });
+}
 const cli = (cwd, ...args) => {
   if (args[0] === 'install') args.push('--scaffold-only');
-  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const env = args[0] === 'roles' ? { ...process.env, PATH: `${stubs}:${process.env.PATH}` } : process.env;
+  if (args.includes('--fail')) {
+    args.splice(args.indexOf('--fail'), 1);
+    env.STUB_FAIL = '1';
+  }
+  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env });
   return { code: r.status, out: r.stdout + r.stderr };
 };
 const read = (dir, file) => readFileSync(join(dir, file), 'utf8');
@@ -91,11 +103,16 @@ test('Go: "no" to roles leaves no roles, and they can come later and go again', 
 
   const on = cli(dir, 'roles', 'install', '--super', '7', '--yes');
   assert.equal(on.code, 0, on.out);
+  // The tables of the roles are made right away: a panel with roles and no tables answers 500.
+  assert.match(on.out, /Migrated: 2 migrations ran\./);
+  assert.match(read(dir, 'ran.txt'), /\/go run \. migrate\n$/);
   assert.match(read(dir, 'admin/admin.go'), /SuperAdmins: \[\]string\{"7"\}/);
   assert.match(read(dir, 'admin/admin.go'), /\treturn p\.RolesScreen\(\)\n/);
   const withScreen = read(dir, 'admin/admin.go');
   assert.match(cli(dir, 'roles', 'install', '--yes').out, /installed already/);
   assert.equal(read(dir, 'admin/admin.go'), withScreen);
+  // Nothing changed, so nothing ran.
+  assert.equal(read(dir, 'ran.txt').split('\n').filter(Boolean).length, 1);
 
   // Roles that an older larakit turned on, without the screen, get only the screen.
   writeFileSync(join(dir, 'admin/admin.go'), withScreen.replace('\tp := &larakit.Panel{', '\treturn &larakit.Panel{').replace(/\t\/\/ The Roles screen[^\n]*\n\treturn p\.RolesScreen\(\)\n/, ''));
@@ -110,6 +127,32 @@ test('Go: "no" to roles leaves no roles, and they can come later and go again', 
   assert.match(off.out, /tables .* stay/);
   assert.equal(read(dir, 'admin/admin.go'), without);
   assert.match(cli(dir, 'roles', 'remove', '--yes').out, /not installed/);
+});
+
+test('roles install says how to make the tables when it does not, or cannot, migrate', () => {
+  const dir = project('go');
+  assert.equal(cli(dir, 'install', '--no-roles', '--yes').code, 0);
+  const skipped = cli(dir, 'roles', 'install', '--super', '1', '--yes', '--no-migrate');
+  assert.equal(skipped.code, 0, skipped.out);
+  assert.match(skipped.out, /Run go run \. migrate before you open the panel/);
+  assert.ok(!existsSync(join(dir, 'ran.txt')));
+
+  const other = project('rust');
+  assert.equal(cli(other, 'install', '--no-roles', '--yes').code, 0);
+  const failed = cli(other, 'roles', 'install', '--super', '1', '--yes', '--fail');
+  assert.equal(failed.code, 1, failed.out);
+  assert.match(failed.out, /Can't connect to the database\. Check DB_\* in \.env\./);
+  assert.match(failed.out, /Run cargo run -- migrate before you open the panel/);
+  // The panel file keeps its roles: running the migrations is what is left.
+  assert.match(read(other, 'src/admin.rs'), /\.roles_screen\(\)/);
+
+  // In production it asks, and without anyone to answer it leaves the migrations to you, unless --migrate.
+  const prod = project('go', { '.env': 'APP_ENV=production\n' });
+  assert.equal(cli(prod, 'install', '--no-roles', '--yes').code, 0);
+  assert.match(cli(prod, 'roles', 'install', '--super', '1', '--yes').out, /Run go run \. migrate/);
+  assert.ok(!existsSync(join(prod, 'ran.txt')));
+  assert.equal(cli(prod, 'roles', 'remove', '--yes').code, 0);
+  assert.match(cli(prod, 'roles', 'install', '--super', '1', '--yes', '--migrate').out, /Migrated/);
 });
 
 test('Go: an application with packages keeps them', () => {
@@ -166,6 +209,7 @@ test('Rust: providers that are there already keep their place', () => {
   assert.doesNotMatch(read(dir, 'src/admin.rs'), /roles\(/);
   const without = read(dir, 'src/admin.rs');
   assert.equal(cli(dir, 'roles', 'install', '--super', '1', '--yes').code, 0);
+  assert.match(read(dir, 'ran.txt'), /\/cargo run --quiet -- migrate\n$/);
   const on = read(dir, 'src/admin.rs');
   assert.match(on, /\.super_admins\(\["1"\]\)\)\n[^\n]*\n {8}\.roles_screen\(\)\n/);
   assert.match(cli(dir, 'roles', 'install', '--yes').out, /installed already/);
@@ -203,10 +247,10 @@ test('only a Laravel project, and only good answers', () => {
   assert.match(cli(work, 'install', '--yes').out, /not a Laravel Go or Rust project/);
   assert.match(cli(project('go'), 'install', '--path', 'admin', '--yes').out, /can't be the panel's address/);
   // The first admin is the super admin: install has no --super, roles install still does.
-  assert.match(cli(project('go'), 'install', '--roles', '--super', '1', '--yes').out, /Unknown command or option/);
+  assert.match(cli(project('go'), 'install', '--roles', '--super', '1', '--yes').out, /Unknown option --super for larakit install/);
   assert.match(cli(project('go'), 'roles', 'install', '--super', 'a"b', '--yes').out, /can't be a user id/);
-  assert.match(cli(project('go'), 'install', '--roles', '--no-roles').out, /Unknown command or option/);
-  assert.match(cli(project('go'), 'install', '--module', 'x').out, /Unknown command or option/);
+  assert.match(cli(project('go'), 'install', '--roles', '--no-roles').out, /can't go together/);
+  assert.match(cli(project('go'), 'install', '--module', 'x').out, /Unknown option --module for larakit install/);
 });
 
 test('Without the User model of a new application, the panel has no user menu', () => {
@@ -222,8 +266,8 @@ test('the frontend gets @larakit/*, the pages, larakit() in app.tsx and the them
   const dir = project('go');
   assert.equal(cli(dir, 'install', '--no-roles', '--yes').code, 0);
   const pkg = JSON.parse(read(dir, 'package.json'));
-  assert.equal(pkg.dependencies['@larakit/core'], '^0.5.1');
-  assert.equal(pkg.dependencies['@larakit/react'], '^0.5.1');
+  assert.equal(pkg.dependencies['@larakit/core'], '^0.5.2');
+  assert.equal(pkg.dependencies['@larakit/react'], '^0.5.2');
   assert.deepEqual(Object.keys(pkg.dependencies), Object.keys(pkg.dependencies).toSorted());
   assert.match(read(dir, 'package.json'), /^ {4}"private": true,$/m);
   for (const [page, name] of [['Dashboard', 'Dashboard'], ['Page', 'Page'], ['Profile', 'Profile'], ['Error', 'Error'], ['Resource/Index', 'ResourceIndex'], ['Auth/Login', 'Login'], ['Auth/ForgotPassword', 'ForgotPassword'], ['Auth/ResetPassword', 'ResetPassword']]) {
@@ -266,10 +310,10 @@ test('--dry-run lists what would change and runs nothing', () => {
   const dir = project('go');
   const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'install', '--dry-run', '--roles', '--admin-email', 'ada@example.com'], { cwd: dir, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /┌ {2}Larakit 0\.5\.1 · Laravel Go · dry run/);
+  assert.match(r.stdout, /┌ {2}Larakit 0\.5\.2 · Laravel Go · dry run/);
   assert.match(r.stdout, /◇ {2}These files would change\n│ {2}create {2}admin\/admin\.go\n│ {2}change {2}bootstrap\/app\.go\n│ {2}change {2}package\.json/);
   assert.match(r.stdout, /create {2}resources\/js\/pages\/larakit\/Dashboard\.tsx/);
-  assert.match(r.stdout, /◇ {2}These commands would run\n│ {2}go get github\.com\/larakitdev\/larakit-go@v0\.5\.1\n│ {2}npm install\n│ {2}go build \.\n│ {2}npm run build\n│ {2}go run \. migrate\n│ {2}go run \. larakit:user --name "[^"]*" --email ada@example\.com/);
+  assert.match(r.stdout, /◇ {2}These commands would run\n│ {2}go get github\.com\/larakitdev\/larakit-go@v0\.5\.2\n│ {2}npm install\n│ {2}go build \.\n│ {2}npm run build\n│ {2}go run \. migrate\n│ {2}go run \. larakit:user --name "[^"]*" --email ada@example\.com/);
   assert.match(r.stdout, /└ {2}Dry run: nothing changed\./);
   assert.equal(existsSync(join(dir, 'admin')), false);
   assert.equal(existsSync(join(dir, '.larakit-install.lock')), false);

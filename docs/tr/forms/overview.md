@@ -1,0 +1,235 @@
+---
+title: Formlar
+description: Kayıtları, girdisi sunucuda doğrulanan ve bölümler, sekmeler ve ızgaralarla düzenlenen bir formla oluşturun ve düzenleyin.
+---
+
+# Formlar
+
+Form, bir ekranın kayıtlarını oluşturur ve düzenler. Bir ekrana form verdiğinizde listesine bir New butonu, her
+satırına da bir Edit butonu gelir. Sunucu, yazılanları sizin doğrulama kurallarınızla kontrol eder, hataları
+alanların altında gösterir ve kaydı saklar.
+
+<img alt="Demo mağazanın bölümleri, bir toggle'ı ve dosya bırakma alanı olan bir düzenleme formu" src="../../images/form.png">
+
+Bütün alan türleri [alanlar](fields/overview.md) sayfasında. Select'lerin [kendi sayfası](selects/overview.md) var,
+[dosya yüklemelerinin](file-uploads.md) de öyle.
+
+## Bir form
+
+Bir formun iki parçası vardır: kullanıcıların gördüğü alanlar ve doğrulama kurallarınızı taşıyan bir input tipi.
+Aşağıda blog yazılarının bütün ekranı var, üç bölümlü bir formla birlikte:
+
+```go
+// admin/posts.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+
+	"app/models"
+)
+
+// Posts, blog yazılarının ekranıdır; yazmak ve düzenlemek için bir formu vardır.
+func Posts() *larakit.Resource[models.Post] {
+	return larakit.For[models.Post]("posts", "Posts").Icon("file").
+		Columns(
+			larakit.Text("title", "Title"),
+			larakit.Badge("status", "Status").Colors(map[string]string{"draft": "warning", "published": "success"}),
+		).
+		Form(fillPost,
+			larakit.Section("Post",
+				larakit.TextInput("title", "Title").Required().MaxLength(120),
+				larakit.TextInput("slug", "Slug").Helper("The end of the post's address."),
+				larakit.Textarea("body", "Body").Rows(10),
+			),
+			larakit.Section("Publishing",
+				larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
+				larakit.DateTimePicker("published_at", "Published at").VisibleWhen("status", "published"),
+				larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
+				larakit.SelectFrom[models.Category]("category_id", "Category", "name", nil).Clearable(),
+				larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil),
+				larakit.Toggle("featured", "Featured"),
+			).Columns(2),
+			larakit.Section("Cover",
+				larakit.FileUpload("cover", "Cover").Image().MaxSize(2048),
+			).Collapsed(),
+		)
+}
+
+// fillPost, doğrulanmış girdiyi yazıya kopyalar: yeni bir yazıya ya da düzenlenen yazıya.
+func fillPost(in models.PostInput, p *models.Post) {
+	p.Title, p.Slug, p.Body = in.Title, in.Slug, in.Body
+	p.Status, p.PublishedAt = in.Status, in.PublishedAt
+	p.UserID, p.CategoryID = in.UserID, in.CategoryID
+	p.Featured, p.Cover = in.Featured, in.Cover
+	p.Tags = larakit.Related[models.Tag](in.Tags)
+}
+```
+
+```rust
+// src/admin/posts.rs
+use larakit::{
+    Resource, badge, date_time_picker, file_upload, items, section, select, select_from,
+    select_many, text, text_input, textarea, toggle,
+};
+use laravel::model::{create, update};
+
+use crate::models::{Category, Post, PostInput, Tag, User};
+
+/// Blog yazılarının ekranı; yazmak ve düzenlemek için bir formu vardır.
+pub fn posts() -> Resource<Post> {
+    Resource::new("posts", "Posts", || Post::query().with(Post::tags))
+        .icon("file")
+        .columns([
+            text("title", "Title", |p: &Post| p.title.clone()),
+            badge("status", "Status", |p: &Post| p.status.clone())
+                .colors([("draft", "warning"), ("published", "success")]),
+        ])
+        .form(
+            items![
+                section(
+                    "Post",
+                    items![
+                        text_input("title", "Title", |p: &Post| p.title.clone())
+                            .required()
+                            .max_length(120),
+                        text_input("slug", "Slug", |p: &Post| p.slug.clone())
+                            .helper("The end of the post's address."),
+                        textarea("body", "Body", |p: &Post| p.body.clone()).rows(10),
+                    ],
+                ),
+                section(
+                    "Publishing",
+                    items![
+                        select("status", "Status", &["draft", "published"], |p: &Post| {
+                            p.status.clone()
+                        })
+                        .default_value("draft")
+                        .required(),
+                        date_time_picker("published_at", "Published at", |p: &Post| {
+                            p.published_at.as_ref().map(|t| t.to_string())
+                        })
+                        .visible_when("status", "published"),
+                        select_from("user_id", "Author", User::query, User::name, |p: &Post| {
+                            p.user_id
+                        })
+                        .required(),
+                        select_from(
+                            "category_id",
+                            "Category",
+                            Category::query,
+                            Category::name,
+                            |p: &Post| p.category_id,
+                        )
+                        .clearable(),
+                        select_many("tags", "Tags", Tag::query, Tag::name, |p: &Post| {
+                            p.tags.iter().map(|t| t.id).collect()
+                        }),
+                        toggle("featured", "Featured", |p: &Post| p.featured),
+                    ],
+                )
+                .columns(2),
+                section(
+                    "Cover",
+                    [file_upload("cover", "Cover", |p: &Post| p.cover.clone())
+                        .image()
+                        .max_size(2048)],
+                )
+                .collapsed(),
+            ],
+            create_post,
+            update_post,
+        )
+}
+
+/// Doğrulanmış girdiden yeni bir yazı oluşturur.
+async fn create_post(input: PostInput) -> laravel::Result<Post> {
+    let post = create!(Post {
+        title: input.title,
+        slug: input.slug,
+        body: input.body,
+        status: input.status,
+        published_at: input.published_at,
+        user_id: input.user_id,
+        category_id: input.category_id,
+        featured: input.featured,
+        cover: input.cover,
+    })
+    .await?;
+    post.tags().sync(input.tags).await?;
+    Ok(post)
+}
+
+/// Düzenlenen yazıyı değiştirir.
+async fn update_post(mut post: Post, input: PostInput) -> laravel::Result<Post> {
+    update!(post {
+        title: input.title,
+        slug: input.slug,
+        body: input.body,
+        status: input.status,
+        published_at: input.published_at,
+        user_id: input.user_id,
+        category_id: input.category_id,
+        featured: input.featured,
+        cover: input.cover,
+    })
+    .await?;
+    post.tags().sync(input.tags).await?;
+    Ok(post)
+}
+```
+
+<!-- go -->
+`PostInput`, `app/models` içindeki input struct'ıdır ve [Laravel Go](https://laravel.com/go)'nun her yerinde olduğu
+gibi bir `Rules()` metodu vardır. `Form` bir `fill` fonksiyonu ve alanları alır. Larakit girdiyi doğrular, `fill`
+onu modele kopyalar ve Larakit modeli kaydeder.
+<!-- /go -->
+<!-- rust -->
+`PostInput`, `crate::models` içinde `#[validate]` kuralları olan bir `#[laravel::input]` struct'ıdır. `.form`
+alanları, bir `create` fonksiyonunu ve bir `update` fonksiyonunu alır. Larakit girdiyi doğrular; ardından `create`
+ondan kaydı oluşturur ya da `update` düzenlenen kaydı değiştirir. Her alan değerini modelden bir closure ile okur.
+<!-- /rust -->
+
+Tarayıcıda `/admin/posts` adresini açın. Listede bir New butonu, her satırda da bir Edit butonu vardır. New, bir
+dialog içinde boş bir form açar; Draft baştan seçilidir. Edit aynı formu yazının değerleriyle açar. Kapak bölümü biri
+açana kadar kapalı durur, tarih alanı da ancak durum Published olduğunda görünür.
+
+Bir alanın anahtarı, formun gönderdiği JSON'daki değerin adıdır; bu yüzden input'taki bir alanla eşleşir.
+<!-- go -->
+Aynı zamanda modelin bir sütunu da olmalıdır, çünkü Larakit alanın değerini oradan okur: `"user_id"`, `UserID`'yi
+okur. İstisnalar hiç okunmayan [parola](fields/text-input.md#parolalar) alanı ve anahtarı bir ilişki olan
+[çoka çok select](selects/relations.md#oka-ok)'tir.
+<!-- /go -->
+<!-- rust -->
+Değeri closure okuduğu için anahtarın bir sütun olması gerekmez.
+<!-- /rust -->
+
+Input'ta formun bir alanını karşılayan alan yoksa panel açılmaz, çünkü o alana yazılan hiçbir zaman kaydedilmezdi.
+Hata alanın adını söyler.
+<!-- go -->
+Input'taki bir alan `json` etiketindeki anahtarı, etiketi yoksa Go'daki adını karşılar: `Title string`, `"title"`'ı
+değil `"Title"`'ı karşılar.
+<!-- /go -->
+<!-- rust -->
+Input'taki bir alan kendi adını ya da `#[serde(rename)]`'in verdiği adı karşılar.
+<!-- /rust -->
+Kimsenin değiştiremediği bir alanın, örneğin iki formda da kilitli olanın, input'ta karşılığı olması gerekmez.
+
+Bir alanın "zorunlu", en fazla uzunluk ya da en küçük değer gibi seçenekleri yalnızca tarayıcıda işe yarar. Alanı
+işaretler ve form gönderilmeden önce bariz hataları yakalarlar, ama herkes tarayıcı olmadan da istek gönderebilir.
+Neyin geçerli olduğuna sizin kurallarınız karar verir.
+
+Formu olmayan bir ekran salt okunurdur: New ve Edit butonları yoktur.
+
+## Kendi bileşenleriniz
+
+Bir alan ya da grup, <!-- go -->`Component(name)`<!-- /go --><!-- rust -->`component(name)`<!-- /rust --> ile uygulamanızın bir React bileşeni tarafından çizilebilir
+ve sizin verilerinizi props olarak alabilir. Bütün formların görünüşünü değiştirmek için `form`, `field`, `section`, `tabs`, `modal` ya da `button` layout parçalarını değiştirin.
+İkisi de [layout parçaları](../styling/layout-parts.md) sayfasında.
+
+## Sırada ne var
+
+- [Alanlar](fields/overview.md): bütün alan türleri ve seçenekleri.
+- [Select'ler ve ilişkiler](selects/overview.md): seçenekler, arama, belongs-to ve çoka çok.
+- [Dosya yüklemeleri](file-uploads.md): dosyalar ve resimler.
+- [Aksiyonlar](../actions/overview.md): tek bir iş yapan, kendine ait küçük bir formu olan butonlar.
