@@ -22,7 +22,7 @@ Ardından her adımı, çalışırken bir spinner ile gösterir:
 
 <!-- go -->
 ```text
-┌  Larakit 0.5.2 · Laravel Go
+┌  Larakit 0.5.3 · Laravel Go
 │
 ◆  Larakit added          go.mod · @larakit/core · @larakit/react
 ◆  Panel created          admin/admin.go
@@ -36,7 +36,7 @@ Ardından her adımı, çalışırken bir spinner ile gösterir:
 <!-- /go -->
 <!-- rust -->
 ```text
-┌  Larakit 0.5.2 · Laravel Rust
+┌  Larakit 0.5.3 · Laravel Rust
 │
 ◆  Larakit added          Cargo.toml · @larakit/core · @larakit/react
 ◆  Panel created          src/admin.rs
