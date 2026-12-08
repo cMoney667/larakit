@@ -28,7 +28,7 @@ void createInertiaApp({ serverHead: true });
 
 Removed in 0.5 (don't suggest them): the embedded React UI and "no Node, no build step", `#/...` hash addresses (old bookmarks are still redirected), Go `Panel.Favicon` / Rust `.favicon(...)` (put a `<link rel="icon">` in the root view), `Theme.Stylesheets` / `Theme { stylesheets }` (`@import` your CSS in `app.css`), `Plugin.Files` / `.files(...)` and `script`/`style` in `larakit.json` (plugins have a `ui` folder), Go `Login`/`Logout` and Rust `.login()`/`.logout::<U>()` (one `Auth` / `.auth(...)` setting), `DefaultCSP` / `larakit::CSP`, the `X-Larakit-As` / `X-Larakit-Tenant` headers and Go's `?tenant=` (role preview and tenant live in the session), `GET {path}/api/auth`, `npx larakit hooks publish`, `api.hook` script plugins. Response compression is the proxy's or framework's job, not Larakit's.
 
-Docs: https://larakit.com/docs (each page in a Go and a Rust edition, e.g. `https://larakit.com/docs/latest/go/panel/frontend` or `.../latest/rust/panel/frontend`).
+Docs: https://larakit.com/docs (each page in a Go and a Rust edition, e.g. `https://larakit.com/docs/latest/go/styling/frontend` or `.../latest/rust/styling/frontend`).
 
 ## Which Specialized Skill Do You Need?
 
@@ -142,7 +142,7 @@ Larakit enforces defense-in-depth on the server — UI hiding (`VisibleWhen`, `A
 2. **Security Headers; CSP is the app's (0.5):**
    - Every answer of the panel (its path, everything under it, and its own sign-in page; pages, JSON, redirects, error pages, whoever drew them) gets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `X-Robots-Tag: noindex`, unless the answer already has the header. Every `{p}/api/*` answer gets `Cache-Control: no-store`. Larakit appends this global middleware itself (checked by `protocol/conformance/headers.json`); nothing to configure.
    - No default Content-Security-Policy: `DefaultCSP` (Go) / `larakit::CSP` (Rust) are gone. The pages are drawn by the app's root view + Vite bundle, so the policy is the app's. Opt in with `Panel.CSP` (Go) / `.csp(policy)` (Rust): then every panel answer carries it. A policy set by the app's own middleware (e.g. a Vite nonce policy via `vite.WithCSPNonce` / `view::use_csp_nonce`) wins. `"-"` has no special meaning any more.
-   - `larakit:doctor` warns in production when `Panel.CSP` / `.csp(...)` is empty; it can't see a policy set by middleware or a proxy. The recommended policy for a built Vite + Inertia + SSR app, and a nonce policy that also works with Vite's dev server, are at https://larakit.com/docs/latest/go/security (or `/rust/security`).
+   - `larakit:doctor` warns in production when `Panel.CSP` / `.csp(...)` is empty; it can't see a policy set by middleware or a proxy. The recommended policy for a built Vite + Inertia + SSR app, and a nonce policy that also works with Vite's dev server, are at https://larakit.com/docs/latest/go/advanced/security (or `/rust/advanced/security`).
 3. **Layered Server Authorization:**
    - Panel gate (`Panel.Can` / `Panel.Roles`) checks named permissions (`posts.view`, `posts.create`, `posts.update`, `posts.action.publish`, `topbar.action.sync`, `hook.action.purge`, `widget.overview`, `page.settings`, `notifications`) **before** resource/action/field callbacks (`AllowView`, `AllowViewRecord`, `AllowCreate`, `AllowUpdate`, `AllowDelete`, `Action.Authorize`, `Field.AllowSee`, `Field.AllowChange`). Both must agree.
 4. **Server-Side Field Guarding & File Ownership:**

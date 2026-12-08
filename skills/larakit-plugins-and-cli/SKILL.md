@@ -179,7 +179,7 @@ a `ui` changed without a new version, or whether the import reaches `larakit({ p
 
 ## 5. Content Security Policy (CSP) Rules
 
-- **No default CSP (0.5):** Larakit sends no Content-Security-Policy unless the panel sets `Panel.CSP` (Go) / `.csp(policy)` (Rust); then every answer of the panel carries it. A policy the app's own middleware sets wins. The recommended policy for a built Vite + Inertia + SSR app (and a nonce policy that also works with Vite's dev server) is in `docs/security.md`.
+- **No default CSP (0.5):** Larakit sends no Content-Security-Policy unless the panel sets `Panel.CSP` (Go) / `.csp(policy)` (Rust); then every answer of the panel carries it. A policy the app's own middleware sets wins. The recommended policy for a built Vite + Inertia + SSR app (and a nonce policy that also works with Vite's dev server) is in `docs/advanced/security.md`.
 - **Plugin code:** A plugin's copied `ui` is bundled by the app's own Vite, so the app's policy covers it like the rest.
 - **Stylesheet warning:** `npx larakit plugin test` warns if the `ui` folder's CSS loads external URLs (e.g. `https://...` fonts/imports), because a policy the app sets may block them; widen `font-src`/`style-src` for the host you need.
 - `larakit:doctor` warns in production when the panel has no CSP of its own; it can't see one set by middleware or a proxy.
