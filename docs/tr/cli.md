@@ -371,9 +371,9 @@ Sunucu dosyası `src/admin/<snake>.rs` dosyasıdır, örneğin `src/admin/blog_p
 | `widget` | `pub fn widget() -> Widget`: `{"value": 0}` gönderen bir `component_widget` | `resources/js/larakit/components/widgets/BlogPost.tsx` değeri gösterir |
 | `widget --stats` | `pub fn widget() -> Widget`: Larakit'in çizdiği, değiştirilecek tek sayılı bir istatistik widget'ı | Yok |
 
-`larakit install` ile oluşturulmuş `src/admin.rs` dosyasında komut `mod blog_post;` satırını ekler; bir sayfayı
-`.page(blog_post::page())` ile, bir widget'ı da `.dashboard([...])` içinde kaydeder. Bir kaynak için eklenecek `mod`
-satırını ve `.screen(...)` çağrısını yazdırır.
+`larakit install` ile oluşturulmuş `src/admin.rs` dosyasında komut `mod blog_post;` satırını ekler; bir kaynağı
+`.screen(blog_post::resource())` ile, bir sayfayı `.page(blog_post::page())` ile, bir widget'ı da `.dashboard([...])`
+içinde kaydeder. `install` ile oluşturulmamış bir panel dosyası için eklenecek satırları yazdırır.
 <!-- /rust -->
 
 Sayfanın bileşeni her [kendi sayfanızın](panel/pages.md) prop'larını alır: sunucunun load fonksiyonunun gönderdiği
