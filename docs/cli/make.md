@@ -43,9 +43,9 @@ The server file is `src/admin/<snake>.rs`, such as `src/admin/blog_post.rs`:
 | `widget` | `pub fn widget() -> Widget`: a `component_widget` that sends `{"value": 0}` | `resources/js/larakit/components/widgets/BlogPost.tsx` shows the value |
 | `widget --stats` | `pub fn widget() -> Widget`: a stats widget with one number to replace, drawn by Larakit | None |
 
-In the `src/admin.rs` that `larakit install` made, the command adds the `mod blog_post;` line and registers a page
-with `.page(blog_post::page())` and a widget in `.dashboard([...])`. For a resource, it prints the `mod` line and the
-`.screen(...)` to add.
+In the `src/admin.rs` that `larakit install` made, the command adds the `mod blog_post;` line and registers a
+resource with `.screen(blog_post::resource())`, a page with `.page(blog_post::page())` and a widget in
+`.dashboard([...])`. For a panel file that `install` didn't make, it prints the lines to add.
 <!-- /rust -->
 
 The page's component gets the props of every [page of your own](../configuration/pages.md): `data`, what the server's load

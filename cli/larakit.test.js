@@ -347,6 +347,18 @@ pub fn panel() -> Panel {
   assert.match(readFileSync(panelPath, 'utf8'), /\.page\(settings::page\(\)\)/);
   assert.equal(readFileSync(settingsPath, 'utf8'), settings);
 
+  // A resource goes on the panel as a screen, as a page does, and only once.
+  const rustCustomer = run(rustApp, 'resource', 'Customer');
+  assert.equal(rustCustomer.code, 0, rustCustomer.out);
+  assert.match(rustCustomer.out, /Registered in src\/admin\.rs/);
+  const withCustomer = readFileSync(panelPath, 'utf8');
+  assert.match(withCustomer, /^\/\/! Admin panel\.\nmod customer;/);
+  assert.match(withCustomer, /is_some\(\)\)\n {8}\.screen\(customer::resource\(\)\)\n/);
+  const again = run(rustApp, 'resource', 'Customer');
+  assert.equal(again.code, 0, again.out);
+  assert.match(again.out, /Already registered/);
+  assert.equal(readFileSync(panelPath, 'utf8'), withCustomer);
+
   writeFileSync(panelPath, 'pub fn panel() -> Panel { custom_panel() }\n');
   const fallback = run(rustApp, 'page', 'Help');
   assert.equal(fallback.code, 0, fallback.out);

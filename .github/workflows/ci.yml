@@ -46,7 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { lang: go, toolchain: '1.27.3', local: '0' }
+          - { lang: go, toolchain: '1.27.4', local: '0' }
           - { lang: go, toolchain: '1.27.x', local: '1' }
           - { lang: rust, toolchain: '1.99.0', local: '0' }
           - { lang: rust, toolchain: stable, local: '1' }

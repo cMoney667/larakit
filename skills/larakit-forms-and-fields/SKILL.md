@@ -50,6 +50,12 @@ posts
     )
 ```
 
+**The input must take every field.** `Panel.Check` / `panel.check()` fails when `In` has no field for a form field's key
+(resource forms and page forms), because what is typed in it would never be saved. Go matches the `json` tag, or the Go
+name when there is none (`Title string` takes `"Title"`, not `"title"`); Rust matches the serde name (after `rename` /
+`rename_all`; an input with `#[serde(flatten)]` is not checked). Fields disabled on both forms (`Disabled()` /
+`.disabled()`) and the roles field are skipped.
+
 ---
 
 ## 2. All 21 Field Types
