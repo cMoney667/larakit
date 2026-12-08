@@ -24,6 +24,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   the field. What was typed in such a field was dropped without a word: in Go, a field without a `json` tag takes its
   Go name, so `Title string` never got `"title"`. This covers the forms of resources and pages; a field disabled on
   both forms, and the roles field, need no place in the input.
+- The `larakit` crate, the stars plugin and the Rust project `larakit install` makes need `serde_json` 1.0.157, which
+  fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 (a stack overflow on untrusted JSON) and RUSTSEC-2026-0659.
 - `npx larakit doctor` and `upgrade` say to run `npx larakit@latest upgrade` when `@larakit/*` and the server
   package differ. They said to install the npm packages at the server's version, which could mean going back.
 - `npx larakit upgrade` stops when `@larakit/react` is newer than the command, as it did for the server package. It
