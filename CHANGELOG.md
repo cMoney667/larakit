@@ -12,6 +12,11 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Fixed
 
+- `npx larakit make resource` registers a Rust resource in the `src/admin.rs` that `larakit install` made, with
+  `mod <name>;` and `.screen(<name>::resource())`, as it does for pages and widgets and as Go does. It printed the lines
+  to add before.
+- The Go module, the stars plugin and the Go project `larakit install` makes need Go 1.27.4, which fixes a crash
+  in `net/http` (GO-2026-6859). The docs asked for it already; `go.mod` said 1.27.3.
 - `npx larakit roles install` runs the migrations that make the tables of the roles, as `install --roles` does, and
   says what to run when it doesn't. The panel answered 500 (`no such table: larakit_roles`) until you ran them
   yourself. `--no-migrate` leaves them to you; with `APP_ENV=production` it asks, or runs them with `--migrate`.
