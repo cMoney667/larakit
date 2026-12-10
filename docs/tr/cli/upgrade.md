@@ -99,7 +99,7 @@ geri getirir: "All changes were rolled back." Yükseltilmiş bir projede yeniden
 Proje yalnızca çalışan komutun sürümüne taşınır. Proje sunucu tarafında ya da `@larakit/react`'te zaten daha yeni
 bir Larakit'teyse komut durur ve `npx larakit@latest upgrade` çalıştırmanızı söyler.
 
-Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.5.3, Laravel 0.3 ister. Uygulama başka bir Laravel
+Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.5.4, Laravel 0.3 ister. Uygulama başka bir Laravel
 sürümündeyse komut hiçbir şeyi değiştirmeden durur ve önce Laravel'i yükseltmenizi söyler: agent'ınızdan Laravel'in
 upgrade skill'ini kullanmasını isteyin, sonra `npx larakit@latest upgrade`'i yeniden çalıştırın.
 

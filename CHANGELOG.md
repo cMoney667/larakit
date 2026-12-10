@@ -2,14 +2,19 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
-## Unreleased
+## 0.5.4 (2026-12-10)
+
+A security fix for the panel's forms, and a hook after sign-in. An application on 0.5.3 moves with
+`npx larakit@latest upgrade`, which changes no code.
+
+Thanks to @cMoney667 for reporting #43 and #45 and for fixing them in #44 and #46.
 
 ### Added
 
 - The panel's own sign-in pages take a hook that runs after a successful sign-in, once the session holds the user:
   Go `larakit.Auth[U]().OnSignIn(func(r *web.Request, user any) error)`, Rust
   `larakit::auth::<U>().on_sign_in(|request, user: U| async move { ... })`. An error from it signs the user back out
-  and fails the sign-in's response. Use it to record a user's last sign-in, for example.
+  and fails the sign-in's response. Use it to record a user's last sign-in, for example (#45).
 
 ### Fixed
 
@@ -26,6 +31,13 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   `go run . serve`, which starts no Vite.
 - Rust: when the sign-in hook fails and signing the user back out fails too, the response keeps the hook's error,
   with the other as its context, instead of only the sign-out's.
+- The Rust crate's lockfile moves serde past 1.0.229, which was yanked.
+
+### Docs
+
+- "Upgrading from 0.4" is now the Upgrade guide: one command for any new version, why it is `upgrade` and not
+  `install`, why `@latest`, and what each step does. The move from 0.4 to 0.5 is a section of it.
+- The examples of the CLI's output show its current look, from real runs on the Laravel Go and Rust starters.
 
 ## 0.5.3 (2026-12-09)
 
