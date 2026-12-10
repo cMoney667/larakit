@@ -25,8 +25,12 @@ npx larakit make page Authors
 **You should see:**
 
 ```text
-Created admin/authors.go (go page "authors") and resources/js/larakit/components/pages/Authors.tsx.
-Registered in admin/admin.go.
+┌   LARAKIT   Make  page Authors
+│
+✓  Created admin/authors.go (go page "authors") and resources/js/larakit/components/pages/Authors.tsx.
+✓  Next ─────────────────────────────────────────────────────╮
+│  Registered in admin/admin.go.                             │
+╰────────────────────────────────────────────────────────────╯
 ```
 
 The command wrote two files and added `Pages: []*larakit.Page{Authors()}` to the panel in `admin/admin.go`:
@@ -38,8 +42,12 @@ The command wrote two files and added `Pages: []*larakit.Page{Authors()}` to the
 **You should see:**
 
 ```text
-Created src/admin/authors.rs (rust page "authors") and resources/js/larakit/components/pages/Authors.tsx.
-Registered in src/admin.rs.
+┌   LARAKIT   Make  page Authors
+│
+✓  Created src/admin/authors.rs (rust page "authors") and resources/js/larakit/components/pages/Authors.tsx.
+✓  Next ─────────────────────────────────────────────────────╮
+│  Registered in src/admin.rs.                               │
+╰────────────────────────────────────────────────────────────╯
 ```
 
 The command wrote two files and added `mod authors;` and `.page(authors::page())` to the panel in `src/admin.rs`:

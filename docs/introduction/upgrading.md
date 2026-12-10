@@ -1,52 +1,97 @@
 ---
-title: Upgrading from 0.4
-description: Move a project from Larakit 0.4 to 0.5 with npx larakit@latest upgrade, and what changed in the API.
+title: Upgrade guide
+description: Move a project to a new Larakit version with npx larakit@latest upgrade, from a patch such as 0.5.3 to 0.5.4 to the move from 0.4 to 0.5.
 ---
 
-# Upgrading from 0.4
+# Upgrade guide
 
-Larakit 0.5 draws the panel with your application's own Inertia and React frontend, instead of a UI that came inside
-the package. This page moves a project that uses Larakit 0.4 to 0.5. One command does most of it; the tables at the
-end list every change, for what it leaves to you.
+A project's Larakit is three things that move together: <!-- go -->the Go module `github.com/larakitdev/larakit-go`<!-- /go --><!-- rust -->the `larakit` crate<!-- /rust -->, the npm
+packages `@larakit/core` and `@larakit/react`, and the files that [install](what-install-writes.md) copied into the
+project, such as the pages in `resources/js/pages/larakit/`. One command moves all of them to a new version, and
+changes your code where the new version needs it.
 
-## Before you start
+## Upgrade in one command
 
-- Commit your work. The upgrade's changes are then easy to see and to undo in git.
-- The application needs the React frontend that `laravel new` makes: a `package.json`, Vite, Inertia and React. See
-  [Introduction](overview.md#what-it-needs).
-- To see what would change first, without changing anything, run:
-
-```bash
-npx larakit@latest upgrade --dry-run
-```
-
-It lists the code changes, the files, the commands it would run, and the "Do this yourself" list.
-
-## Run the upgrade
-
-In the project's directory, run:
+In the project's directory, with your work committed, run:
 
 ```bash
 npx larakit@latest upgrade
 ```
 
-`@latest` runs the newest Larakit from npm, not an older copy that `npx` or `bunx` kept: the upgrade moves the
-project to the version of the command that runs.
+That is the whole upgrade from one version to the next, such as from 0.5.3 to 0.5.4. Then start the application
+again, with `laravel dev`, and commit what changed.
 
-It reads the version the project is on from <!-- go -->`go.mod`<!-- /go --><!-- rust -->`Cargo.toml`<!-- /rust -->, and warns when there are uncommitted
-changes. Then it shows each code change it will make, as file:line with the old and the new text, and asks
-"Continue?". After that it runs these steps:
+- **Nothing to update first.** `@latest` fetches the newest Larakit command from npm each time; the project keeps no
+  copy of it. With Bun, `bunx larakit@latest upgrade` does the same.
+- **Not `install`.** [install](../cli/install.md) sets up a project that has no Larakit yet. On a project that has
+  it, install changes no version: it says "Already there", builds, and runs the migrations.
+- **Always `@latest`.** Without it, `npx` may run a copy it kept from an earlier run, and the command moves the
+  project only as far as its own version. `npx larakit --version` shows which version runs.
+
+## Before you start
+
+- Commit your work. The upgrade's changes are then easy to see and to undo in git. With uncommitted changes, the
+  command warns first.
+- Larakit moves with Laravel's minor version: Larakit 0.5 needs Laravel 0.3. When a new Larakit needs a newer
+  Laravel, upgrade Laravel first (ask your agent to use Laravel's upgrade skill, or follow Laravel's upgrade guide),
+  then run the command. On another Laravel version it stops before it changes anything, and says so.
+- To see what would change, without changing anything, run:
+
+```bash
+npx larakit@latest upgrade --dry-run
+```
+
+It lists the files, the commands it would run, the code changes and the "Do this yourself" list.
+
+## What the command does
+
+It reads the version the project is on from <!-- go -->`go.mod`<!-- /go --><!-- rust -->`Cargo.toml`<!-- /rust -->. When the new version changes code, it
+shows each change as file:line with the old and the new text, and asks "Continue?". Then it runs these steps, each
+only when there is something to do:
 
 1. **Packages updated**: <!-- go -->the Go module<!-- /go --><!-- rust -->the crate<!-- /rust -->, `@larakit/core` and `@larakit/react` move to the command's version together.
 2. **Code updated**: the code changes you saw.
-3. **Frontend ready**: what [install](what-install-writes.md#the-frontend) adds to the frontend: the pages in
-   `resources/js/pages/larakit/`, `larakit()` in `resources/js/app.tsx` and the styles in `resources/css/app.css`.
+3. **Frontend ready**: what [install](what-install-writes.md#the-frontend) adds to the frontend, where something is
+   missing.
 4. **Copies refreshed**: the copied pages and the copies of plugins' `ui` folders are written again. A copy you
    changed is kept, with the new one beside it as `<name>.new`.
-5. **Built**: the application and the frontend are built, and `npx larakit doctor` runs.
+5. **Built**: the application and the frontend are built.
+6. **Doctor**: `npx larakit doctor` checks the project.
 
-At the end it prints the "Do this yourself" list, each item with its file and line. When a step or the build fails,
-it puts every file back: "All changes were rolled back." Running it again on an upgraded project changes nothing.
+From 0.5.3 to 0.5.4 only the packages move:
+
+<!-- go -->
+```text
+┌   LARAKIT   Larakit 0.5.3 → 0.5.4 · Laravel Go
+│
+✓  Packages updated         larakit-go 0.5.4 · @larakit/* 0.5.4
+│  Already there: the frontend.
+✓  Built                    3.33s
+✓  Doctor                   no problems
+│
+✓  Upgraded to 0.5.4 ────────────────────────────────────────╮
+│  Everything is up to date on Larakit 0.5.4.                │
+╰────────────────────────────────────────────────────────────╯
+```
+<!-- /go -->
+<!-- rust -->
+```text
+┌   LARAKIT   Larakit 0.5.3 → 0.5.4 · Laravel Rust
+│
+✓  Packages updated         larakit 0.5.4 · @larakit/* 0.5.4
+│  Already there: the frontend.
+✓  Built                    10.87s
+✓  Doctor                   no problems
+│
+✓  Upgraded to 0.5.4 ────────────────────────────────────────╮
+│  Everything is up to date on Larakit 0.5.4.                │
+╰────────────────────────────────────────────────────────────╯
+```
+<!-- /rust -->
+
+When a step or the build fails, it puts every file back: "All changes were rolled back." Running it again on an
+upgraded project changes nothing. What it leaves to you comes at the end as "Do this yourself", each item with its
+file and line.
 
 | Option | What it does |
 |---|---|
@@ -57,9 +102,16 @@ it puts every file back: "All changes were rolled back." Running it again on an 
 | `--local path` | Uses a Larakit checkout on this computer in place of the published packages |
 | `--lang go`, `--lang rust` | The project's language, when a project has both |
 
-[The command line](../cli/upgrade.md) shows an example run.
+[The command line](../cli/upgrade.md) has more on each option.
 
-### What it changes for you
+## From 0.4 to 0.5
+
+Larakit 0.5 draws the panel with your application's own Inertia and React frontend, instead of a UI that came inside
+the package. The same command moves a project from 0.4 to 0.5. The application needs the React frontend that
+`laravel new` makes: a `package.json`, Vite, Inertia and React. See [Introduction](overview.md#what-it-needs). The
+tables below list every change, for what the command leaves to you.
+
+### What the command changes
 
 <!-- go -->
 | 0.4 | 0.5 |
@@ -118,11 +170,11 @@ The command changes code only where it is sure. These are left to you, and liste
 
 Then run `laravel dev`, open the panel, and run `npx larakit doctor` once more.
 
-## What changed
+### Everything that changed
 
 Every change from 0.4 to 0.5, for code the command can't change, such as code outside the panel file.
 
-### The panel
+#### The panel
 
 <!-- go -->
 | 0.4 | 0.5 |
@@ -145,7 +197,7 @@ Every change from 0.4 to 0.5, for code the command can't change, such as code ou
 | `Plugin::files(...)` | Removed: a plugin draws with a `ui` folder |
 <!-- /rust -->
 
-### The frontend
+#### The frontend
 
 | 0.4 | 0.5 |
 |---|---|
@@ -157,7 +209,7 @@ Every change from 0.4 to 0.5, for code the command can't change, such as code ou
 | `hooks publish` | Gone: fill a hook from the server, or from a plugin's `ui`. See [Topbar & render hooks](../styling/render-hooks.md) |
 | `theme publish` writing `public/css/panel.css` | `theme publish` writes `resources/css/larakit-theme.css`, imported from `app.css` |
 
-### Plugins
+#### Plugins
 
 | 0.4 | 0.5 |
 |---|---|
@@ -169,7 +221,7 @@ Every change from 0.4 to 0.5, for code the command can't change, such as code ou
 
 [Plugins](../plugins/using.md) has the whole plugin format.
 
-### Requests and headers
+#### Requests and headers
 
 | 0.4 | 0.5 |
 |---|---|
@@ -177,7 +229,7 @@ Every change from 0.4 to 0.5, for code the command can't change, such as code ou
 | `X-Larakit-Tenant: id` or `?tenant=id` | `POST {panel}/tenant` with `{tenant}`, kept in the session |
 | `GET {panel}/api/auth` | The `auth` prop of the sign-in pages |
 
-### The command line
+#### The command line
 
 | 0.4 | 0.5 |
 |---|---|

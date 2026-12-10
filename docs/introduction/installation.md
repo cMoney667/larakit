@@ -117,30 +117,48 @@ Then it shows each step as it runs:
 
 <!-- go -->
 ```text
-┌  Larakit 0.5.3 · Laravel Go
+┌   LARAKIT   Larakit 0.5.3 · Laravel Go
 │
-◆  Larakit added          go.mod · @larakit/core · @larakit/react
-◆  Panel created          admin/admin.go
-◆  Frontend ready         Inertia · React · resources/js/pages/larakit
-◆  Built                  8.8s
-◆  Database ready         3 migrations ran
-◆  Admin created          ada@example.com
+✓  First admin
+│  ada@example.com · Ada
 │
-└  Ready. Run laravel dev, then open http://localhost:8000/admin
+✓  Larakit added            go.mod · @larakit/core · @larakit/react
+✓  Panel created            admin/admin.go
+✓  Frontend ready           Inertia · React · resources/js/pages/larakit
+✓  Built                    6.94s
+✓  Database ready           3 migrations ran
+✓  Admin created            ada@example.com
+│
+✓  Panel ready ────────────────────────────────────────────────────────────╮
+│  Start local development using:                                          │
+│                                                                          │
+│    1. laravel dev                                                        │
+│    2. Open http://localhost:8000/admin                                   │
+│    3. npx larakit make resource Post  # Scaffold your first CRUD screen  │
+╰──────────────────────────────────────────────────────────────────────────╯
 ```
 <!-- /go -->
 <!-- rust -->
 ```text
-┌  Larakit 0.5.3 · Laravel Rust
+┌   LARAKIT   Larakit 0.5.3 · Laravel Rust
 │
-◆  Larakit added          Cargo.toml · @larakit/core · @larakit/react
-◆  Panel created          src/admin.rs
-◆  Frontend ready         Inertia · React · resources/js/pages/larakit
-◆  Built                  29.8s
-◆  Database ready         3 migrations ran
-◆  Admin created          ada@example.com
+✓  First admin
+│  ada@example.com · Ada
 │
-└  Ready. Run laravel dev, then open http://localhost:8000/admin
+✓  Larakit added            Cargo.toml · @larakit/core · @larakit/react
+✓  Panel created            src/admin.rs
+✓  Frontend ready           Inertia · React · resources/js/pages/larakit
+✓  Built                    50.66s
+✓  Database ready           3 migrations ran
+✓  Admin created            ada@example.com
+│
+✓  Panel ready ────────────────────────────────────────────────────────────╮
+│  Start local development using:                                          │
+│                                                                          │
+│    1. laravel dev                                                        │
+│    2. Open http://localhost:8000/admin                                   │
+│    3. npx larakit make resource Post  # Scaffold your first CRUD screen  │
+╰──────────────────────────────────────────────────────────────────────────╯
 ```
 <!-- /rust -->
 
@@ -172,7 +190,7 @@ The steps are:
 need to ask: the language, the user model, and the address to open, from `APP_URL` in `.env`. A project without a
 `.env` gets one from `.env.example`, with a fresh `APP_KEY`.
 
-**You should see** "Ready." on the last line. When a line says "Database skipped" instead of "Database ready", the
+**You should see** "Panel ready" in the box at the end. When a line says "Database skipped" instead of "Database ready", the
 database didn't answer: fix the database settings of step 2 and run `npx larakit install` again. It does only what
 is missing: the migrations and the first admin.
 
@@ -223,7 +241,7 @@ the password reset and the profile page.
 
 - [Your first resource](../guides/first-resource.md): a table of blog posts with a form, a filter and a button. It
   starts where this page ends.
-- [Upgrading from 0.4](upgrading.md), for a project that has Larakit 0.4.
+- [Upgrade guide](upgrading.md), for a project that has Larakit already.
 - Install Larakit's AI agent skills for Claude Code, Cursor or Codex with `npx larakit skills install` (see
   [The command line](../cli/tools.md#skills)).
 
@@ -274,7 +292,7 @@ was: "All changes were rolled back." Fix the problem and run it again.
 When the database can't be reached, the panel stays installed:
 
 ```text
-▲  Database skipped       Can't connect. Check DB_* in .env, then run npx larakit install again.
+▲  Database skipped         Can't connect. Check DB_* in .env, then run npx larakit install again.
 ```
 
 Running `npx larakit install` again does only what is missing, such as the migrations and the first admin, and lists

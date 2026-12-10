@@ -95,4 +95,4 @@ Read these in order. Each one starts where the one before it ends:
 4. [A dashboard](../guides/dashboard.md): numbers, a chart and the latest posts on the first page.
 5. [Roles](../guides/roles.md): decide who may see and change what, on the Roles screen.
 
-A project that uses Larakit 0.4 moves to 0.5 with [Upgrading from 0.4](upgrading.md).
+A project moves to a new Larakit version, such as from 0.4 to 0.5, with the [Upgrade guide](upgrading.md).

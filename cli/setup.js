@@ -460,11 +460,10 @@ export async function installProject(dir, values) {
         `then re-run ${emerald('npx larakit install')} once the database answers.`,
       ], { tone: 'warn', icon: '▲' });
     } else {
-      const serve = lang === 'go' ? 'go run . serve' : 'laravel dev';
       view.box('Panel ready', [
         'Start local development using:',
         '',
-        `  ${emerald('1.')} ${cyan(serve)}`,
+        `  ${emerald('1.')} ${cyan('laravel dev')}`,
         `  ${emerald('2.')} Open ${cyan(url)}`,
         `  ${emerald('3.')} ${gray('npx larakit make resource Post')}  ${gray('# Scaffold your first CRUD screen')}`,
         ...(generated ? ['', `${bold('Generated password:')} ${mint(generated)}  ${gray('(save it now)')}`] : []),

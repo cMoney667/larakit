@@ -2,6 +2,31 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Added
+
+- The panel's own sign-in pages take a hook that runs after a successful sign-in, once the session holds the user:
+  Go `larakit.Auth[U]().OnSignIn(func(r *web.Request, user any) error)`, Rust
+  `larakit::auth::<U>().on_sign_in(|request, user: U| async move { ... })`. An error from it signs the user back out
+  and fails the sign-in's response. Use it to record a user's last sign-in, for example.
+
+### Fixed
+
+- A form sent before the panel's scripts ran put its fields, the password among them, in the URL: the sign-in,
+  forgot and reset password, profile, resource, page and action forms had no method, so the browser sent them with
+  GET. They post now (#43).
+- Such a form, posted to the address of its page, goes back to that page with a `303`, to be filled in again once the
+  scripts run. Before, depending on the page, it ended on the panel's not-found page, a `405` or the sign-in page.
+  The POST asks for the same permission as the page.
+- Go: `npx larakit make widget` put the new widget inside the first widget of the dashboard that `install` writes,
+  in its list of stats, so the application didn't build. It goes at the end of the dashboard's list now, on a line of
+  its own.
+- `npx larakit install` ends with `laravel dev` for a Go application too, as the docs say, in place of
+  `go run . serve`, which starts no Vite.
+- Rust: when the sign-in hook fails and signing the user back out fails too, the response keeps the hook's error,
+  with the other as its context, instead of only the sign-out's.
+
 ## 0.5.3 (2026-12-09)
 
 Larakit moves to Laravel Go and Laravel Rust 0.3. Upgrade Laravel first (ask your agent to use Laravel's upgrade

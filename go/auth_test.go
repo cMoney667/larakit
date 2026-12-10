@@ -2,6 +2,7 @@ package larakit_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -179,6 +180,35 @@ func TestWithoutPasswordReset(t *testing.T) {
 	}
 }
 
+func TestOnSignInRunsAfterASignIn(t *testing.T) {
+	var signedIn []string
+	c, _ := authClient(t, func(p *larakit.Panel) {
+		p.Auth.(*larakit.AuthPages).OnSignIn(func(r *web.Request, user any) error {
+			if !auth.Check(r) {
+				t.Error("the session doesn't hold the user yet")
+			}
+			signedIn = append(signedIn, user.(*Member).Email)
+			return nil
+		})
+	})
+	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "wrong"}).AssertStatus(http.StatusUnprocessableEntity)
+	if len(signedIn) != 0 {
+		t.Fatalf("a failed sign-in ran the hook for %v", signedIn)
+	}
+	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "password"}).AssertOK()
+	if len(signedIn) != 1 || signedIn[0] != "ada@example.com" {
+		t.Errorf("the hook ran for %v", signedIn)
+	}
+}
+
+func TestOnSignInFailsTheSignIn(t *testing.T) {
+	c, _ := authClient(t, func(p *larakit.Panel) {
+		p.Auth.(*larakit.AuthPages).OnSignIn(func(*web.Request, any) error { return errors.New("no last login") })
+	})
+	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "password"}).AssertStatus(http.StatusInternalServerError)
+	c.GetJSON("/admin/api/panel").AssertUnauthorized()
+}
+
 func TestTheSignInPageIsChecked(t *testing.T) {
 	for _, bad := range []*larakit.AppSignIn{larakit.AppAuth(""), larakit.AppAuth("/admin"), larakit.AppAuth("login"), larakit.AppAuth("//evil.example/login"),
 		larakit.AppAuth("/login").Logout("logout"), larakit.AppAuth("/login").Logout("/admin")} {
@@ -197,4 +227,29 @@ func TestTheSignInPageIsChecked(t *testing.T) {
 	if err := p.Check(); err == nil {
 		t.Error("the sign-in page can't be the panel")
 	}
+}
+
+// A form sent before the scripts run posts to the address of its page, which sends the browser back there.
+func TestAFormSentEarlyGoesBackToItsPage(t *testing.T) {
+	c, _ := authClient(t, nil)
+	early := c.WithHeader("Accept", "text/html").WithoutRedirects()
+	form := url.Values{"email": {"ada@example.com"}, "password": {"password"}}
+	back := func(at string) {
+		t.Helper()
+		res := early.Post(at, form).AssertStatus(http.StatusSeeOther)
+		if got := res.Header.Get("Location"); got != at {
+			t.Errorf("POST %s went to %q", at, got)
+		}
+	}
+	for _, at := range []string{"/admin/login?from=mail", "/admin/forgot-password", "/admin/reset-password/abc?email=ada%40example.com"} {
+		back(at)
+	}
+	c.PostJSON("/admin/api/auth/login", map[string]any{"email": "ada@example.com", "password": "password"}).AssertOK()
+	for _, at := range []string{"/admin", "/admin/profile", "/admin/settings", "/admin/posts/create", "/admin/posts/1", "/admin/posts/1/edit", "/admin/posts/1/history"} {
+		back(at)
+	}
+	// What the scripts send, what isn't a form and what isn't a page are answered as before.
+	early.PostJSON("/admin/profile", map[string]any{}).AssertNotFound()
+	c.WithHeader("Accept", "application/json").Post("/admin/nowhere", form).AssertNotFound()
+	early.WithHeader("X-Inertia", "true").Post("/admin/profile", form).AssertNotFound()
 }

@@ -17,7 +17,7 @@ Ne kuracağınızı görmek için [canlı demoyu](https://demo.larakit.com) dene
 - [Kurulum](introduction/installation.md): bir uygulama oluşturun, tek komutla panel ekleyin, çalıştırın ve giriş yapın.
   - [Install'un yazdıkları](introduction/what-install-writes.md): komutun eklediği panel ve frontend dosyaları.
   - [Elle kurulum](introduction/manual-installation.md): komutun değiştiremediği bir proje için her adımı.
-- [0.4'ten yükseltme](introduction/upgrading.md): bir projeyi `npx larakit@latest upgrade` ile 0.5'e taşıyın.
+- [Yükseltme rehberi](introduction/upgrading.md): bir projeyi `npx larakit@latest upgrade` ile yeni bir sürüme taşıyın.
 
 ## Rehberler
 

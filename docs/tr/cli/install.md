@@ -22,30 +22,54 @@ Ardından her adımı, çalışırken bir spinner ile gösterir:
 
 <!-- go -->
 ```text
-┌  Larakit 0.5.3 · Laravel Go
+┌   LARAKIT   Larakit 0.5.3 · Laravel Go
 │
-◆  Larakit added          go.mod · @larakit/core · @larakit/react
-◆  Panel created          admin/admin.go
-◆  Frontend ready         Inertia · React · resources/js/pages/larakit
-◆  Built                  8.4s
-◆  Database ready         5 migrations ran
-◆  Admin created          ada@example.com · super admin
+✓  Enable roles and permissions?
+│  Yes
 │
-└  Ready. Run laravel dev, then open http://localhost:8000/admin
+✓  First admin
+│  ada@example.com · Ada
+│
+✓  Larakit added            go.mod · @larakit/core · @larakit/react
+✓  Panel created            admin/admin.go
+✓  Frontend ready           Inertia · React · resources/js/pages/larakit
+✓  Built                    6.65s
+✓  Database ready           5 migrations ran
+✓  Admin created            ada@example.com · super admin
+│
+✓  Panel ready ────────────────────────────────────────────────────────────╮
+│  Start local development using:                                          │
+│                                                                          │
+│    1. laravel dev                                                        │
+│    2. Open http://localhost:8000/admin                                   │
+│    3. npx larakit make resource Post  # Scaffold your first CRUD screen  │
+╰──────────────────────────────────────────────────────────────────────────╯
 ```
 <!-- /go -->
 <!-- rust -->
 ```text
-┌  Larakit 0.5.3 · Laravel Rust
+┌   LARAKIT   Larakit 0.5.3 · Laravel Rust
 │
-◆  Larakit added          Cargo.toml · @larakit/core · @larakit/react
-◆  Panel created          src/admin.rs
-◆  Frontend ready         Inertia · React · resources/js/pages/larakit
-◆  Built                  41.2s
-◆  Database ready         5 migrations ran
-◆  Admin created          ada@example.com · super admin
+✓  Enable roles and permissions?
+│  Yes
 │
-└  Ready. Run laravel dev, then open http://localhost:8000/admin
+✓  First admin
+│  ada@example.com · Ada
+│
+✓  Larakit added            Cargo.toml · @larakit/core · @larakit/react
+✓  Panel created            src/admin.rs
+✓  Frontend ready           Inertia · React · resources/js/pages/larakit
+✓  Built                    56.38s
+✓  Database ready           4 migrations ran
+✓  Admin created            ada@example.com · super admin
+│
+✓  Panel ready ────────────────────────────────────────────────────────────╮
+│  Start local development using:                                          │
+│                                                                          │
+│    1. laravel dev                                                        │
+│    2. Open http://localhost:8000/admin                                   │
+│    3. npx larakit make resource Post  # Scaffold your first CRUD screen  │
+╰──────────────────────────────────────────────────────────────────────────╯
 ```
 <!-- /rust -->
 
@@ -75,16 +99,17 @@ değerini ve panelin adresini (`APP_URL` değerinden). Vite'ı `laravel dev` ba�
 Migration'lar sormadan çalışır; yalnızca `APP_ENV` değeri `production` olduğunda sorar ve varsayılan No'dur.
 
 Bir adım başarısız olursa kırmızı bir `✗` ile nedenini gösterir ve her dosyayı geri getirir: "All changes were
-rolled back." Veritabanına ulaşılamazsa panel kurulu kalır:
+rolled back." Migration'lar çalışmazsa, production'da No dediğiniz ya da `--no-migrate` verdiğiniz için, panel
+kurulu kalır:
 
 <!-- go -->
 ```text
-▲  Database skipped       Run go run . migrate, then npx larakit install again for the first admin.
+▲  Database skipped         Run go run . migrate, then npx larakit install again for the first admin.
 ```
 <!-- /go -->
 <!-- rust -->
 ```text
-▲  Database skipped       Run cargo run -- migrate, then npx larakit install again for the first admin.
+▲  Database skipped         Run cargo run -- migrate, then npx larakit install again for the first admin.
 ```
 <!-- /rust -->
 

@@ -96,4 +96,4 @@ Bunları sırayla okuyun. Her biri bir öncekinin bittiği yerden başlar:
 4. [Bir pano](../guides/dashboard.md): ilk sayfada sayılar, bir grafik ve son yazılar.
 5. [Roller](../guides/roles.md): Roller ekranında kimin neyi görüp değiştirebileceğine karar verin.
 
-Larakit 0.4 kullanan bir proje [0.4'ten yükseltme](upgrading.md) ile 0.5'e geçer.
+Bir proje, örneğin 0.4'ten 0.5'e, [Yükseltme rehberi](upgrading.md) ile yeni bir Larakit sürümüne geçer.

@@ -332,3 +332,20 @@ test('the first admin is added to the super admins that install wrote', async ()
     assert.throws(() => addSuperAdmin(dir, lang, 'a"b'), /can't be a user id/);
   }
 });
+
+test('Go: make adds to the panel install wrote, and the file stays Go', () => {
+  const dir = project('go');
+  assert.equal(cli(dir, 'install', '--yes').code, 0);
+  for (const args of [['widget', 'PostStats', '--stats'], ['page', 'Authors'], ['resource', 'Post']]) {
+    const made = cli(dir, 'make', ...args);
+    assert.equal(made.code, 0, made.out);
+  }
+  const panel = read(dir, 'admin/admin.go');
+  // The dashboard's first stat keeps its own entries: the widget goes on a line of its own in the list.
+  assert.ok(panel.includes('{Label: "Version", Value: larakit.Version()}'), panel);
+  assert.match(panel, /\.Link\("Read the docs", "https:\/\/larakit\.com\/docs"\),\n\t\t\tPostStats\(\),\n\t\t\},/);
+  assert.match(panel, /Pages: +\[\]\*larakit\.Page\{Authors\(\)\}/);
+  assert.match(panel, /Screens: +\[\]larakit\.Screen\{Post\(\)\}/);
+  const parsed = spawnSync('gofmt', ['-e', '-l', join(dir, 'admin/admin.go')], { encoding: 'utf8' });
+  if (!parsed.error) assert.equal(parsed.status, 0, parsed.stderr);
+});

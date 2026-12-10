@@ -27,8 +27,12 @@ npx larakit make widget PostStats --stats
 **Görmeniz gereken:**
 
 ```text
-Created admin/post_stats.go (go widget "post-stats").
-Registered in admin/admin.go.
+┌   LARAKIT   Make  widget PostStats
+│
+✓  Created admin/post_stats.go (go widget "post-stats").
+✓  Next ─────────────────────────────────────────────────────╮
+│  Registered in admin/admin.go.                             │
+╰────────────────────────────────────────────────────────────╯
 ```
 
 Komut `admin/post_stats.go` dosyasını yazdı ve `admin/admin.go` içinde `Dashboard` listesine, kurucunun iki
@@ -38,8 +42,12 @@ kartından sonra `PostStats()` ekledi.
 **Görmeniz gereken:**
 
 ```text
-Created src/admin/post_stats.rs (rust widget "post-stats").
-Registered in src/admin.rs.
+┌   LARAKIT   Make  widget PostStats
+│
+✓  Created src/admin/post_stats.rs (rust widget "post-stats").
+✓  Next ─────────────────────────────────────────────────────╮
+│  Registered in src/admin.rs.                               │
+╰────────────────────────────────────────────────────────────╯
 ```
 
 Komut `src/admin/post_stats.rs` dosyasını yazdı ve `src/admin.rs` içine, kurucunun iki kartından sonra

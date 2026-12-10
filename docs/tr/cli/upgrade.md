@@ -19,50 +19,46 @@ listesine gider. Yazmadan önce her değişikliği dosya:satır biçiminde eski 
 diye sorar. Git'te commit'lenmemiş değişiklikler varsa, yükseltmenin kendi değişiklikleri kolay görünsün diye önce
 uyarır.
 
+`--dry-run`, bir çalıştırmanın ne yapacağını gösterir. 0.5.3'ten 0.5.4'e:
+
 <!-- go -->
 ```text
-┌  Larakit 0.4.5 → 0.5.3 · Laravel Go
+┌   LARAKIT   Larakit 0.5.3 → 0.5.4 · Laravel Go · dry run
 │
-◇  These code changes will be made:
-│  admin/admin.go:16    Login: "/login" / Logout  →  Auth: larakit.AppAuth("/login")
-│  admin/admin.go:17    Logout: "/logout" removed
-│  admin/admin.go:19    CSP: larakit.DefaultCSP removed (no default policy in 0.5: the app sets its own)
+✓  These files would change
+│  change  package.json  (package.json)
 │
-◆  Packages updated       go.mod · @larakit/core · @larakit/react
-◆  Code updated           1 file
-◆  Frontend ready         Inertia · React · resources/js/pages/larakit
-◆  Copies refreshed       2 pages
-◆  Built                  9.1s
+✓  These commands would run
+│  go get github.com/larakitdev/larakit-go@v0.5.4
+│  npm install
+│  go build .
+│  npm run build
+│  larakit:doctor
 │
-▲  Do this yourself:
-│  admin/admin.go:17    Logout: "/logout" was removed. Add a POST route that signs out, then write
-│                       Auth: larakit.AppAuth("/login").Logout("/logout").
 │
-└  Upgraded to 0.5.3: finish the list above.
+└  Dry run: nothing changed.
 ```
 <!-- /go -->
 <!-- rust -->
 ```text
-┌  Larakit 0.4.5 → 0.5.3 · Laravel Rust
+┌   LARAKIT   Larakit 0.5.3 → 0.5.4 · Laravel Rust · dry run
 │
-◇  These code changes will be made:
-│  src/admin.rs:14      .login("/login") / .logout()  →  .auth(larakit::app_auth("/login"))
-│  src/admin.rs:15      .logout::<User>() removed
-│  src/admin.rs:18      .csp(larakit::CSP) removed (no default policy in 0.5: the app sets its own)
+✓  These files would change
+│  change  package.json  (package.json)
 │
-◆  Packages updated       Cargo.toml · @larakit/core · @larakit/react
-◆  Code updated           1 file
-◆  Frontend ready         Inertia · React · resources/js/pages/larakit
-◆  Copies refreshed       2 pages
-◆  Built                  38.5s
+✓  These commands would run
+│  cargo add larakit@=0.5.4
+│  npm install
+│  cargo build
+│  npm run build
+│  larakit:doctor
 │
-▲  Do this yourself:
-│  src/admin.rs:15      .logout::<User>() was removed. Add a POST route that signs out, then write
-│                       .auth(larakit::app_auth("/login").logout("/logout")).
 │
-└  Upgraded to 0.5.3: finish the list above.
+└  Dry run: nothing changed.
 ```
 <!-- /rust -->
+
+Çalıştırmanın kendisini ve neyin ne zaman çalıştırılacağını [Yükseltme rehberi](../introduction/upgrading.md) gösterir.
 
 0.4'ten 0.5'e şunları değiştirir:
 
