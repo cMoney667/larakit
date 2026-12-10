@@ -307,6 +307,25 @@ function registerRust(source, name, kind = 'page') {
   return source;
 }
 
+/**
+ * Where the Go composite literal whose body starts at `from` closes: the matching `}`, past the braces of the
+ * entries in it and anything in strings, runes and comments. -1 when it doesn't close.
+ */
+function closingBrace(source, from) {
+  let depth = 0;
+  for (let i = from; i < source.length; i++) {
+    const c = source[i];
+    if (c === '/' && source[i + 1] === '/') i = source.indexOf('\n', i) === -1 ? source.length : source.indexOf('\n', i);
+    else if (c === '/' && source[i + 1] === '*') i = source.indexOf('*/', i + 2) === -1 ? source.length : source.indexOf('*/', i + 2) + 1;
+    else if (c === '`') i = source.indexOf('`', i + 1) === -1 ? source.length : source.indexOf('`', i + 1);
+    else if (c === '"' || c === "'") {
+      for (i++; i < source.length && source[i] !== c && source[i] !== '\n'; i++) if (source[i] === '\\') i++;
+    } else if (c === '{') depth++;
+    else if (c === '}' && depth-- === 0) return i;
+  }
+  return -1;
+}
+
 /** admin/admin.go with a Go resource, page or widget in the panel, or undefined when larakit install didn't make it. */
 function registerGo(source, kind, pascal) {
   if (!source.includes('Created by larakit install.')) return undefined;
@@ -314,9 +333,15 @@ function registerGo(source, kind, pascal) {
   if (new RegExp(`\\b${pascal}\\(\\)`).test(source)) return source;
   const list = source.match(new RegExp(`${field}:\\s*${type.replace(/[[\]*.]/g, '\\$&')}\\{`));
   if (list) {
-    const at = list.index + list[0].length, close = source.indexOf('}', at);
-    const inside = source.slice(at, close).replace(/[\s,]*$/, '');
-    return source.slice(0, at) + (inside.trim() ? inside + ', ' : '') + `${pascal}()` + source.slice(close);
+    const at = list.index + list[0].length, close = closingBrace(source, at);
+    if (close === -1) return undefined;
+    const body = source.slice(at, close);
+    const inside = body.replace(/[\s,]*$/, '');
+    if (!inside.trim()) return source.slice(0, at) + `${pascal}()` + source.slice(close);
+    // A list over several lines, such as the dashboard install writes, gets the new entry on a line of its own.
+    const indent = body.includes('\n') ? /\n([ \t]*)\S/.exec(body)?.[1] : undefined;
+    const entry = indent === undefined ? `, ${pascal}()` : `,\n${indent}${pascal}()`;
+    return source.slice(0, at) + inside + entry + body.slice(inside.length) + source.slice(close);
   }
   const marker = source.match(/^([ \t]*)\/\/ larakit:roles$/m);
   if (!marker) return undefined;
