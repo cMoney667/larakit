@@ -149,6 +149,12 @@
       "minimum": 0,
       "maximum": 366
     },
+    "menuGroups": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true,
+      "description": "The order of the menu's group headings. The groups it doesn't list come after, in the order of their first entry; entries without a group come first."
+    },
     "pages": {
       "type": "array",
       "items": {

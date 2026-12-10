@@ -2,6 +2,15 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Added
+
+- The order of the menu's group headings (#48): Go `Panel.MenuGroups`, Rust `Panel::menu_groups`, such as
+  `["Dashboards", "User management"]`. A group of pages can now come before a group of screens. The groups it doesn't
+  list come after, in the order of their first entry, and entries without a group stay first. The panel check refuses
+  an empty heading, one listed twice or one that no screen or page has as its group. Without it the menu is as before.
+
 ## 0.5.4 (2026-12-10)
 
 A security fix for the panel's forms, and a hook after sign-in. An application on 0.5.3 moves with
@@ -39,6 +48,7 @@ Thanks to @cMoney667 for reporting #43 and #45 and for fixing them in #44 and #4
   `install`, why `@latest`, and what each step does. The move from 0.4 to 0.5 is a section of it.
 - The examples of the CLI's output show its current look, from real runs on the Laravel Go and Rust starters.
 
+||||||| parent of 3dacbe3 (Let the panel order the menu's group headings)
 ## 0.5.3 (2026-12-09)
 
 Larakit moves to Laravel Go and Laravel Rust 0.3. Upgrade Laravel first (ask your agent to use Laravel's upgrade

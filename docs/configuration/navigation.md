@@ -151,6 +151,24 @@ Entries without a group come first, with the dashboard. Then come the groups, in
 appears. A [page](pages.md) and the Roles screen take a group the same way, so they can sit under the same
 heading as your screens.
 
+### The order of the groups
+
+To put the groups in another order, list their headings on the panel. A group of pages can then come before a group
+of screens:
+
+```go fragment
+MenuGroups: []string{"Dashboards", "User management"},
+```
+
+```rust fragment
+.menu_groups(["Dashboards", "User management"])
+```
+
+The listed groups come in that order, after the entries without a group. The groups the list leaves out come after
+it, in the order of their first entry. Within a group, the entries keep their order from code. The panel doesn't
+start when the list names a heading twice, or one that no screen or page has as its group, so a typo doesn't pass
+unseen.
+
 ### Groups that fold away
 
 With the `collapsible` layout, a click on a group's heading folds the group away. The browser remembers it for the

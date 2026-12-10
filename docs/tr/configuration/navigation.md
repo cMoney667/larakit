@@ -151,6 +151,24 @@ Grubu olmayan öğeler panoyla birlikte önce gelir. Sonra gruplar, ilk öğeler
 [sayfa](pages.md) ve Roller ekranı da grubu aynı şekilde alır; böylece ekranlarınızla aynı başlığın altında
 durabilirler.
 
+### Grupların sırası
+
+Grupları başka bir sıraya koymak için başlıklarını panelde listeleyin. Böylece bir sayfa grubu bir ekran grubundan
+önce gelebilir:
+
+```go fragment
+MenuGroups: []string{"Dashboards", "User management"},
+```
+
+```rust fragment
+.menu_groups(["Dashboards", "User management"])
+```
+
+Listelenen gruplar, grubu olmayan öğelerden sonra bu sırayla gelir. Listenin dışında kalan gruplar onlardan sonra,
+ilk öğelerinin göründüğü sırayla gelir. Bir grubun içinde öğeler koddaki sıralarını korur. Liste bir başlığı iki kez
+ya da hiçbir ekranın veya sayfanın grubu olmayan bir başlığı adlandırırsa panel başlamaz; böylece bir yazım hatası
+fark edilmeden geçmez.
+
 ### Katlanabilen gruplar
 
 `collapsible` layout'uyla bir grubun başlığına tıklamak grubu katlar. Tarayıcı bunu bir sonraki ziyaret için hatırlar.
