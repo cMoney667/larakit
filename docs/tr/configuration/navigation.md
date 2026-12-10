@@ -141,6 +141,8 @@ Menü şu sırayı izler:
 6. Plugin'lerin sayfaları.
 
 Sırayı değiştirmek için kodda ekranların ve sayfaların sırasını değiştirin. Bunun için ayrı bir numara yoktur.
+Grupları başka bir sıraya koymak için, örneğin sayfaları ekranların üstüne almak için, onları listeleyin:
+[Grupların sırası](#gruplarn-sras) bölümüne bakın.
 
 ## Gruplar
 

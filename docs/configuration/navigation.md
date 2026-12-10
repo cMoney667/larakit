@@ -140,7 +140,8 @@ The menu follows this order:
 5. The pages of the panel, in the order of <!-- go -->`Pages`<!-- /go --><!-- rust -->the `.page(...)` calls<!-- /rust -->. See [Pages](pages.md).
 6. The pages of plugins.
 
-To change the order, change the order of the screens and pages in code. There is no separate number for it.
+To change the order, change the order of the screens and pages in code. There is no separate number for it. To put
+the groups in another order, such as pages above screens, list them: see [The order of the groups](#the-order-of-the-groups).
 
 ## Groups
 
