@@ -26,8 +26,12 @@ npx larakit make page Authors
 **Görmeniz gereken:**
 
 ```text
-Created admin/authors.go (go page "authors") and resources/js/larakit/components/pages/Authors.tsx.
-Registered in admin/admin.go.
+┌   LARAKIT   Make  page Authors
+│
+✓  Created admin/authors.go (go page "authors") and resources/js/larakit/components/pages/Authors.tsx.
+✓  Next ─────────────────────────────────────────────────────╮
+│  Registered in admin/admin.go.                             │
+╰────────────────────────────────────────────────────────────╯
 ```
 
 Komut iki dosya yazdı ve `admin/admin.go` içindeki panele `Pages: []*larakit.Page{Authors()}` ekledi:
@@ -39,8 +43,12 @@ Komut iki dosya yazdı ve `admin/admin.go` içindeki panele `Pages: []*larakit.P
 **Görmeniz gereken:**
 
 ```text
-Created src/admin/authors.rs (rust page "authors") and resources/js/larakit/components/pages/Authors.tsx.
-Registered in src/admin.rs.
+┌   LARAKIT   Make  page Authors
+│
+✓  Created src/admin/authors.rs (rust page "authors") and resources/js/larakit/components/pages/Authors.tsx.
+✓  Next ─────────────────────────────────────────────────────╮
+│  Registered in src/admin.rs.                               │
+╰────────────────────────────────────────────────────────────╯
 ```
 
 Komut iki dosya yazdı ve `src/admin.rs` içindeki panele `mod authors;` ile `.page(authors::page())` ekledi:

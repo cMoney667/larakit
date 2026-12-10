@@ -27,8 +27,12 @@ npx larakit make widget PostStats --stats
 **You should see:**
 
 ```text
-Created admin/post_stats.go (go widget "post-stats").
-Registered in admin/admin.go.
+┌   LARAKIT   Make  widget PostStats
+│
+✓  Created admin/post_stats.go (go widget "post-stats").
+✓  Next ─────────────────────────────────────────────────────╮
+│  Registered in admin/admin.go.                             │
+╰────────────────────────────────────────────────────────────╯
 ```
 
 The command wrote `admin/post_stats.go`, and added `PostStats()` to `Dashboard` in `admin/admin.go`, after the two
@@ -38,8 +42,12 @@ cards of the installer.
 **You should see:**
 
 ```text
-Created src/admin/post_stats.rs (rust widget "post-stats").
-Registered in src/admin.rs.
+┌   LARAKIT   Make  widget PostStats
+│
+✓  Created src/admin/post_stats.rs (rust widget "post-stats").
+✓  Next ─────────────────────────────────────────────────────╮
+│  Registered in src/admin.rs.                               │
+╰────────────────────────────────────────────────────────────╯
 ```
 
 The command wrote `src/admin/post_stats.rs`, and added `mod post_stats;` and `post_stats::widget()` to the

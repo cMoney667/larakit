@@ -1,54 +1,97 @@
 ---
-title: 0.4'ten yükseltme
-description: Bir projeyi npx larakit@latest upgrade ile Larakit 0.4'ten 0.5'e taşıyın; API'de nelerin değiştiğini görün.
+title: Yükseltme rehberi
+description: Bir projeyi npx larakit@latest upgrade ile yeni bir Larakit sürümüne taşıyın; 0.5.3'ten 0.5.4'e gibi bir yamadan 0.4'ten 0.5'e geçişe kadar.
 ---
 
-# 0.4'ten yükseltme
+# Yükseltme rehberi
 
-Larakit 0.5 paneli, paketin içinde gelen bir arayüz yerine uygulamanızın kendi Inertia ve React frontend'iyle çizer.
-Bu sayfa Larakit 0.4 kullanan bir projeyi 0.5'e taşır. İşin çoğunu tek bir komut yapar; sondaki tablolar, komutun
-size bıraktıkları için her değişikliği listeler.
+Bir projedeki Larakit birlikte hareket eden üç parçadan oluşur: <!-- go -->`github.com/larakitdev/larakit-go` Go modülü<!-- /go --><!-- rust -->`larakit` crate'i<!-- /rust -->,
+`@larakit/core` ve `@larakit/react` npm paketleri ve [install](what-install-writes.md) komutunun projeye kopyaladığı
+dosyalar, örneğin `resources/js/pages/larakit/` içindeki sayfalar. Tek bir komut hepsini yeni sürüme taşır ve yeni
+sürüm gerektiriyorsa kodunuzu değiştirir.
 
-## Başlamadan önce
+## Tek komutla yükseltme
 
-- Çalışmanızı commit'leyin. Böylece yükseltmenin değişikliklerini git'te görmek ve geri almak kolay olur.
-- Uygulamanın `laravel new` komutunun oluşturduğu React frontend'e ihtiyacı vardır: bir `package.json`, Vite, Inertia
-  ve React. Bkz. [Tanıtım](overview.md#neye-ihtiya-duyar).
-- Hiçbir şeyi değiştirmeden önce neyin değişeceğini görmek için şunu çalıştırın:
-
-```bash
-npx larakit@latest upgrade --dry-run
-```
-
-Kod değişikliklerini, dosyaları, çalıştıracağı komutları ve "Do this yourself" listesini gösterir.
-
-## Yükseltmeyi çalıştırın
-
-Projenin dizininde şunu çalıştırın:
+Çalışmanızı commit'ledikten sonra projenin dizininde şunu çalıştırın:
 
 ```bash
 npx larakit@latest upgrade
 ```
 
-`@latest`, `npx`'in ya da `bunx`'in sakladığı eski bir kopyayı değil, npm'deki en yeni Larakit'i çalıştırır: yükseltme
-projeyi, çalışan komutun sürümüne taşır.
+Bir sürümden sonrakine, örneğin 0.5.3'ten 0.5.4'e geçmek için yapılacak olan bu kadardır. Ardından uygulamayı
+`laravel dev` ile yeniden başlatın ve değişenleri commit'leyin.
 
-Projenin hangi sürümde olduğunu <!-- go -->`go.mod`<!-- /go --><!-- rust -->`Cargo.toml`<!-- /rust --> dosyasından okur ve commit'lenmemiş
-değişiklikler varsa uyarır. Sonra yapacağı her kod değişikliğini dosya:satır biçiminde, eski ve yeni metinle
-gösterir ve "Continue?" diye sorar. Ardından şu adımları çalıştırır:
+- **Önce güncellenecek bir şey yok.** `@latest` her seferinde npm'deki en yeni Larakit komutunu indirir; proje bu
+  komutun bir kopyasını tutmaz. Bun ile `bunx larakit@latest upgrade` aynı işi yapar.
+- **`install` değil.** [install](../cli/install.md), henüz Larakit'i olmayan bir projeyi kurar. Larakit'i olan bir
+  projede hiçbir sürümü değiştirmez: "Already there" der, build eder ve migration'ları çalıştırır.
+- **Her zaman `@latest`.** Onsuz `npx` daha önceki bir çalıştırmadan sakladığı bir kopyayı çalıştırabilir; komut da
+  projeyi yalnızca kendi sürümüne kadar taşır. Hangi sürümün çalıştığını `npx larakit --version` gösterir.
+
+## Başlamadan önce
+
+- Çalışmanızı commit'leyin. Böylece yükseltmenin değişikliklerini git'te görmek ve geri almak kolay olur.
+  Commit'lenmemiş değişiklikler varsa komut önce uyarır.
+- Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.5, Laravel 0.3 ister. Yeni bir Larakit daha yeni bir
+  Laravel istiyorsa önce Laravel'i yükseltin (agent'ınızdan Laravel'in upgrade skill'ini kullanmasını isteyin ya da
+  Laravel'in yükseltme rehberini izleyin), sonra komutu çalıştırın. Başka bir Laravel sürümünde komut hiçbir şeyi
+  değiştirmeden durur ve bunu söyler.
+- Hiçbir şeyi değiştirmeden neyin değişeceğini görmek için şunu çalıştırın:
+
+```bash
+npx larakit@latest upgrade --dry-run
+```
+
+Dosyaları, çalıştıracağı komutları, kod değişikliklerini ve "Do this yourself" listesini gösterir.
+
+## Komut ne yapar
+
+Projenin hangi sürümde olduğunu <!-- go -->`go.mod`<!-- /go --><!-- rust -->`Cargo.toml`<!-- /rust --> dosyasından okur. Yeni sürüm kodu değiştiriyorsa her
+değişikliği dosya:satır biçiminde, eski ve yeni metinle gösterir ve "Continue?" diye sorar. Ardından şu adımları,
+her birini yalnızca yapacak bir şey varsa çalıştırır:
 
 1. **Packages updated**: <!-- go -->Go modülü<!-- /go --><!-- rust -->crate<!-- /rust -->, `@larakit/core` ve `@larakit/react` birlikte komutun sürümüne geçer.
 2. **Code updated**: gördüğünüz kod değişiklikleri.
-3. **Frontend ready**: [install](what-install-writes.md#frontend) komutunun frontend'e eklediği her şey:
-   `resources/js/pages/larakit/` içindeki sayfalar, `resources/js/app.tsx` içinde `larakit()` ve
-   `resources/css/app.css` içindeki stiller.
+3. **Frontend ready**: [install](what-install-writes.md#frontend) komutunun frontend'e eklediklerinden eksik olanlar.
 4. **Copies refreshed**: kopyalanmış sayfalar ve plugin'lerin `ui` klasörlerinin kopyaları yeniden yazılır.
    Değiştirdiğiniz bir kopya korunur; yenisi yanına `<name>.new` olarak konur.
-5. **Built**: uygulama ve frontend build edilir ve `npx larakit doctor` çalışır.
+5. **Built**: uygulama ve frontend build edilir.
+6. **Doctor**: `npx larakit doctor` projeyi denetler.
 
-Sonda "Do this yourself" listesini, her maddeyi dosyası ve satırıyla yazdırır. Bir adım ya da build başarısız olursa
-her dosyayı geri getirir: "All changes were rolled back." Yükseltilmiş bir projede yeniden çalıştırmak hiçbir şeyi
-değiştirmez.
+0.5.3'ten 0.5.4'e yalnızca paketler değişir:
+
+<!-- go -->
+```text
+┌   LARAKIT   Larakit 0.5.3 → 0.5.4 · Laravel Go
+│
+✓  Packages updated         larakit-go 0.5.4 · @larakit/* 0.5.4
+│  Already there: the frontend.
+✓  Built                    3.33s
+✓  Doctor                   no problems
+│
+✓  Upgraded to 0.5.4 ────────────────────────────────────────╮
+│  Everything is up to date on Larakit 0.5.4.                │
+╰────────────────────────────────────────────────────────────╯
+```
+<!-- /go -->
+<!-- rust -->
+```text
+┌   LARAKIT   Larakit 0.5.3 → 0.5.4 · Laravel Rust
+│
+✓  Packages updated         larakit 0.5.4 · @larakit/* 0.5.4
+│  Already there: the frontend.
+✓  Built                    10.87s
+✓  Doctor                   no problems
+│
+✓  Upgraded to 0.5.4 ────────────────────────────────────────╮
+│  Everything is up to date on Larakit 0.5.4.                │
+╰────────────────────────────────────────────────────────────╯
+```
+<!-- /rust -->
+
+Bir adım ya da build başarısız olursa her dosyayı geri getirir: "All changes were rolled back." Yükseltilmiş bir
+projede yeniden çalıştırmak hiçbir şeyi değiştirmez. Size bıraktıklarını sonda "Do this yourself" başlığıyla, her
+maddeyi dosyası ve satırıyla yazar.
 
 | Seçenek | Ne yapar |
 |---|---|
@@ -59,9 +102,16 @@ değiştirmez.
 | `--local path` | Yayınlanmış paketlerin yerine bu bilgisayardaki bir Larakit checkout'unu kullanır |
 | `--lang go`, `--lang rust` | Projede ikisi de varsa projenin dili |
 
-Örnek bir çalıştırmayı [Komut satırı](../cli/upgrade.md) sayfası gösterir.
+Her seçeneğin ayrıntısı [Komut satırı](../cli/upgrade.md) sayfasındadır.
 
-### Sizin yerinize değiştirdikleri
+## 0.4'ten 0.5'e
+
+Larakit 0.5 paneli, paketin içinde gelen bir arayüz yerine uygulamanızın kendi Inertia ve React frontend'iyle çizer.
+Aynı komut bir projeyi 0.4'ten 0.5'e taşır. Uygulamanın `laravel new` komutunun oluşturduğu React frontend'e
+ihtiyacı vardır: bir `package.json`, Vite, Inertia ve React. Bkz. [Tanıtım](overview.md#neye-ihtiya-duyar). Aşağıdaki
+tablolar, komutun size bıraktıkları için her değişikliği listeler.
+
+### Komutun değiştirdikleri
 
 <!-- go -->
 | 0.4 | 0.5 |
@@ -120,11 +170,11 @@ Komut kodu yalnızca emin olduğu yerde değiştirir. Şunlar size kalır ve dos
 
 Ardından `laravel dev` çalıştırın, paneli açın ve `npx larakit doctor` komutunu bir kez daha çalıştırın.
 
-## Neler değişti
+### Değişen her şey
 
 0.4'ten 0.5'e her değişiklik; komutun değiştiremediği kod için, örneğin panel dosyasının dışındaki kod.
 
-### Panel
+#### Panel
 
 <!-- go -->
 | 0.4 | 0.5 |
@@ -147,7 +197,7 @@ Ardından `laravel dev` çalıştırın, paneli açın ve `npx larakit doctor` k
 | `Plugin::files(...)` | Kaldırıldı: bir plugin bir `ui` klasörüyle çizer |
 <!-- /rust -->
 
-### Frontend
+#### Frontend
 
 | 0.4 | 0.5 |
 |---|---|
@@ -159,7 +209,7 @@ Ardından `laravel dev` çalıştırın, paneli açın ve `npx larakit doctor` k
 | `hooks publish` | Kaldırıldı: bir hook'u sunucudan ya da bir plugin'in `ui` klasöründen doldurun. Bkz. [Üst çubuk ve render hook'lar](../styling/render-hooks.md) |
 | `public/css/panel.css` yazan `theme publish` | `theme publish`, `app.css` içinden import edilen `resources/css/larakit-theme.css` dosyasını yazar |
 
-### Plugin'ler
+#### Plugin'ler
 
 | 0.4 | 0.5 |
 |---|---|
@@ -171,7 +221,7 @@ Ardından `laravel dev` çalıştırın, paneli açın ve `npx larakit doctor` k
 
 Plugin formatının tamamı [Plugin'ler](../plugins/using.md) sayfasındadır.
 
-### İstekler ve başlıklar
+#### İstekler ve başlıklar
 
 | 0.4 | 0.5 |
 |---|---|
@@ -179,7 +229,7 @@ Plugin formatının tamamı [Plugin'ler](../plugins/using.md) sayfasındadır.
 | `X-Larakit-Tenant: id` ya da `?tenant=id` | `{tenant}` ile `POST {panel}/tenant`, oturumda tutulur |
 | `GET {panel}/api/auth` | Giriş sayfalarının `auth` prop'u |
 
-### Komut satırı
+#### Komut satırı
 
 | 0.4 | 0.5 |
 |---|---|

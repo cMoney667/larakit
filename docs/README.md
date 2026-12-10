@@ -16,7 +16,7 @@ Try the [live demo](https://demo.larakit.com) to see what you are building.
 - [Installation](introduction/installation.md): make an application, add a panel with one command, run it and sign in.
   - [What install writes](introduction/what-install-writes.md): the panel and frontend files the command adds.
   - [Installing by hand](introduction/manual-installation.md): every step of the command, for a project it can't change.
-- [Upgrading from 0.4](introduction/upgrading.md): move a project to 0.5 with `npx larakit@latest upgrade`.
+- [Upgrade guide](introduction/upgrading.md): move a project to a new version with `npx larakit@latest upgrade`.
 
 ## Guides
 

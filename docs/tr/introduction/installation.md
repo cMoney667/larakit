@@ -123,30 +123,48 @@ Ardından her adımı çalışırken gösterir:
 
 <!-- go -->
 ```text
-┌  Larakit 0.5.3 · Laravel Go
+┌   LARAKIT   Larakit 0.5.3 · Laravel Go
 │
-◆  Larakit added          go.mod · @larakit/core · @larakit/react
-◆  Panel created          admin/admin.go
-◆  Frontend ready         Inertia · React · resources/js/pages/larakit
-◆  Built                  8.8s
-◆  Database ready         3 migrations ran
-◆  Admin created          ada@example.com
+✓  First admin
+│  ada@example.com · Ada
 │
-└  Ready. Run laravel dev, then open http://localhost:8000/admin
+✓  Larakit added            go.mod · @larakit/core · @larakit/react
+✓  Panel created            admin/admin.go
+✓  Frontend ready           Inertia · React · resources/js/pages/larakit
+✓  Built                    6.94s
+✓  Database ready           3 migrations ran
+✓  Admin created            ada@example.com
+│
+✓  Panel ready ────────────────────────────────────────────────────────────╮
+│  Start local development using:                                          │
+│                                                                          │
+│    1. go run . serve                                                     │
+│    2. Open http://localhost:8000/admin                                   │
+│    3. npx larakit make resource Post  # Scaffold your first CRUD screen  │
+╰──────────────────────────────────────────────────────────────────────────╯
 ```
 <!-- /go -->
 <!-- rust -->
 ```text
-┌  Larakit 0.5.3 · Laravel Rust
+┌   LARAKIT   Larakit 0.5.3 · Laravel Rust
 │
-◆  Larakit added          Cargo.toml · @larakit/core · @larakit/react
-◆  Panel created          src/admin.rs
-◆  Frontend ready         Inertia · React · resources/js/pages/larakit
-◆  Built                  29.8s
-◆  Database ready         3 migrations ran
-◆  Admin created          ada@example.com
+✓  First admin
+│  ada@example.com · Ada
 │
-└  Ready. Run laravel dev, then open http://localhost:8000/admin
+✓  Larakit added            Cargo.toml · @larakit/core · @larakit/react
+✓  Panel created            src/admin.rs
+✓  Frontend ready           Inertia · React · resources/js/pages/larakit
+✓  Built                    50.66s
+✓  Database ready           3 migrations ran
+✓  Admin created            ada@example.com
+│
+✓  Panel ready ────────────────────────────────────────────────────────────╮
+│  Start local development using:                                          │
+│                                                                          │
+│    1. laravel dev                                                        │
+│    2. Open http://localhost:8000/admin                                   │
+│    3. npx larakit make resource Post  # Scaffold your first CRUD screen  │
+╰──────────────────────────────────────────────────────────────────────────╯
 ```
 <!-- /rust -->
 
@@ -181,7 +199,7 @@ Adımlar şunlardır:
 gerekmeyenleri kendisi bulur: dili, kullanıcı modelini ve açılacak adresi (`.env` içindeki `APP_URL` değerinden).
 `.env` dosyası olmayan bir proje, `.env.example` dosyasından yeni bir `APP_KEY` ile bir tane alır.
 
-**Görmeniz gereken:** son satırda "Ready.". Bir satır "Database ready" yerine "Database skipped" diyorsa veritabanı
+**Görmeniz gereken:** sondaki kutuda "Panel ready". Bir satır "Database ready" yerine "Database skipped" diyorsa veritabanı
 cevap vermemiştir: 2. adımdaki veritabanı ayarlarını düzeltin ve `npx larakit install` komutunu yeniden çalıştırın.
 Yalnızca eksik olanı yapar: migration'ları ve ilk yöneticiyi.
 
@@ -232,7 +250,7 @@ Adını, e-postasını ve şifresini sorar ve kullanıcı id'sini yazdırır. Ş
 
 - [İlk kaynağınız](../guides/first-resource.md): formu, filtresi ve bir butonu olan bir blog yazıları tablosu. Bu
   sayfanın bittiği yerden başlar.
-- [0.4'ten yükseltme](upgrading.md), Larakit 0.4 kullanan bir proje için.
+- [Yükseltme rehberi](upgrading.md), Larakit'i zaten olan bir proje için.
 - Larakit'in Claude Code, Cursor ya da Codex için yapay zekâ ajan becerilerini `npx larakit skills install` ile
   kurun (bkz. [Komut satırı](../cli/tools.md#skills)).
 
@@ -284,7 +302,7 @@ eski hâline getirir: "All changes were rolled back." Sorunu düzeltin ve yenide
 Veritabanına ulaşılamadığında panel kurulu kalır:
 
 ```text
-▲  Database skipped       Can't connect. Check DB_* in .env, then run npx larakit install again.
+▲  Database skipped         Can't connect. Check DB_* in .env, then run npx larakit install again.
 ```
 
 `npx larakit install` komutunu yeniden çalıştırmak yalnızca eksik olanı (örneğin migration'ları ve ilk yöneticiyi)

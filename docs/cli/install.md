@@ -22,30 +22,54 @@ Then it shows each step, with a spinner while it runs:
 
 <!-- go -->
 ```text
-┌  Larakit 0.5.3 · Laravel Go
+┌   LARAKIT   Larakit 0.5.3 · Laravel Go
 │
-◆  Larakit added          go.mod · @larakit/core · @larakit/react
-◆  Panel created          admin/admin.go
-◆  Frontend ready         Inertia · React · resources/js/pages/larakit
-◆  Built                  8.4s
-◆  Database ready         5 migrations ran
-◆  Admin created          ada@example.com · super admin
+✓  Enable roles and permissions?
+│  Yes
 │
-└  Ready. Run laravel dev, then open http://localhost:8000/admin
+✓  First admin
+│  ada@example.com · Ada
+│
+✓  Larakit added            go.mod · @larakit/core · @larakit/react
+✓  Panel created            admin/admin.go
+✓  Frontend ready           Inertia · React · resources/js/pages/larakit
+✓  Built                    6.65s
+✓  Database ready           5 migrations ran
+✓  Admin created            ada@example.com · super admin
+│
+✓  Panel ready ────────────────────────────────────────────────────────────╮
+│  Start local development using:                                          │
+│                                                                          │
+│    1. go run . serve                                                     │
+│    2. Open http://localhost:8000/admin                                   │
+│    3. npx larakit make resource Post  # Scaffold your first CRUD screen  │
+╰──────────────────────────────────────────────────────────────────────────╯
 ```
 <!-- /go -->
 <!-- rust -->
 ```text
-┌  Larakit 0.5.3 · Laravel Rust
+┌   LARAKIT   Larakit 0.5.3 · Laravel Rust
 │
-◆  Larakit added          Cargo.toml · @larakit/core · @larakit/react
-◆  Panel created          src/admin.rs
-◆  Frontend ready         Inertia · React · resources/js/pages/larakit
-◆  Built                  41.2s
-◆  Database ready         5 migrations ran
-◆  Admin created          ada@example.com · super admin
+✓  Enable roles and permissions?
+│  Yes
 │
-└  Ready. Run laravel dev, then open http://localhost:8000/admin
+✓  First admin
+│  ada@example.com · Ada
+│
+✓  Larakit added            Cargo.toml · @larakit/core · @larakit/react
+✓  Panel created            src/admin.rs
+✓  Frontend ready           Inertia · React · resources/js/pages/larakit
+✓  Built                    56.38s
+✓  Database ready           4 migrations ran
+✓  Admin created            ada@example.com · super admin
+│
+✓  Panel ready ────────────────────────────────────────────────────────────╮
+│  Start local development using:                                          │
+│                                                                          │
+│    1. laravel dev                                                        │
+│    2. Open http://localhost:8000/admin                                   │
+│    3. npx larakit make resource Post  # Scaffold your first CRUD screen  │
+╰──────────────────────────────────────────────────────────────────────────╯
 ```
 <!-- /rust -->
 
@@ -74,16 +98,17 @@ It finds out the rest without asking: the package manager (from the lock file), 
 The migrations run without asking, except when `APP_ENV` is `production`: then it asks, with No as the default.
 
 When a step fails, it shows a red `✗` with the reason and puts every file back: "All changes were rolled back."
-When the database can't be reached, the panel stays installed:
+When the migrations don't run, because you said No in production or passed `--no-migrate`, the panel stays
+installed:
 
 <!-- go -->
 ```text
-▲  Database skipped       Run go run . migrate, then npx larakit install again for the first admin.
+▲  Database skipped         Run go run . migrate, then npx larakit install again for the first admin.
 ```
 <!-- /go -->
 <!-- rust -->
 ```text
-▲  Database skipped       Run cargo run -- migrate, then npx larakit install again for the first admin.
+▲  Database skipped         Run cargo run -- migrate, then npx larakit install again for the first admin.
 ```
 <!-- /rust -->
 

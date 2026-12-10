@@ -87,10 +87,10 @@ for (const [lang, config] of Object.entries(suites)) {
       // A database that can't be reached leaves the panel installed; install runs again later.
       const unreachable = { ...env, DATABASE_URL: 'sqlite:/nonexistent/larakit/installer.sqlite' };
       const first = ok(install(dir, opts, unreachable));
-      assert.match(first, /◆ {2}Larakit added/);
-      assert.match(first, /◆ {2}Frontend ready/);
+      assert.match(first, /✓ {2}Larakit added/);
+      assert.match(first, /✓ {2}Frontend ready/);
       assert.match(first, /▲ {2}Database skipped +Can't connect/);
-      assert.match(first, /Run npx larakit install again once the database answers/);
+      assert.match(first, /re-run npx larakit install once the database answers/);
       assert.equal(readFileSync(db).length, 0);
       assert.match(read(config.panel), /Welcome to Larakit/);
       assert.match(read('.env'), /^APP_KEY=base64:/m);
@@ -106,16 +106,16 @@ for (const [lang, config] of Object.entries(suites)) {
 
       const migrated = ok(install(dir, opts, env));
       assert.match(migrated, /Already there: Larakit, the panel, the frontend\./);
-      assert.match(migrated, /◆ {2}Database ready +\d+ migrations ran/);
-      assert.match(migrated, /◆ {2}Admin created +ada@example\.com · super admin/);
-      assert.match(migrated, /Ready\. Run laravel dev, then open http:\/\/localhost:\d+\/office/);
+      assert.match(migrated, /✓ {2}Database ready +\d+ migrations ran/);
+      assert.match(migrated, /✓ {2}Admin created +ada@example\.com · super admin/);
+      assert.match(migrated, /Panel ready[\s\S]*Open http:\/\/localhost:\d+\/office/);
       for (const table of ['users', 'larakit_roles', 'larakit_role_permissions', 'larakit_role_users']) {
         assert.equal(ok(run(dir, 'sqlite3', [db, `SELECT name FROM sqlite_master WHERE type='table' AND name='${table}'`])), table + '\n');
       }
       const state = [...files, config.panel, '.env'].map(read);
 
       const again = ok(install(dir, ['--yes'], env));
-      assert.match(again, /◆ {2}Database ready +no pending migrations/);
+      assert.match(again, /✓ {2}Database ready +no pending migrations/);
       assert.doesNotMatch(again, /Admin created/);
       assert.deepEqual([...files, config.panel, '.env'].map(read), state);
       assert.equal(existsSync(path('.larakit-install.lock')), false);
