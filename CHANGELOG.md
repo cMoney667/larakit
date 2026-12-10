@@ -11,6 +11,17 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   `larakit::auth::<U>().on_sign_in(|request, user: U| async move { ... })`. An error from it signs the user back out
   and fails the sign-in's response. Use it to record a user's last sign-in, for example.
 
+### Fixed
+
+- A form sent before the panel's scripts ran put its fields, the password among them, in the URL: the sign-in,
+  forgot and reset password, profile, resource, page and action forms had no method, so the browser sent them with
+  GET. They post now (#43).
+- Such a form, posted to the address of its page, goes back to that page with a `303`, to be filled in again once the
+  scripts run. Before, depending on the page, it ended on the panel's not-found page, a `405` or the sign-in page.
+  The POST asks for the same permission as the page.
+- Rust: when the sign-in hook fails and signing the user back out fails too, the response keeps the hook's error,
+  with the other as its context, instead of only the sign-out's.
+
 ## 0.5.3 (2026-12-09)
 
 Larakit moves to Laravel Go and Laravel Rust 0.3. Upgrade Laravel first (ask your agent to use Laravel's upgrade
