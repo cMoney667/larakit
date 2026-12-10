@@ -75,6 +75,7 @@ Rows, actions, inline edits, reorder, CSV and relation managers use JSON under `
 
 ### Column Look & Modifiers
 - **Sort & Search:** `.Sortable()`, `.Searchable()` (Go); `.sortable(Post::title)`, `.searchable(Post::title)` or `.sortable_by(...)` / `.searchable_by(...)` (Rust).
+- **Columns made from the model (Rust only):** `TextColumn::make(Post::title)`, `IconColumn::make(Post::featured)` (a `bool` or `Option<bool>`), `ImageColumn::make(Post::cover)`, `ColorColumn::make(Post::color)` take a model column. The key is the column name, the label is made from it (`.label("...")` replaces it), `.badge()` turns a text column into a badge, and `.sortable()` / `.searchable()` take no argument. Only `String` columns can be searched; the panel check fails otherwise. `TextColumn::computed(key, read)` is for values no single column holds (sort and search with `sortable_by` / `searchable_by`). A `columns([...])` list holds either these columns or plain ones (`text`, `badge`...), not both.
 - **Dates & Numbers:** `.Date()`, `.DateTime()` (`.date_time()` in Rust), `.Time()`, `.Since()`, `.Number(2)`, `.Money("EUR")`, `.Cents()`.
 - **Text & Layout:** `.Prefix("$")`, `.Suffix(" kg")`, `.Limit(40)`, `.Center()`, `.End()`, `.NoWrap()` (`.no_wrap()`), `.Copyable()`, `.Description("subtitle")` (Go) / `.description(|p| p.subtitle.clone())` (Rust), `.Placeholder("—")`, `.Tooltip("Info")`.
 - **Visibility:** `.Toggleable()`, `.Hidden()` (toggleable and hidden initially).

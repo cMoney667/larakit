@@ -2,6 +2,18 @@
 
 Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change the API.
 
+## Unreleased
+
+### Added
+
+- Rust: table columns made from a model's column, so each column is named once (#32):
+  `TextColumn::make(Post::title).sortable().searchable()`, `IconColumn::make(Post::featured)`,
+  `ImageColumn::make(Post::cover)` and `ColorColumn::make(Post::color)`. The label is made from the name
+  (`.label(...)` replaces it), `.badge()` shows a text column as a badge, and `TextColumn::computed(key, read)` covers
+  values no single column holds. The compiler checks that a column belongs to the resource's model and that an
+  `IconColumn` shows a `bool`. Resources and list widgets take them; the current `text`, `badge`, `boolean`, `image`
+  and `color` keep working.
+
 ## 0.5.4 (2026-12-10)
 
 A security fix for the panel's forms, and a hook after sign-in. An application on 0.5.3 moves with
@@ -39,6 +51,7 @@ Thanks to @cMoney667 for reporting #43 and #45 and for fixing them in #44 and #4
   `install`, why `@latest`, and what each step does. The move from 0.4 to 0.5 is a section of it.
 - The examples of the CLI's output show its current look, from real runs on the Laravel Go and Rust starters.
 
+||||||| parent of 2d47075 (Add Rust table columns made from a model's column)
 ## 0.5.3 (2026-12-09)
 
 Larakit moves to Laravel Go and Laravel Rust 0.3. Upgrade Laravel first (ask your agent to use Laravel's upgrade
