@@ -414,8 +414,7 @@ func (p *Panel) panelProp(def map[string]any) map[string]any {
 		group, _ := pg["group"].(string)
 		menu = append(menu, item(name, label, icon, group))
 	}
-	menuGroups, _ := def["menuGroups"].([]string)
-	out["menu"] = orderMenu(menu, menuGroups)
+	out["menu"] = orderMenu(menu, p.MenuGroups)
 	out["plugins"] = p.pluginsProp(def)
 	return out
 }

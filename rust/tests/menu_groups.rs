@@ -68,6 +68,13 @@ async fn menu_groups_order_the_menu(app: Application) {
     assert!(got.is_sorted_by_key(|g| rank(g)), "{got:?}");
 }
 
+/// The server orders the menu itself, so the panel's JSON stays as the protocol defines it.
+#[laravel::test(app = ordered)]
+async fn menu_groups_stay_out_of_the_panels_json(app: Application) {
+    let panel: serde_json::Value = app.get("/admin/api/panel").await.assert_ok().json();
+    assert!(panel.get("menuGroups").is_none(), "{panel}");
+}
+
 /// Without menu_groups the server sends the menu in the order of code, as before, and the
 /// browser groups it.
 #[laravel::test(app = unordered)]

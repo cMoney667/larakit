@@ -41,6 +41,19 @@ func TestMenuGroupsOrderTheMenu(t *testing.T) {
 	}
 }
 
+// The server orders the menu itself, so the panel's JSON stays as the protocol defines it.
+func TestMenuGroupsStayOutOfThePanelsJSON(t *testing.T) {
+	c := client(t, func(o *laravel.Options) {
+		p := o.Packages[0].(*larakit.Panel)
+		p.Pages[0].Group("Setup")
+		p.MenuGroups = []string{"Setup"}
+	})
+	body := c.GetJSON("/admin/api/panel").AssertOK().JSON[map[string]any]()
+	if _, ok := body["menuGroups"]; ok {
+		t.Errorf("the panel's JSON carries menuGroups: %v", body["menuGroups"])
+	}
+}
+
 func rank(group string) int {
 	return map[string]int{"": 0, "Setup": 1, "Content": 2}[group]
 }

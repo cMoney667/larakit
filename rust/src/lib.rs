@@ -1209,6 +1209,8 @@ impl ServiceProvider for Panel {
                         for plugin in body["plugins"].as_array_mut().into_iter().flatten() {
                             plugin.as_object_mut().map(|p| p.remove("ui"));
                         }
+                        // menuGroups only orders the Inertia pages' menu: the panel's JSON leaves it out.
+                        body.as_object_mut().map(|b| b.remove("menuGroups"));
                         Ok::<_, laravel::Error>(Json(body))
                     }
                 });

@@ -464,9 +464,6 @@ func (p *Panel) definition(r *web.Request) map[string]any {
 	if meta := p.tenancyMeta(r); meta != nil {
 		out["tenancy"] = meta
 	}
-	if len(p.MenuGroups) > 0 {
-		out["menuGroups"] = slices.Clone(p.MenuGroups)
-	}
 	if a := p.pages(); a != nil && !a.noProfile {
 		out["profile"] = true
 	}
