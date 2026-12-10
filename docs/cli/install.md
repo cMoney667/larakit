@@ -40,7 +40,7 @@ Then it shows each step, with a spinner while it runs:
 ✓  Panel ready ────────────────────────────────────────────────────────────╮
 │  Start local development using:                                          │
 │                                                                          │
-│    1. go run . serve                                                     │
+│    1. laravel dev                                                        │
 │    2. Open http://localhost:8000/admin                                   │
 │    3. npx larakit make resource Post  # Scaffold your first CRUD screen  │
 ╰──────────────────────────────────────────────────────────────────────────╯

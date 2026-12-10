@@ -22,6 +22,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - Go: `npx larakit make widget` put the new widget inside the first widget of the dashboard that `install` writes,
   in its list of stats, so the application didn't build. It goes at the end of the dashboard's list now, on a line of
   its own.
+- `npx larakit install` ends with `laravel dev` for a Go application too, as the docs say, in place of
+  `go run . serve`, which starts no Vite.
 - Rust: when the sign-in hook fails and signing the user back out fails too, the response keeps the hook's error,
   with the other as its context, instead of only the sign-out's.
 
