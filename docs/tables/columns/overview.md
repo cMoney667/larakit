@@ -223,6 +223,7 @@ The panel checks the columns once, when it starts, and stops with a message if o
 <!-- rust -->
 | Method | Section |
 | --- | --- |
+| `TextColumn::make`, `IconColumn::make`, `ImageColumn::make`, `ColorColumn::make`, `TextColumn::computed`, `label`, `badge` | [Columns made from the model](#columns-made-from-the-model) |
 | `text`, `badge`, `boolean`, `image`, `color`, `custom` | [Kinds of columns](#kinds-of-columns) |
 | `sortable`, `sortable_by`, `searchable`, `searchable_by` | [Tables](../sorting-and-searching.md#sorting) |
 | `toggleable`, `hidden` | [Tables](../overview.md#columns-people-can-hide) |

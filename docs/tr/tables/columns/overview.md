@@ -223,6 +223,7 @@ Panel, başlarken sütunları bir kez denetler ve biri yanlışsa bir mesajla du
 <!-- rust -->
 | Metot | Bölüm |
 | --- | --- |
+| `TextColumn::make`, `IconColumn::make`, `ImageColumn::make`, `ColorColumn::make`, `TextColumn::computed`, `label`, `badge` | [Modelden yapılan sütunlar](#modelden-yaplan-stunlar) |
 | `text`, `badge`, `boolean`, `image`, `color`, `custom` | [Sütun türleri](#stun-trleri) |
 | `sortable`, `sortable_by`, `searchable`, `searchable_by` | [Tablolar](../sorting-and-searching.md#sralama) |
 | `toggleable`, `hidden` | [Tablolar](../overview.md#gizlenebilen-stunlar) |
