@@ -9,7 +9,7 @@ use laravel::model::{Column as ModelColumn, Model};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::resource::{Column, Plain, Search, Sort, contains, text};
+use crate::resource::{Column, Plain, Search, Sort, Text, contains, text};
 
 /// The mode of a column made from a model's column. It knows how to sort and search by it.
 pub struct Typed {
@@ -190,10 +190,19 @@ where
     }
 }
 
-/// Searches a column that holds text. Other columns can't be searched.
+/// Searches a column that holds text, a `String` or an `Option<String>`. Other columns can't be
+/// searched.
 fn own_search<M: Model + 'static, T: 'static>(column: ModelColumn<M, T>) -> Option<Search> {
-    let column = *(&column as &dyn Any).downcast_ref::<ModelColumn<M, String>>()?;
-    Some(Arc::new(move |text| contains(column, text)))
+    let any = &column as &dyn Any;
+    if let Some(&text) = any.downcast_ref::<ModelColumn<M, String>>() {
+        return Some(searching(text));
+    }
+    let nullable_text = *any.downcast_ref::<ModelColumn<M, Option<String>>>()?;
+    Some(searching(nullable_text))
+}
+
+fn searching<M: Model + 'static, T: Text + 'static>(column: ModelColumn<M, T>) -> Search {
+    Arc::new(move |text| contains(column, text))
 }
 
 /// The label of a column: `created_at` is "Created at". Each label is made once and kept, as

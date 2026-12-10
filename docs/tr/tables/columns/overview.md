@@ -152,10 +152,19 @@ sayfadaki her biçim ve yöntem bu sütunlarda da çalışır. Derleyici her sü
 `IconColumn` sütununun bir `bool` ya da `Option<bool>` gösterdiğini denetler.
 
 Tek bir sütunun tutmadığı bir değer, örneğin yazarın adı, bir `TextColumn::computed` sütunudur: bir anahtar ve bir
-closure alır, yalnızca `sortable_by` ve `searchable_by` ile sıralanır ve aranır. Yalnızca `String` türündeki bir sütunda
-arama yapılabilir. Bu sütunlar aşağıdaki sütunlarla aynı `columns([...])` listesinde bulunamaz; onların yerine
-`TextColumn::computed` kullanın.
+closure alır, yalnızca `sortable_by` ve `searchable_by` ile sıralanır ve aranır. Yalnızca `String` ya da
+`Option<String>` türündeki bir sütunda arama yapılabilir.
+
+Bir `columns([...])` listesi tek bir türde sütun tutar. Bu sütunları aşağıdaki sütunların yanında kullanmak için,
+örneğin bir kaynağı sütun sütun taşırken, her birini `.into()` ile bitirin:
 <!-- /rust -->
+
+```rust fragment
+.columns([
+    TextColumn::make(Post::title).sortable().searchable().into(),
+    badge("status", "Status", |p: &Post| p.status.clone()),
+])
+```
 
 ## Sütun türleri
 

@@ -81,7 +81,7 @@ pub use plugin::{Plugin, Preset};
 pub use relation_manager::{RelationManager, has_many, parent_record, relation_manager};
 pub use resource::{
     Button, Column, ColumnName, Field, GroupBy, ImportColumn, Plain, RESOURCE_PAGES, Resource,
-    Screen, Summary, Tab, badge, boolean, color, contains, custom, custom_field, file_upload,
+    Screen, Summary, Tab, Text, badge, boolean, color, contains, custom, custom_field, file_upload,
     image, record, rich_editor, text, text_input, textarea,
 };
 pub use roles::{

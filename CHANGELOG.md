@@ -12,7 +12,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   (`.label(...)` replaces it), `.badge()` shows a text column as a badge, and `TextColumn::computed(key, read)` covers
   values no single column holds. The compiler checks that a column belongs to the resource's model and that an
   `IconColumn` shows a `bool`. Resources and list widgets take them; the current `text`, `badge`, `boolean`, `image`
-  and `color` keep working.
+  and `color` keep working, and `.into()` puts both kinds in one list.
+- Rust: `searchable(column)` and `larakit::contains` take a column of `Option<String>` too, not only `String`.
 
 ## 0.5.4 (2026-12-10)
 

@@ -152,10 +152,19 @@ format and method on this page works on these columns. The compiler checks that 
 resource's model, and that an `IconColumn` shows a `bool` or an `Option<bool>`.
 
 A value that no single column holds, such as the author's name, is a `TextColumn::computed` column: it takes a key and
-a closure, and sorts and searches only with `sortable_by` and `searchable_by`. Only a column of `String` can be
-searched. These columns can't share a `columns([...])` list with the columns below; use `TextColumn::computed` in
-their place.
+a closure, and sorts and searches only with `sortable_by` and `searchable_by`. Only a column of `String` or
+`Option<String>` can be searched.
+
+A `columns([...])` list holds one kind of column. To use these columns next to the columns below, for example while
+moving a resource over one column at a time, end each of them with `.into()`:
 <!-- /rust -->
+
+```rust fragment
+.columns([
+    TextColumn::make(Post::title).sortable().searchable().into(),
+    badge("status", "Status", |p: &Post| p.status.clone()),
+])
+```
 
 ## Kinds of columns
 

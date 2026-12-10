@@ -42,8 +42,8 @@ use inline::Editable;
 pub use record::record;
 use reorder::Reorder;
 pub use reorder::{ColumnName, GroupBy};
-pub use search::contains;
 pub(crate) use search::fold_turkish;
+pub use search::{Text, contains};
 pub use summaries::Summary;
 pub(crate) use summaries::{compute_memory_summaries, compute_summaries};
 pub use tabs::Tab;
@@ -302,7 +302,7 @@ impl<M: Model> Column<M> {
     }
 
     /// Includes a text column in search.
-    pub fn searchable(mut self, column: ModelColumn<M, String>) -> Self {
+    pub fn searchable<T: Text + 'static>(mut self, column: ModelColumn<M, T>) -> Self {
         self.search = Some(Arc::new(move |text| contains(column, text)));
         self
     }

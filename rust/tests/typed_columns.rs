@@ -52,10 +52,30 @@ fn typed() -> Resource<Post> {
     ])
 }
 
+mod nullable {
+    use laravel::model::model;
+
+    /// The posts, with a title that may be null.
+    #[model(table = "posts")]
+    pub struct NullablePost {
+        pub id: i64,
+        pub title: Option<String>,
+    }
+}
+
+use nullable::NullablePost;
+
+/// The posts searched by a title that may be null.
+fn nullable() -> Resource<NullablePost> {
+    Resource::new("nullable", "Nullable", NullablePost::query)
+        .columns([TextColumn::make(NullablePost::title).searchable()])
+}
+
 fn panel() -> Panel {
     Panel::new("Larakit", "/admin", |_| true)
         .screen(plain())
         .screen(typed())
+        .screen(nullable())
 }
 
 fn create() -> Application {
@@ -109,6 +129,14 @@ async fn typed_columns_show_sort_and_search_like_plain_ones(app: Application) {
         assert_eq!(cells_of(&typed), cells_of(&plain), "{query}");
         assert_eq!(typed["total"], plain["total"], "{query}");
     }
+}
+
+#[laravel::test(app = create)]
+async fn a_text_column_that_may_be_null_searches_like_one_that_may_not(app: Application) {
+    let plain = app.get("/admin/api/plain?search=post%201").await.json();
+    let nullable = app.get("/admin/api/nullable?search=post%201").await.json();
+    assert_ne!(plain["total"], 0);
+    assert_eq!(nullable["total"], plain["total"]);
 }
 
 #[test]
