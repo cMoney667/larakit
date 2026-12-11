@@ -21,32 +21,82 @@ A page and a widget are drawn by a React component of your own, so the command w
 the component's.
 
 <!-- go -->
-The server file is `admin/<snake>.go` in package `admin`, such as `admin/blog_post.go`:
+A resource gets a folder of its own under `admin/resources/`, which is a package. The folder and the package are
+named for the resource: its snake_case name without the underscores, so `BlogPost` is package `blogpost`:
+
+```text
+admin/
+├── admin.go
+└── resources/
+    └── blogpost/
+        ├── resource.go
+        └── table.go
+```
+
+`resource.go` has `func Resource() *larakit.Resource[models.BlogPost]`: the screen `blog-post`, sorted by `-id`. Its
+table's columns are in `table.go`: an `id` and a `name` column. The model is `models.BlogPost` of your application.
+
+A page and a widget are one file, `admin/<snake>.go` in package `admin`, such as `admin/blog_post.go`:
 
 | Kind | What the server file has | The component |
 |---|---|---|
-| `resource` | `func BlogPost() *larakit.Resource[models.BlogPost]`: a table with an `id` and a `name` column, sorted by `-id`. The model is `models.BlogPost` of your application | None |
 | `page` | `func BlogPost() *larakit.Page`: a page at `/admin/blog-post` with `Component("pages/BlogPost")`, a `Load` function that sends a message, and a "Say hello" call | `resources/js/larakit/components/pages/BlogPost.tsx` shows the message and a button that runs the call |
 | `widget` | `func BlogPost() *larakit.Widget`: a `ComponentWidget` that sends `{"value": 0}` | `resources/js/larakit/components/widgets/BlogPost.tsx` shows the value |
 | `widget --stats` | `func BlogPost() *larakit.Widget`: a stats widget with one number to replace, drawn by Larakit | None |
 
-In the `admin/admin.go` that `larakit install` made, the command adds a resource to `Screens`, a page to `Pages` and
-a widget to `Dashboard`. For a panel file that `install` didn't make, it prints the line to add.
+In the `admin/admin.go` that `larakit install` made, the command adds a resource to `Screens`, as
+`blogpost.Resource()` with the import of its package, a page to `Pages` and a widget to `Dashboard`. For a panel file
+that `install` didn't make, it prints the lines to add.
+
+A name that can't be a package is refused, with a name to use instead. That is a Go keyword, a name Go predeclares,
+a name the panel's code uses, such as `models` or `pages`, or a package that `admin/admin.go` imports already:
+
+```text
+Func can't be a Go resource: its package would be named func, a Go keyword. Pick another name, such as larakit make resource FuncItem.
+```
 <!-- /go -->
 <!-- rust -->
-The server file is `src/admin/<snake>.rs`, such as `src/admin/blog_post.rs`:
+A resource gets a folder of its own under `src/admin/resources/`, which is a module named for the resource's
+snake_case name, such as `blog_post`:
+
+```text
+src/
+├── admin.rs
+└── admin/
+    └── resources/
+        ├── mod.rs
+        └── blog_post/
+            ├── mod.rs
+            └── table.rs
+```
+
+`blog_post/mod.rs` has `pub fn resource() -> Resource<BlogPost>`: the screen `blog-post`. Its table's columns are in
+`table.rs`: an `id` column, sortable with `.sortable(BlogPost::id)`. The model is `crate::models::BlogPost` of your
+application, with an `id` field. `src/admin/resources/mod.rs` lists the resources, `pub mod blog_post;`, and every
+resource shares it.
+
+A page and a widget are one file, `src/admin/<snake>.rs`, such as `src/admin/blog_post.rs`:
 
 | Kind | What the server file has | The component |
 |---|---|---|
-| `resource` | `pub fn resource() -> Resource<BlogPost>`: a table with an `id` column, sortable with `.sortable(BlogPost::id)`. The model is `crate::models::BlogPost` of your application, with an `id` field | None |
 | `page` | `pub fn page() -> Page`: a page at `/admin/blog-post` with `.component("pages/BlogPost")`, a `.load(...)` that sends a message, and a "Say hello" call | `resources/js/larakit/components/pages/BlogPost.tsx` shows the message and a button that runs the call |
 | `widget` | `pub fn widget() -> Widget`: a `component_widget` that sends `{"value": 0}` | `resources/js/larakit/components/widgets/BlogPost.tsx` shows the value |
 | `widget --stats` | `pub fn widget() -> Widget`: a stats widget with one number to replace, drawn by Larakit | None |
 
-In the `src/admin.rs` that `larakit install` made, the command adds the `mod blog_post;` line and registers a
-resource with `.screen(blog_post::resource())`, a page with `.page(blog_post::page())` and a widget in
-`.dashboard([...])`. For a panel file that `install` didn't make, it prints the lines to add.
+In the `src/admin.rs` that `larakit install` made, the command registers a resource with `mod resources;` and
+`.screen(resources::blog_post::resource())`. For a page or a widget it adds the `mod blog_post;` line, and registers
+a page with `.page(blog_post::page())` and a widget in `.dashboard([...])`. For a panel file that `install` didn't
+make, it prints the lines to add.
+
+A name that can't be a module is refused, with a name to use instead. That is a Rust keyword, or the name of a crate
+the code uses, such as `std` or `larakit`:
+
+```text
+Type can't be a Rust resource: its module would be named type, a Rust keyword. Pick another name, such as larakit make resource TypeItem.
+```
 <!-- /rust -->
+
+A resource has no form file yet: add the form to the resource yourself, as [Forms](../forms/overview.md) shows.
 
 The page's component gets the props of every [page of your own](../configuration/pages.md): `data`, what the server's load
 function sent, and `run`, which runs one of the page's calls. The widget's component gets `data` and `reload`; see
@@ -57,6 +107,18 @@ page shows in the menu and the widget on the dashboard after the server restarts
 is kept: the command stops, unless you pass `--force` to write it again. Running the command again for a server file
 that exists but is not registered yet registers it and keeps the file.
 
+### A resource made in one file
+
+Before 0.6.0, `make resource` wrote a resource in one file, such as
+<!-- go -->
+`admin/blog_post.go`.
+<!-- /go -->
+<!-- rust -->
+`src/admin/blog_post.rs`.
+<!-- /rust -->
+Such a resource keeps working where it is. `make resource` for its name only registers it in the panel and writes
+no folder, and `make page --resource` names the page's component in that file (see below).
+
 ### A resource's own page
 
 ```bash
@@ -64,18 +126,64 @@ npx larakit make page Edit --resource orders --type edit
 ```
 
 With `--resource` and `--type`, `make page` draws one of a resource's own pages, `list`, `create`, `edit` or `view`,
-with a component of your own. It writes only `resources/js/larakit/components/orders/Edit.tsx`, which wraps
-Larakit's page, and names it in the resource's server file:
+with a component of your own. It writes the component, `resources/js/larakit/components/orders/Edit.tsx`, which wraps
+Larakit's page, and the page in the resource's folder:
+
+<!-- go -->
+```text
+admin/resources/orders/
+├── pages/
+│   └── edit.go
+├── resource.go
+└── table.go
+```
+
+`pages/edit.go` has `func Edit() *larakit.ResourcePage[models.Order]`, with a `Load` that sends the time the page was
+opened. The command adds `Pages(pages.Edit())` to the resource right after `larakit.For[...](...)`, with the import
+of the `pages` package. A page made later joins the same call: `Pages(pages.Edit(), pages.List())`. The file and the
+function are named for the page's type, so `make page Index --resource orders --type list` writes `pages/list.go`
+with `func List()`.
+<!-- /go -->
+<!-- rust -->
+```text
+src/admin/resources/orders/
+├── pages/
+│   ├── edit.rs
+│   └── mod.rs
+├── mod.rs
+└── table.rs
+```
+
+`pages/edit.rs` has `pub fn page() -> ResourcePage<Order>`, with a `.load(...)` that sends the time the page was
+opened, and `pages/mod.rs` lists it with `pub mod edit;`. The command adds `mod pages;` to the resource's `mod.rs`
+and `.pages([pages::edit::page()])` right after `Resource::new(...)`. A page made later joins the same list:
+`.pages([pages::edit::page(), pages::list::page()])`. The file is named for the page's type, so
+`make page Index --resource orders --type list` writes `pages/list.rs`.
+<!-- /rust -->
+
+[Resources](../resources/pages.md#drawing-a-resources-pages-yourself) shows what the component gets and what the
+loader sends.
+
+A `view` page needs a viewable resource, and a viewable resource needs a form or an
+[infolist](../infolists/overview.md). The resource that `make resource` writes has neither, so for `--type view`
+the command says what to add:
+<!-- go -->
+mark the resource with `Viewable()`, and give it a form or an infolist.
+<!-- /go -->
+<!-- rust -->
+mark the resource with `.viewable()`, and give it a form or an infolist.
+<!-- /rust -->
+
+For a resource made in one file, the command writes only the component and names it in that file:
 <!-- go -->
 `PageComponent("edit", "orders/Edit")` right after `larakit.For[...](...)` in `admin/orders.go`.
 <!-- /go -->
 <!-- rust -->
 `.page_component("edit", "orders/Edit")` right after `Resource::new(...)` in `src/admin/orders.rs`.
 <!-- /rust -->
-[Resources](../resources/pages.md#drawing-a-resources-pages-yourself) shows what the component gets.
 
-Run `make resource` first: without the resource's server file the command stops. When it can't find the resource
-in the file, it prints the line to add. Running it again says the page is already named; to give the page another
+Run `make resource` first: without the resource the command stops. When it can't find the resource in its file, it
+prints the line to add. Running it again says the resource has the page already; to give the page another
 component, pass `--force`, which replaces the name. An existing `.tsx` is kept unless you pass `--force`.
 `--dry-run` writes nothing.
 

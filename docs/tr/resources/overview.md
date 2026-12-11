@@ -196,11 +196,18 @@ npx larakit make resource Post
 ```
 
 <!-- go -->
-Bir ID ve bir Name sütunuyla `admin/post.go` dosyasını yazar. Sütunları modelin kendi sütunlarıyla değiştirin.
+Kaynağı kendine ait bir klasöre, `post` paketine yazar: `admin/resources/post/resource.go` dosyasında
+`func Resource()`, `admin/resources/post/table.go` dosyasında da ID ve Name sütunları vardır. Panel onu
+`post.Resource()` olarak listeler. Sütunları modelin kendi sütunlarıyla değiştirin. Yukarıdaki gibi tek dosyadaki bir
+kaynak da aynı şekilde çalışır.
 <!-- /go -->
 <!-- rust -->
-Bir ID sütunuyla `src/admin/post.rs` dosyasını yazar. Sütunları modelin kendi sütunlarıyla değiştirin.
+Kaynağı kendine ait bir klasöre, `resources::post` modülüne yazar: `src/admin/resources/post/mod.rs` dosyasında
+`pub fn resource()`, `src/admin/resources/post/table.rs` dosyasında da ID sütunu vardır. Panele `mod resources;`
+satırı eklenir ve kaynak `.screen(resources::post::resource())` olarak listelenir. Sütunları modelin kendi
+sütunlarıyla değiştirin. Yukarıdaki gibi tek dosyadaki bir kaynak da aynı şekilde çalışır.
 <!-- /rust -->
+Dosyaları [larakit make](../cli/make.md#make) gösterir.
 
 ## Adlar ve adresler
 
@@ -333,7 +340,8 @@ Nasıl yapılacağını [Layout parçaları](../styling/layout-parts.md), bir s�
 | `Infolist`, `WithInfolist`, `InfolistColumns` | [Bilgi listeleri](../infolists/overview.md) |
 | `Relations` | [İlişki yöneticileri](relation-managers.md) |
 | `RecordPages` | [Bir kaynağın kendi sayfaları](pages.md#bir-kaydn-sayfalar) |
-| `PageComponent` | [Bir kaynağın kendi sayfaları](pages.md) |
+| `Pages` | [Bir kaynağın kendi sayfaları](pages.md#bir-kaynan-sayfalarn-kendiniz-izmek) |
+| `PageComponent` (kullanımdan kaldırıldı: `Pages` kullanın) | [Bir kaynağın kendi sayfaları](pages.md#060dan-nce) |
 | `NavigationBadge` | [Navigasyon](../configuration/navigation.md) |
 | `Actions`, `BulkActions`, `HeaderActions` | [Aksiyonlar](../actions/overview.md) |
 <!-- /go -->
@@ -360,7 +368,8 @@ Nasıl yapılacağını [Layout parçaları](../styling/layout-parts.md), bir s�
 | `infolist`, `infolist_columns` | [Bilgi listeleri](../infolists/overview.md) |
 | `relations` | [İlişki yöneticileri](relation-managers.md) |
 | `record_pages` | [Bir kaynağın kendi sayfaları](pages.md#bir-kaydn-sayfalar) |
-| `page_component` | [Bir kaynağın kendi sayfaları](pages.md) |
+| `pages` | [Bir kaynağın kendi sayfaları](pages.md#bir-kaynan-sayfalarn-kendiniz-izmek) |
+| `page_component` (kullanımdan kaldırıldı: `pages` kullanın) | [Bir kaynağın kendi sayfaları](pages.md#060dan-nce) |
 | `navigation_badge`, `navigation_badge_with_request` | [Navigasyon](../configuration/navigation.md) |
 | `actions`, `bulk_actions`, `header_actions` | [Aksiyonlar](../actions/overview.md) |
 <!-- /rust -->

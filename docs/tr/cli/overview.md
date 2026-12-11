@@ -35,7 +35,7 @@ npx larakit@latest --version
 | [`larakit upgrade`](upgrade.md) | Projeyi bu Larakit sürümüne taşır ve değişmesi gereken kodu değiştirir |
 | [`larakit roles install`](roles.md#roles-install) | Rolleri ve izinleri veritabanında tutar |
 | [`larakit roles remove`](roles.md#roles-remove) | Koddaki izinlere geri döner |
-| [`larakit make resource`, `page`, `widget`](make.md#make) | Başlangıç için bir kaynak, sayfa ya da pano widget'ı yazar |
+| [`larakit make resource`, `page`, `widget`](make.md#make) | Başlangıç için kendi klasöründe bir kaynak, ya da bir sayfa veya pano widget'ı yazar |
 | [`larakit make user`](make.md#make-user) | Panele giriş yapacak birini ekler |
 | [`larakit doctor`](tools.md#doctor) | Panelin çalışmasını engelleyen şeyleri arar |
 | [`larakit lang list`, `lang publish`](tools.md#lang) | 64 yerleşik dili listeler ya da değiştirmek için metinlerini projeye kopyalar |

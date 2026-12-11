@@ -686,14 +686,20 @@ npx larakit make resource Category
 ```
 
 <!-- go -->
-It writes `admin/category.go` with a function `Category()`: a screen named `category` with an ID and a Name column.
-It also adds `Category()` to `Screens` in `admin/admin.go`. Change the columns to ones the model has before you
-reload: the panel stops the application when a column's key isn't on the model.
+It writes the resource in a folder of its own, the package `category`: `admin/resources/category/resource.go` has a
+function `Resource()`, a screen named `category`, and `admin/resources/category/table.go` its ID and Name columns. It
+also adds the package's import and `category.Resource()` to `Screens` in `admin/admin.go`. Change the columns to ones
+the model has before you reload: the panel stops the application when a column's key isn't on the model.
 <!-- /go -->
 <!-- rust -->
-It writes `src/admin/category.rs` with a function `resource()`, a screen named `category` with an ID column, and adds
-two lines to `src/admin.rs`: `mod category;` at the top and `.screen(category::resource())` on the panel.
+It writes the resource in a folder of its own, the module `resources::category`: `src/admin/resources/category/mod.rs`
+has a function `resource()`, a screen named `category`, and `src/admin/resources/category/table.rs` its ID column.
+`src/admin/resources/mod.rs` lists it with `pub mod category;`, and `src/admin.rs` gets two lines: `mod resources;` at
+the top and `.screen(resources::category::resource())` on the panel.
 <!-- /rust -->
+
+This guide kept the posts in one file, which works just as well. The folder gives the table and the resource's own
+pages files of their own as the resource grows.
 
 The model and its migration are still yours to write, as in steps 1 and 2. See [make](../cli/make.md).
 

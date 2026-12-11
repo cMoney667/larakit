@@ -176,7 +176,8 @@ layer of the part for that item. Go `Component("posts/Title")` + `Props(map[stri
 (`ColumnCellProps`, `FieldInputProps` — only the input, Larakit keeps the label/helper/error —, `SectionProps`,
 `ActionButtonProps`). Whole pages and widgets can be drawn by the app's components too: a panel page (Go `Page.Component(...)` +
 `Load` + `Calls`, Rust `.component(...)` + `.load(...)` + `.calls(...)`; props `PageProps`), one of a resource's pages
-(Go `PageComponent("edit", "orders/Edit")`, Rust `.page_component(...)`; props `ResourcePageProps` with `Default`), and
+(Go `Pages(larakit.EditPage[models.Order]("orders/Edit").Load(...))`, Rust `.pages([ResourcePage::edit("orders/Edit").load(...)])`;
+props `ResourcePageProps<R, T>` with `Default` and `data`; `PageComponent`/`.page_component` are deprecated), and
 a widget (Go `ComponentWidget(...)`, Rust `component_widget(...)`; props `ComponentWidgetProps`). `npx larakit make page`
 / `make widget` scaffold them; see `larakit-dashboards-and-widgets`.
 

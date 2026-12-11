@@ -1,6 +1,6 @@
 ---
 name: larakit-dashboards-and-widgets
-description: Guide to Larakit Dashboards, custom Pages (widgets, buttons, PageForm, or the app's own React component with Load and Calls), RecordPages, resource pages drawn by your component (PageComponent), all widget constructors (Stats, List, 6 single-series charts, 4 multi-series charts, ComponentWidget, CustomWidget), widget Filters/DeferFilters/Empty/Assistive, DateRange, and Rust *_with_request variants.
+description: Guide to Larakit Dashboards, custom Pages (widgets, buttons, PageForm, or the app's own React component with Load and Calls), RecordPages, resource pages drawn by your component with server data (Resource Pages with ListPage/CreatePage/EditPage/ViewPage and Load), all widget constructors (Stats, List, 6 single-series charts, 4 multi-series charts, ComponentWidget, CustomWidget), widget Filters/DeferFilters/Empty/Assistive, DateRange, and Rust *_with_request variants.
 ---
 
 # Larakit Dashboards, Pages & Widgets
@@ -183,18 +183,36 @@ name; a component on a record page (`RecordPages`/`.record_pages`). A missing `.
 
 A plugin's page lives at `{path}/{plugin}/{page}` (permission `page.{plugin}/{page}`); see `larakit-plugins-and-cli`.
 
-### A resource's own pages drawn by your component (`PageComponent`)
-Go `PageComponent("edit", "orders/Edit")`, Rust `.page_component("edit", "orders/Edit")` on a `Resource`; pages are
-`list`, `create`, `edit`, `view` (Go `larakit.ResourcePages`, Rust `larakit::RESOURCE_PAGES`). Scaffold with
-`npx larakit make page Edit --resource orders --type edit`. The component gets `ResourcePageProps` (`page`, `screen`,
-`table`, `query`, `id`, `record`, `errors`, `path`, `href`, `Default`, `run(action, id?)`, `reload`) and usually draws
-`<Default />` with its own additions; saving, validation, permissions and tenancy stay on the server. A custom create,
+### A resource's own pages drawn by your component (`Pages`)
+Go `Pages(larakit.EditPage[models.Order]("orders/Edit"))` on a `Resource` (`ListPage`, `CreatePage`, `EditPage`,
+`ViewPage`, each `*larakit.ResourcePage[T]`), Rust `.pages([ResourcePage::edit("orders/Edit")])`
+(`ResourcePage::list/create/edit/view`, all `ResourcePage<M>`); each page once, a second call replaces the list (like
+`Columns`/`.columns`). Page names: Go `larakit.ResourcePages`, Rust `larakit::RESOURCE_PAGES`. Optional loader, run
+each time the page opens; its answer is the component's `data`:
+Go `.Load(func(ctx context.Context, record *T) (map[string]any, error))`, `record` being the shown record on edit/view
+(found within the resource's Query, tenancy and who may see it) and nil on list/create; Rust `.load(|| async { ... })`
+on list/create and `.load(|post: Post| async move { ... })` on edit/view (write the argument type), or
+`.load_with_request(|request: &Request| ...)` / `.load_with_request(|request: &Request, post: Post| ...)`, returning
+`laravel::Result<serde_json::Value>`. Only the page being shown runs its loader; an error fails the page.
+`Pages` (the resource's own four pages) is not `RecordPages` (extra pages of a record) nor the panel's `Pages`.
+Go `PageComponent(page, component)` / Rust `.page_component(page, component)` still work but are deprecated since
+0.6.0 (no loader). Scaffold with `npx larakit make page Edit --resource orders --type edit`: Go
+`admin/resources/orders/pages/edit.go` + `Pages(pages.Edit())`, Rust `src/admin/resources/orders/pages/edit.rs` +
+`pages/mod.rs` + `.pages([pages::edit::page()])`, and `resources/js/larakit/components/orders/Edit.tsx`. The component
+gets `ResourcePageProps<R = FormRecord, T = Record<string, unknown>>` (`page`, `screen`, `table`, `query`, `id`,
+`record`, `data: T` (`{}` without a loader), `errors`, `path`, `href`, `Default`, `run(action, id?)`, `reload`), e.g.
+`ResourcePageProps<FormRecord, { words: number }>` (`FormRecord` from `@larakit/core`), and usually draws
+`<Default />` with its own additions; `data` is server-rendered, and `reload()`/`run()` reload the whole page, data
+included. Saving, validation, permissions and tenancy stay on the server. A custom create,
 edit or view page is always a page of its own, even when the panel's forms open in a dialog or drawer. Building blocks
 exported by `@larakit/react` for laying it out yourself: `ResourceTable` (Larakit's list), `RecordForm` (a record's
 form/view), `InfolistView`, plus `PageHeader`, `Breadcrumb`, `Table`, `Filters`, `Form`, `Section`, `ActionButton`.
 `Default` on edit/view includes the relation managers; custom relation managers are not in 0.5. Refused at start: a
 page other than `list|create|edit|view`, an empty component name, a path outside `resources/js/larakit/components`,
-and a `view` component on a resource that isn't `Viewable`/`.viewable()`.
+a page given twice (`larakit: posts: page edit is given twice`, also across `Pages` and `PageComponent`), a `view`
+page on a resource that isn't `Viewable`/`.viewable()` (which itself needs a form or an infolist), and in Rust a load
+of the wrong kind (`larakit: posts: page list: the page has no record, so its load takes none: || async { ... }`, or
+`... page edit: its load takes the record the page shows: |record| async move { ... }`).
 
 ### Record Pages (`{path}/{resource}/{id}/{page}`)
 Attach per-record subpages (e.g., `/admin/posts/42/history`) via `Resource.RecordPages(...)` (Go) or `Resource::record_pages([...])` (Rust). Read the current record inside widgets and actions with `larakit.Record[M](ctx)` (Go) or `larakit::record::<M>()` (Rust). Permissions: `{screen}.page.{name}` and `{screen}.page.{name}.action.{action}`.

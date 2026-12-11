@@ -691,15 +691,21 @@ npx larakit make resource Category
 ```
 
 <!-- go -->
-`Category()` fonksiyonuyla `admin/category.go` dosyasını yazar: ID ve Name sütunları olan `category` adında bir
-ekran. Ayrıca `admin/admin.go` içinde `Screens` listesine `Category()` ekler. Yeniden yüklemeden önce sütunları
-modelde olanlarla değiştirin: bir sütunun anahtarı modelde yoksa panel uygulamayı durdurur.
+Kaynağı kendine ait bir klasöre, `category` paketine yazar: `admin/resources/category/resource.go` dosyasında
+`category` adında bir ekran olan `Resource()` fonksiyonu, `admin/resources/category/table.go` dosyasında da ID ve Name
+sütunları vardır. Ayrıca `admin/admin.go` içine paketin import'unu ekler ve `Screens` listesine `category.Resource()`
+ekler. Yeniden yüklemeden önce sütunları modelde olanlarla değiştirin: bir sütunun anahtarı modelde yoksa panel
+uygulamayı durdurur.
 <!-- /go -->
 <!-- rust -->
-`resource()` fonksiyonuyla, ID sütunu olan `category` adında bir ekran içeren `src/admin/category.rs` dosyasını
-yazar ve `src/admin.rs` dosyasına iki satır ekler: en üste `mod category;` ve panele
-`.screen(category::resource())`.
+Kaynağı kendine ait bir klasöre, `resources::category` modülüne yazar: `src/admin/resources/category/mod.rs`
+dosyasında `category` adında bir ekran olan `resource()` fonksiyonu, `src/admin/resources/category/table.rs`
+dosyasında da ID sütunu vardır. `src/admin/resources/mod.rs` onu `pub mod category;` ile listeler, `src/admin.rs`
+dosyasına da iki satır eklenir: en üste `mod resources;` ve panele `.screen(resources::category::resource())`.
 <!-- /rust -->
+
+Bu rehber yazıları tek dosyada tuttu; bu da aynı şekilde çalışır. Kaynak büyüdükçe klasör, tabloya ve kaynağın kendi
+sayfalarına kendi dosyalarını verir.
 
 Model ve migration'ı yine 1. ve 2. adımlardaki gibi sizin yazmanız gerekir. Bkz. [make](../cli/make.md).
 

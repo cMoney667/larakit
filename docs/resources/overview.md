@@ -196,11 +196,17 @@ npx larakit make resource Post
 ```
 
 <!-- go -->
-It writes `admin/post.go` with an ID and a Name column. Change the columns to the model's own.
+It writes the resource in a folder of its own, the package `post`: `admin/resources/post/resource.go` has
+`func Resource()`, and `admin/resources/post/table.go` its ID and Name columns. The panel lists it as
+`post.Resource()`. Change the columns to the model's own. A resource in one file, as above, works the same.
 <!-- /go -->
 <!-- rust -->
-It writes `src/admin/post.rs` with an ID column. Change the columns to the model's own.
+It writes the resource in a folder of its own, the module `resources::post`: `src/admin/resources/post/mod.rs` has
+`pub fn resource()`, and `src/admin/resources/post/table.rs` its ID column. The panel adds `mod resources;` and lists
+it as `.screen(resources::post::resource())`. Change the columns to the model's own. A resource in one file, as
+above, works the same.
 <!-- /rust -->
+[larakit make](../cli/make.md#make) shows the files.
 
 ## Names and addresses
 
@@ -332,7 +338,8 @@ To draw a whole page of the resource, such as an order's edit page, see
 | `Infolist`, `WithInfolist`, `InfolistColumns` | [Infolists](../infolists/overview.md) |
 | `Relations` | [Relation managers](relation-managers.md) |
 | `RecordPages` | [A resource's own pages](pages.md#pages-of-a-record) |
-| `PageComponent` | [A resource's own pages](pages.md) |
+| `Pages` | [A resource's own pages](pages.md#drawing-a-resources-pages-yourself) |
+| `PageComponent` (deprecated: use `Pages`) | [A resource's own pages](pages.md#before-060) |
 | `NavigationBadge` | [Navigation](../configuration/navigation.md) |
 | `Actions`, `BulkActions`, `HeaderActions` | [Actions](../actions/overview.md) |
 <!-- /go -->
@@ -359,7 +366,8 @@ To draw a whole page of the resource, such as an order's edit page, see
 | `infolist`, `infolist_columns` | [Infolists](../infolists/overview.md) |
 | `relations` | [Relation managers](relation-managers.md) |
 | `record_pages` | [A resource's own pages](pages.md#pages-of-a-record) |
-| `page_component` | [A resource's own pages](pages.md) |
+| `pages` | [A resource's own pages](pages.md#drawing-a-resources-pages-yourself) |
+| `page_component` (deprecated: use `pages`) | [A resource's own pages](pages.md#before-060) |
 | `navigation_badge`, `navigation_badge_with_request` | [Navigation](../configuration/navigation.md) |
 | `actions`, `bulk_actions`, `header_actions` | [Actions](../actions/overview.md) |
 <!-- /rust -->

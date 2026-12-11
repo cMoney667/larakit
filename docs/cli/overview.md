@@ -35,7 +35,7 @@ npx larakit@latest --version
 | [`larakit upgrade`](upgrade.md) | Moves the project to this Larakit version, and changes the code that must change |
 | [`larakit roles install`](roles.md#roles-install) | Keeps roles and permissions in the database |
 | [`larakit roles remove`](roles.md#roles-remove) | Goes back to permissions in code |
-| [`larakit make resource`, `page`, `widget`](make.md#make) | Writes a starting resource, page or dashboard widget |
+| [`larakit make resource`, `page`, `widget`](make.md#make) | Writes a starting resource, in a folder of its own, or a page or dashboard widget |
 | [`larakit make user`](make.md#make-user) | Adds someone who signs in to the panel |
 | [`larakit doctor`](tools.md#doctor) | Looks for what stops the panel from working |
 | [`larakit lang list`, `lang publish`](tools.md#lang) | Lists the 64 built-in languages, or copies their texts into the project to change |

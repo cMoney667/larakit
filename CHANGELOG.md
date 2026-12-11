@@ -18,6 +18,31 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   `IconColumn` shows a `bool`. Resources and list widgets take them; the current `text`, `badge`, `boolean`, `image`
   and `color` keep working, and `.into()` puts both kinds in one list.
 - Rust: `searchable(column)` and `larakit::contains` take a column of `Option<String>` too, not only `String`.
+- A resource's own pages, list, create, edit and view, drawn by your component with data from the server (#24):
+  Go `Resource.Pages(larakit.ListPage[T](component), CreatePage, EditPage, ViewPage)`, Rust
+  `Resource::pages([ResourcePage::list(component), create, edit, view])`. A page's loader, Go
+  `.Load(func(ctx, record *T) (map[string]any, error))`, Rust `.load(...)` or `.load_with_request(...)`, runs when
+  the page opens. On the edit and view pages it gets the record the page shows, found within the resource's query,
+  tenancy and who may see it. The component gets the answer as `data`, typed by the second parameter of
+  `ResourcePageProps<R, T>`, and the server draws it too. The panel check refuses a page given twice, and in Rust a
+  loader that takes a record on a page without one, or none on a page with one.
+
+### Changed
+
+- `npx larakit make resource` writes a resource in a folder of its own (#24): Go `admin/resources/<name>/resource.go`
+  and `table.go`, a package named as the folder (`BlogPost` is `blogpost`), registered with its import and
+  `blogpost.Resource()`; Rust `src/admin/resources/<name>/mod.rs` and `table.rs` with a shared
+  `src/admin/resources/mod.rs`, registered with `mod resources;` and `.screen(resources::blog_post::resource())`. A
+  name that can't be a package or module is refused with one that can, such as `FuncItem`. A resource made before in
+  one file keeps working, and `make resource` only registers it. `make page --resource` writes the page in the
+  resource's `pages/` folder and adds it to `Pages` or `.pages`; for a resource in one file it names the component
+  with `PageComponent` or `.page_component` as before.
+
+### Deprecated
+
+- Go `Resource.PageComponent(page, component)` and Rust `Resource::page_component(page, component)` (#24). They keep
+  working; write Go `Pages(larakit.EditPage[T](component))` or Rust `.pages([ResourcePage::edit(component)])`
+  instead, which also takes a loader.
 
 ## 0.5.4 (2026-12-10)
 

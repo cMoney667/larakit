@@ -40,7 +40,7 @@ Docs: https://larakit.com/docs (each page in a Go and a Rust edition, e.g. `http
 | All 21 form fields, layout groups (`Section`, `Tabs`, `Wizard`, `Callout`, etc.), conditions, `form_with_request` | [`larakit-forms-and-fields`](../larakit-forms-and-fields/SKILL.md) |
 | Row/Bulk/Header/Page/Topbar/Hook actions, `Ask` forms (with files), modals, `SlideOver`, permissions | [`larakit-actions-and-modals`](../larakit-actions-and-modals/SKILL.md) |
 | Standalone `Infolist`, 11 entry types, `HasMany` / relation managers | [`larakit-infolists-and-relations`](../larakit-infolists-and-relations/SKILL.md) |
-| Dashboards, custom `Page`s (widgets, `PageForm`, or your component with `Load`/`Calls`), `RecordPages`, `PageComponent`, all widget types incl. `ComponentWidget`, `DateRange`, `WidgetFilter` | [`larakit-dashboards-and-widgets`](../larakit-dashboards-and-widgets/SKILL.md) |
+| Dashboards, custom `Page`s (widgets, `PageForm`, or your component with `Load`/`Calls`), `RecordPages`, a resource's own pages (`Pages` with `ListPage`/`EditPage`/... and `Load`; `PageComponent` deprecated), all widget types incl. `ComponentWidget`, `DateRange`, `WidgetFilter` | [`larakit-dashboards-and-widgets`](../larakit-dashboards-and-widgets/SKILL.md) |
 | `Access`, the `Auth` sign-in setting (Larakit's pages or the app's), `User`, `Can` vs DB `Roles`, `RolesScreen`, role preview, multi-tenancy, notifications, global search | [`larakit-auth-roles-and-tenancy`](../larakit-auth-roles-and-tenancy/SKILL.md) |
 | `npx larakit` CLI (install, upgrade, plugin add/update/new/test, …), `larakit.json`, plugins (Go module / Rust crate + `ui` folder), CSP | [`larakit-plugins-and-cli`](../larakit-plugins-and-cli/SKILL.md) |
 
@@ -74,10 +74,10 @@ Moves the Go module / Rust crate and `@larakit/*` together, one version at a tim
 ### 2. Scaffold screens, pages, or widgets
 
 ```bash
-npx larakit make resource Post
+npx larakit make resource Post        # Go admin/resources/post/{resource,table}.go (package post); Rust src/admin/resources/post/{mod,table}.rs
 npx larakit make page Settings          # server file + resources/js/larakit/components/pages/Settings.tsx
 npx larakit make widget RevenueChart    # ComponentWidget + components/widgets/RevenueChart.tsx (--stats: no component)
-npx larakit make page Edit --resource orders --type edit   # draw a resource's own page with your component
+npx larakit make page Edit --resource orders --type edit   # resource's own page: pages/edit.go|rs + components/orders/Edit.tsx, added to Pages/.pages
 npx larakit make user      # add who signs in, with Auth
 npx larakit doctor         # check versions, pages, components, plugins, settings, tables and users
 ```
