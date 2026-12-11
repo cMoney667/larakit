@@ -345,7 +345,57 @@ test('Go: make adds to the panel install wrote, and the file stays Go', () => {
   assert.ok(panel.includes('{Label: "Version", Value: larakit.Version()}'), panel);
   assert.match(panel, /\.Link\("Read the docs", "https:\/\/larakit\.com\/docs"\),\n\t\t\tPostStats\(\),\n\t\t\},/);
   assert.match(panel, /Pages: +\[\]\*larakit\.Page\{Authors\(\)\}/);
-  assert.match(panel, /Screens: +\[\]larakit\.Screen\{Post\(\)\}/);
-  const parsed = spawnSync('gofmt', ['-e', '-l', join(dir, 'admin/admin.go')], { encoding: 'utf8' });
-  if (!parsed.error) assert.equal(parsed.status, 0, parsed.stderr);
+  // The resource is a package of its own, admin/resources/post, which the panel imports.
+  assert.match(panel, /Screens: +\[\]larakit\.Screen\{post\.Resource\(\)\}/);
+  assert.match(panel, /\n\t"app\/admin\/resources\/post"\n\t"app\/models"\n\)/);
+  assert.match(read(dir, 'admin/resources/post/resource.go'), /^package post\n[\s\S]*func Resource\(\) \*larakit\.Resource\[models\.Post\] \{\n\treturn larakit\.For\[models\.Post\]\("post", "Post"\)\.\n\t\tIcon\("file"\)\.\n\t\tColumns\(columns\(\)\.\.\.\)\./);
+  assert.match(read(dir, 'admin/resources/post/table.go'), /^package post\n[\s\S]*func columns\(\) \[\]larakit\.Column \{/);
+  // Again: nothing changes.
+  const again = cli(dir, 'make', 'resource', 'Post');
+  assert.match(again.out, /Already registered admin\/resources\/post\/resource\.go in admin\/admin\.go\./);
+  assert.equal(read(dir, 'admin/admin.go'), panel);
+  // A second resource goes into the same import group and the same list.
+  assert.equal(cli(dir, 'make', 'resource', 'BlogPost').code, 0);
+  const two = read(dir, 'admin/admin.go');
+  assert.match(two, /\n\t"app\/admin\/resources\/blogpost"\n\t"app\/admin\/resources\/post"\n/);
+  assert.match(two, /Screens: +\[\]larakit\.Screen\{post\.Resource\(\), blogpost\.Resource\(\)\}/);
+  assert.match(read(dir, 'admin/resources/blogpost/resource.go'), /^package blogpost\n[\s\S]*larakit\.For\[models\.BlogPost\]\("blog-post", "Blog Post"\)/);
+  // A name whose package Go reserves, or that the panel imports already, is refused.
+  for (const [name, why] of [['Type', /package would be named type, a Go keyword/], ['String', /a name Go predeclares/], ['Models', /models, a name the panel's code/], ['Web', /web, a package admin\/admin\.go imports already/]]) {
+    const refused = cli(dir, 'make', 'resource', name);
+    assert.equal(refused.code, 2, refused.out);
+    assert.match(refused.out, why);
+    assert.match(refused.out, new RegExp(`such as larakit make resource ${name}Item`));
+  }
+  assert.equal(read(dir, 'admin/admin.go'), two);
+  for (const file of ['admin/admin.go', 'admin/resources/post/resource.go', 'admin/resources/post/table.go']) {
+    const parsed = spawnSync('gofmt', ['-l', join(dir, file)], { encoding: 'utf8' });
+    if (!parsed.error) assert.equal(parsed.status + parsed.stdout, '0', `${file}: ${parsed.stderr}`);
+  }
+});
+
+test('Rust: make puts resources in src/admin/resources and registers them on the panel install wrote', () => {
+  const dir = project('rust');
+  assert.equal(cli(dir, 'install', '--yes').code, 0);
+  for (const name of ['Post', 'OrderItem']) {
+    const made = cli(dir, 'make', 'resource', name);
+    assert.equal(made.code, 0, made.out);
+  }
+  const panel = read(dir, 'src/admin.rs');
+  assert.equal(panel.match(/^mod resources;$/gm)?.length, 1, panel);
+  assert.match(panel, /\n {8}\.screen\(resources::order_item::resource\(\)\)\n {8}\.screen\(resources::post::resource\(\)\)\n/);
+  // Every resource is listed in the one src/admin/resources/mod.rs.
+  assert.equal(read(dir, 'src/admin/resources/mod.rs'), 'pub mod order_item;\npub mod post;\n');
+  const resource = read(dir, 'src/admin/resources/order_item/mod.rs');
+  assert.match(resource, /^mod table;\n\nuse/);
+  assert.match(resource, /use crate::models::OrderItem;/);
+  assert.match(resource, /pub fn resource\(\) -> Resource<OrderItem> \{\n {4}Resource::new\("order-item", "Order Item", OrderItem::query\)\n {8}\.icon\("file"\)\n {8}\.columns\(table::columns\(\)\)\n\}/);
+  assert.match(read(dir, 'src/admin/resources/order_item/table.rs'), /pub fn columns\(\) -> Vec<Column<OrderItem>> \{\n {4}vec!\[text\("id", "ID", \|r: &OrderItem\| r\.id\)\.sortable\(OrderItem::id\)\]/);
+  const again = cli(dir, 'make', 'resource', 'Post');
+  assert.match(again.out, /Already registered src\/admin\/resources\/post\/mod\.rs in src\/admin\.rs\./);
+  assert.equal(read(dir, 'src/admin.rs'), panel);
+  const refused = cli(dir, 'make', 'resource', 'Match');
+  assert.equal(refused.code, 2, refused.out);
+  assert.match(refused.out, /module would be named match, a Rust keyword\. Pick another name, such as larakit make resource MatchItem\./);
+  assert.ok(!existsSync(join(dir, 'src/admin/resources/match')));
 });

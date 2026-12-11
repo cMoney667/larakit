@@ -85,17 +85,19 @@ Checks that @larakit/* match the Go module or Rust crate and that the panel's pa
 app's larakit:doctor (settings, components, plugins' ui copies, tables and users).`,
 
   make: `larakit make resource <Name> [--lang go|rust] [--force] [--dry-run]
-    Writes the resource's server file, admin/<name>.go or src/admin/<name>.rs, and registers the resource in the
-    panel that larakit install made.
+    Writes the resource in a folder of its own, admin/resources/<name>/ (resource.go and table.go) or
+    src/admin/resources/<name>/ (mod.rs and table.rs), and registers it in the panel that larakit install made.
+    A resource made before in one file, admin/<name>.go or src/admin/<name>.rs, is only registered.
 
 larakit make page <Name> [--lang go|rust] [--force] [--dry-run]
     Writes the page's server file and resources/js/larakit/components/pages/<Name>.tsx, which draws it, and
     registers the page in the panel that larakit install made.
 
 larakit make page <Name> --resource <resource> --type list|create|edit|view [--force] [--dry-run]
-    Draws one of a resource's own pages with your component: writes only
-    resources/js/larakit/components/<resource>/<Name>.tsx, which wraps Larakit's page, and names it in the
-    resource's server file.
+    Draws one of a resource's own pages with your component, resources/js/larakit/components/<resource>/<Name>.tsx,
+    which wraps Larakit's page. Writes the page, with what it loads, in the resource's folder (pages/<type>.go or
+    pages/<type>.rs) and adds it to the resource's Pages (Go) or .pages (Rust). A resource made in one file gets
+    the component named with PageComponent or .page_component instead.
 
 larakit make widget <Name> [--lang go|rust] [--force] [--dry-run] [--stats]
     Writes the widget's server file and resources/js/larakit/components/widgets/<Name>.tsx, which draws it, and

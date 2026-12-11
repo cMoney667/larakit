@@ -51,26 +51,6 @@ function goModule(cwd) {
 
 function goTemplate(kind, names, module, stats) {
   const { pascal, kebab, title } = names;
-  if (kind === 'resource') {
-    return `package admin
-
-import (
-\t"${module}/models"
-\tlarakit "github.com/larakitdev/larakit-go"
-)
-
-// ${pascal} defines the ${title} admin resource.
-func ${pascal}() *larakit.Resource[models.${pascal}] {
-\treturn larakit.For[models.${pascal}](${JSON.stringify(kebab)}, ${JSON.stringify(title)}).
-\t\tIcon("file").
-\t\tColumns(
-\t\t\tlarakit.Text("id", "ID").Sortable(),
-\t\t\tlarakit.Text("name", "Name").Sortable().Searchable(),
-\t\t).
-\t\tDefaultSort("-id")
-}
-`;
-  }
   if (kind === 'page') {
     return `package admin
 
@@ -135,21 +115,6 @@ func ${pascal}() *larakit.Widget {
 
 function rustTemplate(kind, names, stats) {
   const { pascal, kebab, title } = names;
-  if (kind === 'resource') {
-    return `use larakit::{Resource, text};
-
-use crate::models::${pascal};
-
-/// Defines the ${title} admin resource.
-pub fn resource() -> Resource<${pascal}> {
-    Resource::new(${JSON.stringify(kebab)}, ${JSON.stringify(title)}, || ${pascal}::query())
-        .icon("file")
-        .columns([
-            text("id", "ID", |r: &${pascal}| r.id).sortable(${pascal}::id),
-        ])
-}
-`;
-  }
   if (kind === 'page') {
     return `use larakit::Page;
 use larakit::action::Action;
@@ -255,7 +220,7 @@ function registrationHint(lang, kind, names) {
 // Only edit the direct panel builder used by the Rust installer. Preserve custom bootstraps. A page goes in with
 // .page(name::page()), a resource with .screen(name::resource()), a widget on the dashboard's list,
 // .dashboard([..., name::widget()]).
-function registerRust(source, name, kind = 'page') {
+function registerRust(source, name, kind = 'page', path = name) {
   const code = source.replace(/"(?:\\[\s\S]|[^"\\])*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g,
     (match) => match.replace(/[^\r\n]/g, ' '));
   const builder = /^\s*(?:pub\s+)?fn\s+panel\s*\(\s*\)\s*->\s*(?:larakit::)?Panel\s*\{\s*(?:larakit::)?Panel::new\s*\(/m.exec(code);
@@ -294,9 +259,9 @@ function registerRust(source, name, kind = 'page') {
   } else {
     // A page goes in with .page(name::page()), a resource with .screen(name::resource()).
     const [method, fn] = kind === 'resource' ? ['screen', 'resource'] : ['page', 'page'];
-    const registration = new RegExp(`\\.${method}\\s*\\(\\s*(?:self::|crate::admin::)?${name}\\s*::\\s*${fn}\\s*\\(\\s*\\)\\s*,?\\s*\\)`);
+    const registration = new RegExp(`\\.${method}\\s*\\(\\s*(?:self::|crate::admin::)?${path.split('::').join('\\s*::\\s*')}\\s*::\\s*${fn}\\s*\\(\\s*\\)\\s*,?\\s*\\)`);
     if (!registration.test(code)) {
-      source = source.slice(0, end) + newline + `        .${method}(${name}::${fn}())` + source.slice(end);
+      source = source.slice(0, end) + newline + `        .${method}(${path}::${fn}())` + source.slice(end);
     }
   }
   if (!declaration) {
@@ -330,7 +295,7 @@ function closingBrace(source, from) {
 function registerGo(source, kind, pascal) {
   if (!source.includes('Created by larakit install.')) return undefined;
   const [field, type] = kind === 'resource' ? ['Screens', '[]larakit.Screen'] : kind === 'page' ? ['Pages', '[]*larakit.Page'] : ['Dashboard', '[]*larakit.Widget'];
-  if (new RegExp(`\\b${pascal}\\(\\)`).test(source)) return source;
+  if (new RegExp(`\\b${pascal.replace('.', '\\.')}\\(\\)`).test(source)) return source;
   const list = source.match(new RegExp(`${field}:\\s*${type.replace(/[[\]*.]/g, '\\$&')}\\{`));
   if (list) {
     const at = list.index + list[0].length, close = closingBrace(source, at);
@@ -348,8 +313,276 @@ function registerGo(source, kind, pascal) {
   return source.slice(0, marker.index) + `${marker[1]}${field}: ${type}{${pascal}()},\n` + source.slice(marker.index);
 }
 
+const GO_RESERVED = new Set([
+  // Keywords.
+  'break', 'case', 'chan', 'const', 'continue', 'default', 'defer', 'else', 'fallthrough', 'for', 'func', 'go', 'goto',
+  'if', 'import', 'interface', 'map', 'package', 'range', 'return', 'select', 'struct', 'switch', 'type', 'var',
+]);
+const GO_PREDECLARED = new Set([
+  'any', 'bool', 'byte', 'comparable', 'complex64', 'complex128', 'error', 'float32', 'float64', 'int', 'int8', 'int16',
+  'int32', 'int64', 'rune', 'string', 'uint', 'uint8', 'uint16', 'uint32', 'uint64', 'uintptr', 'true', 'false', 'iota',
+  'nil', 'append', 'cap', 'clear', 'close', 'complex', 'copy', 'delete', 'imag', 'len', 'make', 'max', 'min', 'new',
+  'panic', 'print', 'println', 'real', 'recover',
+]);
+// Names the panel's own code uses, and folder names that Go treats in its own way.
+const GO_TAKEN = new Set(['models', 'admin', 'larakit', 'pages', 'main', 'internal', 'vendor', 'testdata']);
+const RUST_RESERVED = new Set([
+  'as', 'async', 'await', 'break', 'const', 'continue', 'crate', 'dyn', 'else', 'enum', 'extern', 'false', 'fn', 'for',
+  'gen', 'if', 'impl', 'in', 'let', 'loop', 'match', 'mod', 'move', 'mut', 'pub', 'ref', 'return', 'self', 'static',
+  'struct', 'super', 'trait', 'true', 'type', 'unsafe', 'use', 'where', 'while', 'abstract', 'become', 'box', 'do',
+  'final', 'macro', 'override', 'priv', 'try', 'typeof', 'unsized', 'virtual', 'yield',
+]);
+const RUST_TAKEN = new Set(['std', 'core', 'alloc', 'larakit']);
+
+/** The imports of a Go file: the name each one goes by, and its path. */
+function goImports(source) {
+  const found = [];
+  const spec = /^\s*(?:([A-Za-z_]\w*|\.)\s+)?"([^"]+)"/;
+  const block = /^import\s*\(([\s\S]*?)^\)/m.exec(source);
+  const lines = [...(block ? block[1].split('\n') : []), ...[...source.matchAll(/^import\s+((?:[A-Za-z_]\w*\s+)?"[^"]+")/gm)].map((m) => m[1])];
+  for (const line of lines) {
+    const m = spec.exec(line);
+    if (m) found.push({ name: m[1] ?? m[2].split('/').pop(), path: m[2] });
+  }
+  return found;
+}
+
+/** A Go file that imports `path` too: into the module's group of the import block, or a group of its own. */
+function addGoImport(source, path, module) {
+  if (source.includes(`"${path}"`)) return source;
+  const block = /^import\s*\(([\s\S]*?)^\)/m.exec(source);
+  if (block) {
+    const lines = block[1].split('\n');
+    const own = lines.findLastIndex((l) => l.includes(`"${module}/`));
+    const body = own >= 0
+      ? [...lines.slice(0, own + 1), `\t"${path}"`, ...lines.slice(own + 1)].join('\n')
+      : `${block[1].replace(/\n*$/, '')}\n\n\t"${path}"\n`;
+    return source.slice(0, block.index) + `import (${body}` + source.slice(block.index + `import (${block[1]}`.length);
+  }
+  const single = [...source.matchAll(/^import\s+[^\n]*\n/gm)].pop();
+  const at = single ? single.index + single[0].length : /^package\s+\w+[^\n]*\n/m.exec(source)?.[0].length ?? 0;
+  return source.slice(0, at) + (single ? '' : '\n') + `import "${path}"\n` + source.slice(at);
+}
+
+/** Why a resource's Go package can't have that name, or undefined when it can. */
+function goNameProblem(pkg, panel) {
+  if (GO_RESERVED.has(pkg)) return 'a Go keyword';
+  if (GO_PREDECLARED.has(pkg)) return 'a name Go predeclares';
+  if (GO_TAKEN.has(pkg)) return 'a name the panel\'s code or Go itself uses';
+  if (panel && goImports(panel).some((i) => i.name === pkg && !i.path.endsWith(`/admin/resources/${pkg}`))) return 'a package admin/admin.go imports already';
+  return undefined;
+}
+
+function rustNameProblem(snake) {
+  if (RUST_RESERVED.has(snake)) return 'a Rust keyword';
+  if (RUST_TAKEN.has(snake)) return 'the name of a crate the code uses';
+  return undefined;
+}
+
+/** The text with strings and comments blanked out, so that brackets in them don't count. */
+function blank(source) {
+  return source.replace(/"(?:\\[\s\S]|[^"\\])*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\r\n]/g, ' '));
+}
+
+/**
+ * The text with `item` at the end of the list that opens right before `at` and closes with `close`: after a comma, on a
+ * line of its own when the list is over several lines. undefined when the list doesn't close.
+ */
+function appendTo(source, at, open, close, item) {
+  const code = blank(source);
+  let end = at, depth = 1;
+  while (end < code.length && depth) {
+    if (code[end] === open) depth++;
+    if (code[end] === close) depth--;
+    end++;
+  }
+  if (depth) return undefined;
+  const shut = end - 1, body = source.slice(at, shut), inside = body.replace(/[\s,]*$/, '');
+  if (!inside.trim()) return source.slice(0, at) + item + source.slice(shut);
+  const indent = body.includes('\n') ? /\n([ \t]*)\S/.exec(body)?.[1] : undefined;
+  return source.slice(0, at) + inside + (indent === undefined ? `, ${item}` : `,\n${indent}${item}`) + body.slice(inside.length) + source.slice(shut);
+}
+
+/** `mod name;` near the top of a Rust file: after its other mod lines, or after its documentation and attributes. */
+function addRustMod(source, name, pub = false) {
+  if (new RegExp(`\\bmod\\s+${name}\\s*[;{]`).test(blank(source))) return source;
+  const newline = source.includes('\r\n') ? '\r\n' : '\n', line = `${pub ? 'pub ' : ''}mod ${name};`;
+  // In the order rustfmt keeps them: by name.
+  const mods = [...source.matchAll(/^(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;[^\r\n]*\r?\n/gm)];
+  if (mods.length) {
+    const after = mods.find((m) => m[1] > name);
+    const at = after ? after.index : mods.at(-1).index + mods.at(-1)[0].length;
+    return source.slice(0, at) + line + newline + source.slice(at);
+  }
+  const header = /^(?:(?:[ \t]*\/\/[^\r\n]*|[ \t]*#!\[[^\r\n]*\]|[ \t]*)\r?\n)*/.exec(source)[0];
+  const rest = source.slice(header.length);
+  return header + line + newline + (rest.trim() ? newline : '') + rest;
+}
+
+function listed(files) {
+  return files.length < 2 ? files.join('') : `${files.slice(0, -1).join(', ')} and ${files.at(-1)}`;
+}
+
+function goResourceTemplates(names, module, pkg) {
+  const { pascal, kebab, title } = names;
+  return {
+    'resource.go': `package ${pkg}
+
+import (
+\t"${module}/models"
+
+\tlarakit "github.com/larakitdev/larakit-go"
+)
+
+// Resource defines the ${title} admin resource. Its table's columns are in table.go.
+func Resource() *larakit.Resource[models.${pascal}] {
+\treturn larakit.For[models.${pascal}](${JSON.stringify(kebab)}, ${JSON.stringify(title)}).
+\t\tIcon("file").
+\t\tColumns(columns()...).
+\t\tDefaultSort("-id")
+}
+`,
+    'table.go': `package ${pkg}
+
+import larakit "github.com/larakitdev/larakit-go"
+
+// columns are the columns of the ${title} table.
+func columns() []larakit.Column {
+\treturn []larakit.Column{
+\t\tlarakit.Text("id", "ID").Sortable(),
+\t\tlarakit.Text("name", "Name").Sortable().Searchable(),
+\t}
+}
+`,
+  };
+}
+
+function rustResourceTemplates(names) {
+  const { pascal, kebab, title } = names;
+  return {
+    'mod.rs': `mod table;
+
+use larakit::Resource;
+
+use crate::models::${pascal};
+
+/// Defines the ${title} admin resource. Its table's columns are in table.rs.
+pub fn resource() -> Resource<${pascal}> {
+    Resource::new(${JSON.stringify(kebab)}, ${JSON.stringify(title)}, ${pascal}::query)
+        .icon("file")
+        .columns(table::columns())
+}
+`,
+    'table.rs': `use larakit::{Column, text};
+
+use crate::models::${pascal};
+
+/// The columns of the ${title} table.
+pub fn columns() -> Vec<Column<${pascal}>> {
+    vec![text("id", "ID", |r: &${pascal}| r.id).sortable(${pascal}::id)]
+}
+`,
+  };
+}
+
+/** The Go package of a resource, admin/resources/<pkg>: its snake_case name without the underscores. */
+const goPackage = (names) => names.snake.replaceAll('_', '');
+
+/**
+ * Makes a resource in a folder of its own, admin/resources/<name>/ (Go) or src/admin/resources/<name>/ (Rust), with its
+ * table in a file of its own, and registers it in the panel that larakit install made. A resource made before, in one
+ * file (admin/<name>.go or src/admin/<name>.rs), stays where it is: it is only registered.
+ */
+function makeResource(cwd, names, lang, { force, dryRun }) {
+  const go = lang === 'go';
+  const where = go ? 'admin/admin.go' : 'src/admin.rs';
+  const panelPath = join(cwd, where);
+  const panel = existsSync(panelPath) ? readFileSync(panelPath, 'utf8') : undefined;
+  const save = (text) => {
+    writeFileSync(panelPath, text);
+    if (go) spawnSync('gofmt', ['-w', panelPath]);
+  };
+
+  // A resource of the flat layout that came before: one file in admin/ or src/admin/.
+  const flat = go ? `admin/${names.snake}.go` : `src/admin/${names.snake}.rs`;
+  const flatSource = existsSync(join(cwd, flat)) ? readFileSync(join(cwd, flat), 'utf8') : '';
+  if (go ? /\blarakit\.For\[/.test(flatSource) : /\bResource::new\b|->\s*Resource\s*</.test(flatSource)) {
+    const folder = go ? `admin/resources/${goPackage(names)}/` : `src/admin/resources/${names.snake}/`;
+    if (force) {
+      throw new Error(`${flat} is the ${names.title} resource already, in one file. To make ${folder} instead, delete ${flat} and its registration in ${where} first.`);
+    }
+    const registered = panel === undefined ? undefined : go ? registerGo(panel, 'resource', names.pascal) : registerRust(panel, names.snake, 'resource');
+    if (registered !== undefined && (go || /^pub\s+fn\s+resource\s*\(/m.test(flatSource))) {
+      if (registered === panel) return `Already registered ${flat} in ${where}.`;
+      if (dryRun) return `Would register existing ${flat} in ${where}.`;
+      save(registered);
+      return `Registered existing ${flat} in ${where}.`;
+    }
+    throw new Error(`${flat} is the ${names.title} resource already. Register it in ${where} yourself.`);
+  }
+
+  const pkg = go ? goPackage(names) : names.snake;
+  const problem = go ? goNameProblem(pkg, panel) : rustNameProblem(pkg);
+  if (problem) {
+    throw new Error(`${names.pascal} can't be a ${go ? 'Go' : 'Rust'} resource: its ${go ? 'package' : 'module'} would be named ${pkg}, ${problem}. Pick another name, such as larakit make resource ${names.pascal}Item.`);
+  }
+  const dir = go ? `admin/resources/${pkg}` : `src/admin/resources/${pkg}`;
+  const module = goModule(cwd);
+  const templates = go ? goResourceTemplates(names, module, pkg) : rustResourceTemplates(names);
+  const [main, ...others] = Object.keys(templates).map((f) => `${dir}/${f}`);
+  const importPath = `${module}/admin/resources/${pkg}`;
+  const call = go ? `${pkg}.Resource()` : `resources::${pkg}::resource()`;
+
+  let registered;
+  if (panel !== undefined) {
+    if (go) {
+      const listedIn = registerGo(panel, 'resource', `${pkg}.Resource`);
+      registered = listedIn === undefined ? undefined : listedIn === panel ? panel : addGoImport(listedIn, importPath, module);
+    } else {
+      registered = registerRust(panel, 'resources', 'resource', `resources::${pkg}`);
+    }
+  }
+  const register = registered !== undefined && registered !== panel;
+  const hint = go
+    ? `Next: register it in ${where} (Screens), with its import:\n  import "${importPath}"\n  ${call}`
+    : `Next: add \`mod resources;\` and register it in ${where}:\n  .screen(${call})`;
+
+  // Rust finds the resource's module through src/admin/resources/mod.rs, which every resource shares.
+  const shared = 'src/admin/resources/mod.rs';
+  const sharedSource = go ? undefined : existsSync(join(cwd, shared)) ? readFileSync(join(cwd, shared), 'utf8') : '';
+  const sharedNext = go ? undefined : addRustMod(sharedSource, pkg, true);
+
+  if (existsSync(join(cwd, main)) && !force) {
+    if (registered !== undefined && (go || /^pub\s+fn\s+resource\s*\(/m.test(readFileSync(join(cwd, main), 'utf8')))) {
+      if (registered === panel && sharedNext === sharedSource) return `Already registered ${main} in ${where}.`;
+      if (dryRun) return `Would register existing ${main} in ${where}.`;
+      if (sharedNext !== sharedSource) writeFileSync(join(cwd, shared), sharedNext);
+      if (register) save(registered);
+      return `Registered existing ${main} in ${where}.`;
+    }
+    throw new Error(`${main} already exists (pass --force to overwrite).`);
+  }
+  const blocked = others.find((f) => existsSync(join(cwd, f)));
+  if (blocked && !force) throw new Error(`${blocked} already exists (pass --force to overwrite).`);
+
+  const files = [`${main} (${lang} resource "${names.kebab}")`, ...others, ...(!go && !sharedSource ? [shared] : [])];
+  const sharedSaid = go || !sharedSource || sharedNext === sharedSource ? '' : `, and listed it in ${shared}`;
+  const next = registered === undefined ? hint : `Registered in ${where}.`;
+  if (dryRun) {
+    return `Would create ${listed(files)}${sharedSaid}.\n${registered === undefined ? next : register ? `Would register it in ${where}.` : `Already registered in ${where}.`}`;
+  }
+  for (const [file, content] of Object.entries(templates)) {
+    write(cwd, `${dir}/${file}`, content);
+    if (go) spawnSync('gofmt', ['-w', join(cwd, dir, file)]);
+  }
+  if (!go && sharedNext !== sharedSource) write(cwd, shared, sharedNext);
+  if (register) save(registered);
+  return `Created ${listed(files)}${sharedSaid}.\n${next}`;
+}
+
 /**
  * Scaffolds a Go or Rust admin resource, page, or widget, and registers it in the panel that larakit install made.
+ * A resource gets a folder of its own, admin/resources/<name>/ or src/admin/resources/<name>/ (see makeResource).
  * A page and a widget are drawn by the application's own Inertia component, which it writes too, under
  * resources/js/larakit/components/pages or widgets; `stats` keeps a widget that Larakit draws, with no component.
  * `dryRun` writes nothing and says what it would write.
@@ -368,6 +601,7 @@ export function make(cwd, kind, rawName, { lang, force, stats, dryRun, resource,
   if (stats && kind !== 'widget') throw new Error('--stats is for make widget.');
   const names = normalizeName(rawName);
   const resolvedLang = detectLang(cwd, lang);
+  if (kind === 'resource') return makeResource(cwd, names, resolvedLang, { force, dryRun });
   const relPath = resolvedLang === 'go' ? join('admin', `${names.snake}.go`) : join('src', 'admin', `${names.snake}.rs`);
   const fullPath = join(cwd, relPath);
   const drawn = kind === 'page' || (kind === 'widget' && !stats);
@@ -472,8 +706,10 @@ function constructorEnd(source, lang) {
 }
 
 /**
- * Writes the component of one of a resource's own pages, resources/js/larakit/components/<resource>/<Name>.tsx, and
- * names it in the resource's server file with PageComponent (Go) or .page_component (Rust).
+ * Writes the component of one of a resource's own pages, resources/js/larakit/components/<resource>/<Name>.tsx, and the
+ * page's server file in the resource's folder, admin/resources/<resource>/pages/<type>.go or
+ * src/admin/resources/<resource>/pages/<type>.rs, which the resource lists in its Pages or .pages. A resource made in
+ * one file before gets the component named in it with PageComponent (Go) or .page_component (Rust).
  */
 export function makeResourcePage(cwd, rawName, { lang, force, dryRun, resource, type } = {}) {
   if (!rawName) throw new Error('Specify a name (such as "larakit make page Edit --resource orders --type edit").');
@@ -481,12 +717,16 @@ export function makeResourcePage(cwd, rawName, { lang, force, dryRun, resource, 
   if (!RESOURCE_PAGES.includes(type)) throw new Error(`Name the page with --type ${RESOURCE_PAGES.join('|')}.`);
   const names = normalizeName(rawName), owner = normalizeName(resource);
   const resolvedLang = detectLang(cwd, lang);
+  const folder = resolvedLang === 'go' ? `admin/resources/${goPackage(owner)}/resource.go` : `src/admin/resources/${owner.snake}/mod.rs`;
+  if (existsSync(join(cwd, folder))) return makeFolderResourcePage(cwd, names, owner, resolvedLang, { force, dryRun, type });
+  // A resource made in one file, before resources had folders, gets the component named with PageComponent or
+  // .page_component, as it did then.
   const server = resolvedLang === 'go' ? `admin/${owner.snake}.go` : `src/admin/${owner.snake}.rs`;
   const component = `${owner.snake}/${names.pascal}`;
   const viewRel = `resources/js/larakit/components/${component}.tsx`;
   const call = resolvedLang === 'go' ? `PageComponent(${JSON.stringify(type)}, ${JSON.stringify(component)})` : `.page_component(${JSON.stringify(type)}, ${JSON.stringify(component)})`;
   if (!existsSync(join(cwd, server))) {
-    throw new Error(`${server} is missing. Make the resource first (larakit make resource ${owner.pascal}), or add ${resolvedLang === 'go' ? '.' : ''}${call} to it yourself.`);
+    throw new Error(`${folder} is missing. Make the resource first (larakit make resource ${owner.pascal}).`);
   }
   // A component that is already there is kept, and rerunning only names it in the resource; --force writes it again.
   const kept = existsSync(join(cwd, viewRel)) && !force;
@@ -520,6 +760,155 @@ export function makeResourcePage(cwd, rawName, { lang, force, dryRun, resource, 
     if (resolvedLang === 'go') spawnSync('gofmt', ['-w', join(cwd, server)]);
   }
   return `${kept ? `Kept ${viewRel}` : `Created ${viewRel}`} (the ${type} page of ${owner.kebab}).\n${said}`;
+}
+
+const capital = (word) => word[0].toUpperCase() + word.slice(1);
+
+function goPageTemplate(type, model, modelImport, component, names, resource) {
+  const Type = capital(type);
+  return `package pages
+
+import (
+\t"context"
+\t"time"
+
+\t"${modelImport}"
+
+\tlarakit "github.com/larakitdev/larakit-go"
+)
+
+// ${Type} is the ${type} page of ${resource.title}. resources/js/larakit/components/${component}.tsx draws it, around
+// Larakit's own page, with what Load answers as data.
+func ${Type}() *larakit.ResourcePage[${model}] {
+\treturn larakit.${Type}Page[${model}](${JSON.stringify(component)}).
+\t\tLoad(func(ctx context.Context, ${type === 'edit' || type === 'view' ? 'record' : '_'} *${model}) (map[string]any, error) {
+\t\t\treturn map[string]any{"loadedAt": time.Now().Unix()}, nil
+\t\t})
+}
+`;
+}
+
+function rustPageTemplate(type, model, modelUse, component, resource) {
+  const record = type === 'edit' || type === 'view';
+  return `use larakit::ResourcePage;
+use serde_json::json;
+
+use ${modelUse};
+
+/// The ${type} page of ${resource.title}. resources/js/larakit/components/${component}.tsx draws it, around
+/// Larakit's own page, with what load answers as data.
+pub fn page() -> ResourcePage<${model}> {
+    ResourcePage::${type}(${JSON.stringify(component)})
+        .load(${record ? `|_record: ${model}| async move` : '|| async'} { Ok(json!({ "loadedAt": now() })) })
+}
+
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+`;
+}
+
+/**
+ * One of a resource's own pages in the folder layout: the page's server file in the resource's pages folder, with what
+ * it loads, its component, and the page on the resource's Pages (Go) or .pages (Rust).
+ */
+function makeFolderResourcePage(cwd, names, owner, lang, { force, dryRun, type }) {
+  const go = lang === 'go';
+  const dir = go ? `admin/resources/${goPackage(owner)}` : `src/admin/resources/${owner.snake}`;
+  const server = go ? `${dir}/resource.go` : `${dir}/mod.rs`;
+  const source = readFileSync(join(cwd, server), 'utf8');
+  const component = `${owner.snake}/${names.pascal}`;
+  const viewRel = `resources/js/larakit/components/${component}.tsx`;
+  const pageRel = go ? `${dir}/pages/${type}.go` : `${dir}/pages/${type}.rs`;
+  const item = go ? `pages.${capital(type)}()` : `pages::${type}::page()`;
+
+  // The model, from the resource's constructor, and where it comes from.
+  let model, modelFrom;
+  if (go) {
+    model = /\blarakit\.For\[\s*([\w.]+)\s*\]/.exec(source)?.[1];
+    const qualifier = model?.includes('.') ? model.split('.')[0] : undefined;
+    modelFrom = qualifier && goImports(source).find((i) => i.name === qualifier)?.path;
+    if (!modelFrom) throw new Error(`Can't tell the model of ${server}: it has no larakit.For[models.X](...). Write ${pageRel} yourself.`);
+  } else {
+    model = /->\s*(?:larakit::)?Resource\s*<\s*(\w+)\s*>/.exec(source)?.[1];
+    if (!model) throw new Error(`Can't tell the model of ${server}: it has no fn resource() -> Resource<X>. Write ${pageRel} yourself.`);
+    modelFrom = new RegExp(`^\\s*use\\s+((?:crate|super)(?:::\\w+)*::${model})\\s*;`, 'm').exec(source)?.[1] ?? `crate::models::${model}`;
+    if (modelFrom.startsWith('super::')) modelFrom = `crate::models::${model}`;
+  }
+  const content = go
+    ? goPageTemplate(type, model, modelFrom, component, names, owner)
+    : rustPageTemplate(type, model, modelFrom, component, owner);
+
+  const said = [];
+  // The page's server file: written when it is missing, kept when it names this component, and named this component
+  // instead of another with --force.
+  let state = 'create', pageWrite = content;
+  if (existsSync(join(cwd, pageRel))) {
+    const page = readFileSync(join(cwd, pageRel), 'utf8');
+    const named = new RegExp(go ? `\\b${capital(type)}Page\\[[^\\]]*\\]\\(\\s*"([^"]*)"` : `\\bResourcePage::${type}\\s*\\(\\s*"([^"]*)"`).exec(page);
+    if (named && named[1] === component) state = 'keep';
+    else if (named && !force) throw new Error(`${pageRel} already draws its ${type} page with ${named[1]} (pass --force to name ${component} instead).`);
+    else if (named) {
+      const at = named.index + named[0].length - named[1].length - 2;
+      pageWrite = (page.slice(0, at) + JSON.stringify(component) + page.slice(at + named[1].length + 2))
+        .replaceAll(`components/${named[1]}.tsx`, `components/${component}.tsx`);
+      state = 'rename';
+      said.push(`Named ${component} in ${pageRel}, instead of ${named[1]}.`);
+    } else if (!force) throw new Error(`${pageRel} already exists (pass --force to overwrite).`);
+  }
+
+  // Rust: the pages folder's mod.rs lists the page.
+  const pagesMod = `${dir}/pages/mod.rs`;
+  const pagesModSource = go ? undefined : existsSync(join(cwd, pagesMod)) ? readFileSync(join(cwd, pagesMod), 'utf8') : '';
+  const pagesModNext = go ? undefined : addRustMod(pagesModSource, type, true);
+
+  // The resource: the pages package or module, and the page on its Pages.
+  let wired = source;
+  if (!new RegExp(go ? `\\bpages\\.${capital(type)}\\(\\)` : `\\bpages\\s*::\\s*${type}\\s*::\\s*page\\s*\\(\\s*\\)`).test(blank(source))) {
+    const code = blank(source);
+    const list = (go ? /\.\s*Pages\s*\(/ : /\.\s*pages\s*\(\s*(?:vec!\s*)?\[/).exec(code);
+    if (list) {
+      wired = appendTo(source, list.index + list[0].length, go ? '(' : '[', go ? ')' : ']', item);
+    } else {
+      const end = constructorEnd(source, lang);
+      if (end >= 0) {
+        const newline = source.includes('\r\n') ? '\r\n' : '\n';
+        wired = source.slice(0, end) + (go ? `.${newline}\t\tPages(${item})` : `${newline}        .pages([${item}])`) + source.slice(end);
+      } else wired = undefined;
+    }
+    if (wired !== undefined) wired = go ? addGoImport(wired, `${goModule(cwd)}/${dir}/pages`, goModule(cwd)) : addRustMod(wired, 'pages');
+  }
+  // A view page needs the resource to be viewable, which needs a form or an infolist: say so when it isn't.
+  const notViewable = type === 'view' && !(go ? /\.\s*Viewable\s*\(\s*\)/ : /\.\s*viewable\s*\(\s*\)/).test(blank(wired ?? source));
+
+  const kept = existsSync(join(cwd, viewRel)) && !force;
+  const created = [...(state === 'create' ? [pageRel] : []), ...(kept ? [] : [viewRel])];
+  const keptFiles = [...(state === 'keep' ? [pageRel] : []), ...(kept ? [viewRel] : [])];
+  const tell = (would) => {
+    const lines = [];
+    if (created.length) lines.push(`${would ? 'Would create' : 'Created'} ${listed(created)} (the ${type} page of ${owner.kebab}).`);
+    if (keptFiles.length) lines.push(`${would ? 'Would keep' : 'Kept'} ${listed(keptFiles)}.`);
+    for (const s of said) lines.push(would ? s.replace(/^Named/, 'Would name') : s);
+    if (wired === undefined) lines.push(`Next: add ${go ? '.' : ''}${go ? `Pages(${item})` : `.pages([${item}])`} to the resource in ${server}${go ? `, and import "${goModule(cwd)}/${dir}/pages"` : ', and `mod pages;`'}.`);
+    else if (wired === source) lines.push(`${server} already has ${item}.`);
+    else lines.push(`${would ? 'Would add' : 'Added'} ${item} to ${server}.`);
+    if (notViewable) lines.push(`Next: make the resource viewable (${go ? 'Viewable()' : '.viewable()'}), with a form or an infolist. A view page needs it.`);
+    return lines.join('\n');
+  };
+  if (dryRun) return tell(true);
+  if (state !== 'keep') {
+    write(cwd, pageRel, pageWrite);
+    if (go) spawnSync('gofmt', ['-w', join(cwd, pageRel)]);
+  }
+  if (!go && pagesModNext !== pagesModSource) write(cwd, pagesMod, pagesModNext);
+  if (!kept) write(cwd, viewRel, resourcePageTemplate(type, names, owner, pageRel));
+  if (wired !== undefined && wired !== source) {
+    writeFileSync(join(cwd, server), wired);
+    if (go) spawnSync('gofmt', ['-w', join(cwd, server)]);
+  }
+  return tell(false);
 }
 
 function write(cwd, rel, content) {

@@ -254,12 +254,16 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
 
   const goRes = run(goApp, 'resource', 'BlogPost');
   assert.equal(goRes.code, 0, goRes.out);
-  assert.match(goRes.out, /Created admin\/blog_post\.go/);
-  assert.match(goRes.out, /admin\/admin\.go \(Screens\)/);
-  const goResCode = readFileSync(join(goApp, 'admin/blog_post.go'), 'utf8');
+  // A resource is a package of its own, named as its folder: the snake_case name without the underscores.
+  assert.match(goRes.out, /Created admin\/resources\/blogpost\/resource\.go \(go resource "blog-post"\) and admin\/resources\/blogpost\/table\.go\./);
+  assert.match(goRes.out, /register it in admin\/admin\.go \(Screens\), with its import:[\s│]*import "github\.com\/acme\/shop\/admin\/resources\/blogpost"[\s│]*blogpost\.Resource\(\)/);
+  const goResCode = readFileSync(join(goApp, 'admin/resources/blogpost/resource.go'), 'utf8');
+  assert.match(goResCode, /^package blogpost\n/);
   assert.match(goResCode, /"github\.com\/acme\/shop\/models"/);
-  assert.match(goResCode, /func BlogPost\(\) \*larakit\.Resource\[models\.BlogPost\]/);
-  assert.match(goResCode, /larakit\.For\[models\.BlogPost\]\("blog-post", "Blog Post"\)/);
+  assert.match(goResCode, /func Resource\(\) \*larakit\.Resource\[models\.BlogPost\]/);
+  assert.match(goResCode, /larakit\.For\[models\.BlogPost\]\("blog-post", "Blog Post"\)\.\n\t\tIcon\("file"\)\.\n\t\tColumns\(columns\(\)\.\.\.\)\.\n\t\tDefaultSort\("-id"\)/);
+  assert.match(readFileSync(join(goApp, 'admin/resources/blogpost/table.go'), 'utf8'), /func columns\(\) \[\]larakit\.Column \{\n\treturn \[\]larakit\.Column\{\n\t\tlarakit\.Text\("id", "ID"\)\.Sortable\(\),\n\t\tlarakit\.Text\("name", "Name"\)\.Sortable\(\)\.Searchable\(\),/);
+  assert.ok(!existsSync(join(goApp, 'admin/blog_post.go')));
 
   // A page is a server file and the Inertia component that draws it; --dry-run writes neither.
   const dry = run(goApp, 'page', 'sales-report', '--dry-run');
@@ -292,15 +296,23 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
   assert.equal(run(goApp, 'page', 'Other', '--stats').code, 2);
 
   // Refuses overwrite without --force, overwrites with --force.
-  writeFileSync(join(goApp, 'admin/blog_post.go'), '// custom\n');
+  const goResPath = join(goApp, 'admin/resources/blogpost/resource.go');
+  writeFileSync(goResPath, '// custom\n');
   const blocked = run(goApp, 'resource', 'BlogPost');
   assert.equal(blocked.code, 2, blocked.out);
-  assert.match(blocked.out, /already exists/);
-  assert.equal(readFileSync(join(goApp, 'admin/blog_post.go'), 'utf8'), '// custom\n');
+  assert.match(blocked.out, /admin\/resources\/blogpost\/resource\.go already exists \(pass --force/);
+  assert.equal(readFileSync(goResPath, 'utf8'), '// custom\n');
+  // The table alone blocks too.
+  rmSync(goResPath);
+  assert.match(run(goApp, 'resource', 'BlogPost').out, /admin\/resources\/blogpost\/table\.go already exists/);
+  assert.ok(!existsSync(goResPath));
 
   const forced = run(goApp, 'resource', 'BlogPost', '--force');
   assert.equal(forced.code, 0, forced.out);
-  assert.match(readFileSync(join(goApp, 'admin/blog_post.go'), 'utf8'), /func BlogPost\(\)/);
+  assert.match(readFileSync(goResPath, 'utf8'), /func Resource\(\)/);
+  const keyword = run(goApp, 'resource', 'Func', '--dry-run');
+  assert.equal(keyword.code, 2, keyword.out);
+  assert.match(keyword.out, /Func can't be a Go resource: its package would be named func, a Go keyword\. Pick another name, such as larakit make resource FuncItem\./);
 
   const rustApp = join(work, 'make-rust');
   mkdirSync(rustApp);
@@ -308,13 +320,19 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
 
   const rustRes = run(rustApp, 'resource', 'OrderItem');
   assert.equal(rustRes.code, 0, rustRes.out);
-  assert.match(rustRes.out, /Created src\/admin\/order_item\.rs/);
-  assert.match(rustRes.out, /src\/admin\.rs/);
-  const rustResCode = readFileSync(join(rustApp, 'src/admin/order_item.rs'), 'utf8');
+  assert.match(rustRes.out, /Created src\/admin\/resources\/order_item\/mod\.rs \(rust resource "order-item"\), src\/admin\/resources\/order_item\/table\.rs and src\/admin\/resources\/mod\.rs\./);
+  assert.match(rustRes.out, /add `mod resources;` and register it in src\/admin\.rs:[\s│]*\.screen\(resources::order_item::resource\(\)\)/);
+  assert.equal(readFileSync(join(rustApp, 'src/admin/resources/mod.rs'), 'utf8'), 'pub mod order_item;\n');
+  const rustResCode = readFileSync(join(rustApp, 'src/admin/resources/order_item/mod.rs'), 'utf8');
+  assert.match(rustResCode, /^mod table;\n/);
   assert.match(rustResCode, /pub fn resource\(\) -> Resource<OrderItem>/);
   assert.match(rustResCode, /Resource::new\("order-item", "Order Item"/);
+  assert.match(rustResCode, /\.columns\(table::columns\(\)\)/);
   // Sorting names a column of the model, which the compiler checks.
-  assert.match(rustResCode, /text\("id", "ID", \|r: &OrderItem\| r\.id\)\.sortable\(OrderItem::id\)/);
+  assert.match(readFileSync(join(rustApp, 'src/admin/resources/order_item/table.rs'), 'utf8'), /text\("id", "ID", \|r: &OrderItem\| r\.id\)\.sortable\(OrderItem::id\)/);
+  const rustKeyword = run(rustApp, 'resource', 'Loop');
+  assert.equal(rustKeyword.code, 2, rustKeyword.out);
+  assert.match(rustKeyword.out, /its module would be named loop, a Rust keyword/);
 
   const panelPath = join(rustApp, 'src/admin.rs');
   writeFileSync(panelPath, `//! Admin panel.
@@ -350,10 +368,11 @@ pub fn panel() -> Panel {
   // A resource goes on the panel as a screen, as a page does, and only once.
   const rustCustomer = run(rustApp, 'resource', 'Customer');
   assert.equal(rustCustomer.code, 0, rustCustomer.out);
-  assert.match(rustCustomer.out, /Registered in src\/admin\.rs/);
+  assert.match(rustCustomer.out, /, and listed it in src\/admin\/resources\/mod\.rs\.[\s\S]*Registered in src\/admin\.rs/);
+  assert.equal(readFileSync(join(rustApp, 'src/admin/resources/mod.rs'), 'utf8'), 'pub mod customer;\npub mod order_item;\n');
   const withCustomer = readFileSync(panelPath, 'utf8');
-  assert.match(withCustomer, /^\/\/! Admin panel\.\nmod customer;/);
-  assert.match(withCustomer, /is_some\(\)\)\n {8}\.screen\(customer::resource\(\)\)\n/);
+  assert.match(withCustomer, /^\/\/! Admin panel\.\nmod resources;/);
+  assert.match(withCustomer, /is_some\(\)\)\n {8}\.screen\(resources::customer::resource\(\)\)\n/);
   const again = run(rustApp, 'resource', 'Customer');
   assert.equal(again.code, 0, again.out);
   assert.match(again.out, /Already registered/);
@@ -394,7 +413,31 @@ pub fn panel() -> Panel {
   assert.ok(existsSync(join(neutral, 'src/admin/about.rs')));
 });
 
-test("make page --resource writes the component of a resource's own page and names it in the resource", () => {
+// A resource made in one file, admin/orders.go or src/admin/orders.rs, as make resource did before resources had folders.
+const flatGo = `package admin
+
+import (
+\t"github.com/acme/shop/models"
+\tlarakit "github.com/larakitdev/larakit-go"
+)
+
+func Orders() *larakit.Resource[models.Orders] {
+\treturn larakit.For[models.Orders]("orders", "Orders").
+\t\tIcon("file").
+\t\tDefaultSort("-id")
+}
+`;
+const flatRust = `use larakit::{Resource, text};
+
+use crate::models::Orders;
+
+pub fn resource() -> Resource<Orders> {
+    Resource::new("orders", "Orders", || Orders::query())
+        .icon("file")
+}
+`;
+
+test("make page --resource names the component in a resource made in one file, as before", () => {
   const run = (cwd, ...args) => {
     const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'make', ...args], { cwd, encoding: 'utf8' });
     return { code: r.status, out: r.stdout + r.stderr };
@@ -402,7 +445,8 @@ test("make page --resource writes the component of a resource's own page and nam
   const goApp = join(work, 'own-go');
   mkdirSync(goApp);
   writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.3.0\n');
-  assert.equal(run(goApp, 'resource', 'Orders').code, 0);
+  mkdirSync(join(goApp, 'admin'));
+  writeFileSync(join(goApp, 'admin/orders.go'), flatGo);
   const before = readFileSync(join(goApp, 'admin/orders.go'), 'utf8');
   const dry = run(goApp, 'page', 'Edit', '--resource', 'orders', '--type', 'edit', '--dry-run');
   assert.equal(dry.code, 0, dry.out);
@@ -439,7 +483,7 @@ test("make page --resource writes the component of a resource's own page and nam
   for (const [args, problem] of [
     [['page', 'X', '--resource', 'orders', '--type', 'index'], /--type list\|create\|edit\|view/],
     [['page', 'X', '--type', 'edit'], /--resource/],
-    [['page', 'X', '--resource', 'nope', '--type', 'edit'], /admin\/nope\.go is missing/],
+    [['page', 'X', '--resource', 'nope', '--type', 'edit'], /admin\/resources\/nope\/resource\.go is missing\. Make the resource first \(larakit make resource Nope\)/],
     [['widget', 'X', '--resource', 'orders', '--type', 'edit'], /Unknown option --resource for larakit make/],
   ]) {
     const r = run(goApp, ...args);
@@ -450,11 +494,169 @@ test("make page --resource writes the component of a resource's own page and nam
   const rustApp = join(work, 'own-rust');
   mkdirSync(rustApp);
   writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.3"\n');
-  assert.equal(run(rustApp, 'resource', 'Orders').code, 0);
+  mkdirSync(join(rustApp, 'src/admin'), { recursive: true });
+  writeFileSync(join(rustApp, 'src/admin/orders.rs'), flatRust);
   assert.equal(run(rustApp, 'page', 'Show', '--resource', 'orders', '--type', 'view').code, 0);
   const rs = readFileSync(join(rustApp, 'src/admin/orders.rs'), 'utf8');
   assert.match(rs, /Resource::new\("orders", "Orders", \|\| Orders::query\(\)\)\n        \.page_component\("view", "orders\/Show"\)\n        \.icon\("file"\)/);
   assert.ok(existsSync(join(rustApp, 'resources/js/larakit/components/orders/Show.tsx')));
+});
+
+test('make resource keeps a resource made in one file where it is, and only registers it', () => {
+  const run = (cwd, ...args) => {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'make', ...args], { cwd, encoding: 'utf8' });
+    return { code: r.status, out: r.stdout + r.stderr };
+  };
+  const goApp = join(work, 'flat-go');
+  mkdirSync(join(goApp, 'admin'), { recursive: true });
+  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.3.0\n');
+  writeFileSync(join(goApp, 'admin/orders.go'), flatGo);
+  const panel = '// Created by larakit install.\npackage admin\n\nfunc Panel() *larakit.Panel {\n\treturn &larakit.Panel{\n\t\tScreens: []larakit.Screen{},\n\t}\n}\n';
+  writeFileSync(join(goApp, 'admin/admin.go'), panel);
+  assert.match(run(goApp, 'resource', 'Orders', '--dry-run').out, /Would register existing admin\/orders\.go in admin\/admin\.go\./);
+  assert.equal(readFileSync(join(goApp, 'admin/admin.go'), 'utf8'), panel);
+  const registered = run(goApp, 'resource', 'Orders');
+  assert.equal(registered.code, 0, registered.out);
+  assert.match(registered.out, /Registered existing admin\/orders\.go in admin\/admin\.go\./);
+  assert.match(readFileSync(join(goApp, 'admin/admin.go'), 'utf8'), /Screens: \[\]larakit\.Screen\{Orders\(\)\}/);
+  assert.match(run(goApp, 'resource', 'Orders').out, /Already registered admin\/orders\.go in admin\/admin\.go\./);
+  // --force doesn't make a second copy of it in a folder.
+  const forced = run(goApp, 'resource', 'Orders', '--force');
+  assert.equal(forced.code, 2, forced.out);
+  assert.match(forced.out, /admin\/orders\.go is the Orders resource already, in one file\. To make admin\/resources\/orders\/ instead, delete admin\/orders\.go and its registration in admin\/admin\.go first\./);
+  assert.ok(!existsSync(join(goApp, 'admin/resources')));
+  assert.equal(readFileSync(join(goApp, 'admin/orders.go'), 'utf8'), flatGo);
+  // A file of that name that isn't a resource, such as a page, leaves the name to a resource in a folder.
+  writeFileSync(join(goApp, 'admin/report.go'), 'package admin\n\nfunc Report() *larakit.Page { return nil }\n');
+  assert.equal(run(goApp, 'resource', 'Report').code, 0);
+  assert.ok(existsSync(join(goApp, 'admin/resources/report/resource.go')));
+
+  const rustApp = join(work, 'flat-rust');
+  mkdirSync(join(rustApp, 'src/admin'), { recursive: true });
+  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.3"\n');
+  writeFileSync(join(rustApp, 'src/admin/orders.rs'), flatRust);
+  writeFileSync(join(rustApp, 'src/admin.rs'), 'pub fn panel() -> Panel {\n    Panel::new("Admin", "/admin", |_| true)\n}\n');
+  const rust = run(rustApp, 'resource', 'Orders');
+  assert.equal(rust.code, 0, rust.out);
+  assert.match(rust.out, /Registered existing src\/admin\/orders\.rs in src\/admin\.rs\./);
+  assert.equal(readFileSync(join(rustApp, 'src/admin.rs'), 'utf8'), 'mod orders;\n\npub fn panel() -> Panel {\n    Panel::new("Admin", "/admin", |_| true)\n        .screen(orders::resource())\n}\n');
+  assert.ok(!existsSync(join(rustApp, 'src/admin/resources')));
+});
+
+test("make page --resource writes a page of a resource in a folder, and lists it in the resource's Pages", () => {
+  const run = (cwd, ...args) => {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'make', ...args], { cwd, encoding: 'utf8' });
+    return { code: r.status, out: r.stdout + r.stderr };
+  };
+  const goApp = join(work, 'pages-go');
+  mkdirSync(goApp);
+  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.3.0\n');
+  assert.equal(run(goApp, 'resource', 'BlogPost').code, 0);
+  const resourcePath = join(goApp, 'admin/resources/blogpost/resource.go');
+  const before = readFileSync(resourcePath, 'utf8');
+  const dry = run(goApp, 'page', 'Edit', '--resource', 'BlogPost', '--type', 'edit', '--dry-run');
+  assert.equal(dry.code, 0, dry.out);
+  assert.match(dry.out, /Would create admin\/resources\/blogpost\/pages\/edit\.go and resources\/js\/larakit\/components\/blog_post\/Edit\.tsx \(the edit page of blog-post\)\.[\s\S]*Would add pages\.Edit\(\) to admin\/resources\/blogpost\/resource\.go\./);
+  assert.equal(readFileSync(resourcePath, 'utf8'), before);
+  assert.ok(!existsSync(join(goApp, 'admin/resources/blogpost/pages')));
+
+  const made = run(goApp, 'page', 'Edit', '--resource', 'BlogPost', '--type', 'edit');
+  assert.equal(made.code, 0, made.out);
+  assert.match(made.out, /Created admin\/resources\/blogpost\/pages\/edit\.go and resources\/js\/larakit\/components\/blog_post\/Edit\.tsx \(the edit page of blog-post\)\.[\s\S]*Added pages\.Edit\(\) to admin\/resources\/blogpost\/resource\.go\./);
+  const edit = readFileSync(join(goApp, 'admin/resources/blogpost/pages/edit.go'), 'utf8');
+  assert.match(edit, /^package pages\n/);
+  assert.match(edit, /func Edit\(\) \*larakit\.ResourcePage\[models\.BlogPost\] \{\n\treturn larakit\.EditPage\[models\.BlogPost\]\("blog_post\/Edit"\)\.\n\t\tLoad\(func\(ctx context\.Context, record \*models\.BlogPost\) \(map\[string\]any, error\) \{/);
+  assert.match(edit, /"github\.com\/acme\/shop\/models"/);
+  let resource = readFileSync(resourcePath, 'utf8');
+  assert.match(resource, /\t"github\.com\/acme\/shop\/admin\/resources\/blogpost\/pages"\n\t"github\.com\/acme\/shop\/models"\n/);
+  assert.match(resource, /larakit\.For\[models\.BlogPost\]\("blog-post", "Blog Post"\)\.\n\t\tPages\(pages\.Edit\(\)\)\.\n\t\tIcon\("file"\)/);
+  assert.match(readFileSync(join(goApp, 'resources/js/larakit/components/blog_post/Edit.tsx'), 'utf8'), /named in admin\/resources\/blogpost\/pages\/edit\.go/);
+
+  // The next page goes into the same Pages call; a list page loads without a record.
+  assert.equal(run(goApp, 'page', 'Index', '--resource', 'blog_post', '--type', 'list').code, 0);
+  resource = readFileSync(resourcePath, 'utf8');
+  assert.match(resource, /\t\tPages\(pages\.Edit\(\), pages\.List\(\)\)\.\n/);
+  assert.equal(resource.match(/admin\/resources\/blogpost\/pages"/g).length, 1);
+  assert.match(readFileSync(join(goApp, 'admin/resources/blogpost/pages/list.go'), 'utf8'), /larakit\.ListPage\[models\.BlogPost\]\("blog_post\/Index"\)\.\n\t\tLoad\(func\(ctx context\.Context, _ \*models\.BlogPost\)/);
+
+  // Again: nothing changes, and files changed by hand are kept.
+  const editTsx = join(goApp, 'resources/js/larakit/components/blog_post/Edit.tsx');
+  writeFileSync(editTsx, '// mine\n');
+  const again = run(goApp, 'page', 'Edit', '--resource', 'BlogPost', '--type', 'edit');
+  assert.equal(again.code, 0, again.out);
+  assert.match(again.out, /Kept admin\/resources\/blogpost\/pages\/edit\.go and resources\/js\/larakit\/components\/blog_post\/Edit\.tsx\.[\s\S]*resource\.go already has pages\.Edit\(\)\./);
+  assert.equal(readFileSync(editTsx, 'utf8'), '// mine\n');
+  assert.equal(readFileSync(resourcePath, 'utf8'), resource);
+  // Another component for the same page needs --force, which names it in the page's file and keeps the rest.
+  const other = run(goApp, 'page', 'Other', '--resource', 'BlogPost', '--type', 'edit');
+  assert.equal(other.code, 2, other.out);
+  assert.match(other.out, /admin\/resources\/blogpost\/pages\/edit\.go already draws its edit page with blog_post\/Edit \(pass --force to name blog_post\/Other instead\)\./);
+  const editPath = join(goApp, 'admin/resources/blogpost/pages/edit.go');
+  writeFileSync(editPath, edit.replace('"loadedAt"', '"mine"'));
+  const forced = run(goApp, 'page', 'Other', '--resource', 'BlogPost', '--type', 'edit', '--force');
+  assert.equal(forced.code, 0, forced.out);
+  assert.match(forced.out, /Named blog_post\/Other in admin\/resources\/blogpost\/pages\/edit\.go,[\s│]*instead of blog_post\/Edit\./);
+  const renamed = readFileSync(editPath, 'utf8');
+  assert.match(renamed, /EditPage\[models\.BlogPost\]\("blog_post\/Other"\)/);
+  assert.match(renamed, /components\/blog_post\/Other\.tsx draws it/);
+  assert.match(renamed, /"mine"/);
+  assert.equal(readFileSync(resourcePath, 'utf8'), resource);
+  for (const file of [resourcePath, editPath, join(goApp, 'admin/resources/blogpost/pages/list.go')]) {
+    const parsed = spawnSync('gofmt', ['-l', file], { encoding: 'utf8' });
+    if (!parsed.error) assert.equal(parsed.status + parsed.stdout, '0', `${file}: ${parsed.stderr}`);
+  }
+
+  const rustApp = join(work, 'pages-rust');
+  mkdirSync(rustApp);
+  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.3"\n');
+  assert.equal(run(rustApp, 'resource', 'Post').code, 0);
+  const rustMade = run(rustApp, 'page', 'Edit', '--resource', 'post', '--type', 'edit');
+  assert.equal(rustMade.code, 0, rustMade.out);
+  assert.match(rustMade.out, /Created src\/admin\/resources\/post\/pages\/edit\.rs and resources\/js\/larakit\/components\/post\/Edit\.tsx[\s\S]*Added pages::edit::page\(\) to src\/admin\/resources\/post\/mod\.rs\./);
+  const modPath = join(rustApp, 'src/admin/resources/post/mod.rs');
+  let mod = readFileSync(modPath, 'utf8');
+  assert.match(mod, /^mod pages;\nmod table;\n/);
+  assert.match(mod, /Resource::new\("post", "Post", Post::query\)\n {8}\.pages\(\[pages::edit::page\(\)\]\)\n {8}\.icon\("file"\)/);
+  assert.equal(readFileSync(join(rustApp, 'src/admin/resources/post/pages/mod.rs'), 'utf8'), 'pub mod edit;\n');
+  const rustEdit = readFileSync(join(rustApp, 'src/admin/resources/post/pages/edit.rs'), 'utf8');
+  assert.match(rustEdit, /use larakit::ResourcePage;/);
+  assert.match(rustEdit, /use crate::models::Post;/);
+  assert.match(rustEdit, /pub fn page\(\) -> ResourcePage<Post> \{\n {4}ResourcePage::edit\("post\/Edit"\)\n {8}\.load\(\|_record: Post\| async move \{ Ok\(json!\(\{ "loadedAt": now\(\) \}\)\) \}\)\n\}/);
+  assert.equal(run(rustApp, 'page', 'Make', '--resource', 'post', '--type', 'create').code, 0);
+  mod = readFileSync(modPath, 'utf8');
+  assert.match(mod, /\.pages\(\[pages::edit::page\(\), pages::create::page\(\)\]\)/);
+  assert.equal(mod.match(/^mod pages;/gm).length, 1);
+  assert.equal(readFileSync(join(rustApp, 'src/admin/resources/post/pages/mod.rs'), 'utf8'), 'pub mod create;\npub mod edit;\n');
+  assert.match(readFileSync(join(rustApp, 'src/admin/resources/post/pages/create.rs'), 'utf8'), /ResourcePage::create\("post\/Make"\)\n {8}\.load\(\|\| async \{/);
+  assert.match(run(rustApp, 'page', 'Make', '--resource', 'post', '--type', 'create').out, /mod\.rs already has pages::create::page\(\)\./);
+  assert.equal(readFileSync(modPath, 'utf8'), mod);
+  assert.match(run(rustApp, 'page', 'X', '--resource', 'nope', '--type', 'edit').out, /src\/admin\/resources\/nope\/mod\.rs is missing/);
+});
+
+test('make page --resource --type view says that the resource needs to be viewable', () => {
+  const run = (cwd, ...args) => {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, 'larakit.js'), 'make', ...args], { cwd, encoding: 'utf8' });
+    return { code: r.status, out: r.stdout + r.stderr };
+  };
+  const goApp = join(work, 'view-go');
+  mkdirSync(goApp);
+  writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.3.0\n');
+  assert.equal(run(goApp, 'resource', 'Post').code, 0);
+  const made = run(goApp, 'page', 'Show', '--resource', 'post', '--type', 'view');
+  assert.equal(made.code, 0, made.out);
+  assert.match(made.out, /Next: make the resource viewable \(Viewable\(\)\),[\s│]+with[\s│]+a[\s│]+form[\s│]+or[\s│]+an[\s│]+infolist\.[\s│]+A[\s│]+view[\s│]+page[\s│]+needs[\s│]+it\./);
+  assert.doesNotMatch(readFileSync(join(goApp, 'admin/resources/post/resource.go'), 'utf8'), /Viewable/);
+  assert.doesNotMatch(run(goApp, 'page', 'Edit', '--resource', 'post', '--type', 'edit').out, /viewable/);
+
+  const rustApp = join(work, 'view-rust');
+  mkdirSync(rustApp);
+  writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.3"\n');
+  assert.equal(run(rustApp, 'resource', 'Post').code, 0);
+  const mod = join(rustApp, 'src/admin/resources/post/mod.rs');
+  writeFileSync(mod, readFileSync(mod, 'utf8').replace('.icon("file")', '.viewable()\n        .icon("file")'));
+  const rust = run(rustApp, 'page', 'Show', '--resource', 'post', '--type', 'view');
+  assert.equal(rust.code, 0, rust.out);
+  assert.doesNotMatch(rust.out, /viewable/);
 });
 
 test('hooks list lists the render hooks, and hooks publish says what took its place', () => {
