@@ -62,6 +62,30 @@ input'un bütün alanlarını kopyalayabilir ve kimse kendi gönderdiği bir ist
 Kimin kayıt oluşturabileceğine ve güncelleyebileceğine <!-- go -->`AllowCreate` ve `AllowUpdate`<!-- /go --><!-- rust -->`allow_create` ve `allow_update`<!-- /rust -->
 ile panelin izinleri karar verir. Bkz. [izinler](../users/permissions.md).
 
+## Yalnızca düzenleme
+
+Bazı kayıtlar hep başka bir yerde oluşur, örneğin mağazadan gelen siparişler; ama formları onları yine de değiştirir. <!-- go -->`Creatable(false)`<!-- /go --><!-- rust -->`.creatable(false)`<!-- /rust --> formu düzenleme için tutar ve
+oluşturmayı herkesten alır:
+
+```go fragment
+larakit.For[models.Order]("orders", "Orders").
+	Form(fill, larakit.TextInput("status", "Status")).
+	Creatable(false)
+```
+
+```rust fragment
+Resource::new("orders", "Orders", Order::query)
+    .form(fields, create, update)
+    .creatable(false)
+```
+
+Tabloda New butonu olmaz, ekranın [Roller ekranında](../users/roles.md) `orders.create` izni olmaz ve oluşturma
+adresleri, yani oluşturma sayfası ve yeni bir kaydın kaydedilmesi, 404 ile cevap verir. Düzenleme eskisi gibi çalışır.
+Oluşturulamayan bir kaynakta <!-- go -->`AllowCreate`, `Pages` içinde bir oluşturma sayfası ya da `Importable`<!-- /go --><!-- rust -->`allow_create`, `.pages` içinde bir oluşturma sayfası ya da `.importable`<!-- /rust -->
+olamaz: panel başlamaz ve nedenini söyler. Aynısı bir [ilişki yöneticisinin](relation-managers.md) kaynağı için de
+geçerlidir. Varsayılan <!-- go -->`Creatable(true)`<!-- /go --><!-- rust -->`.creatable(true)`<!-- /rust -->'dur ve
+hiçbir şeyi değiştirmez.
+
 ## Oluştur ve yenisini oluştur
 
 Yeni kayıt formunda ikinci bir buton vardır: "Create & create another". Kaydı saklar, formu boşaltır ve imleci ilk

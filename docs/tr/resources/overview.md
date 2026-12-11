@@ -267,6 +267,7 @@ reddedeceği şeyleri gizler. Her birinin varsayılanı "panele girebilen herkes
 | `AllowView(func(ctx) bool)` | Ekranı kimin görebileceğine. Diğerleri menüde onu görmez, ekranın her adresi onları reddeder. |
 | `AllowViewRecord(func(ctx, m) bool)` | Bir kaydı kimin görebileceğine. Diğer kayıtlar tabloda yer almaz, açılmak istendiğinde bulunamaz. |
 | `AllowCreate(func(ctx) bool)` | Kimin oluşturabileceğine. Diğerleri New butonunu görmez. |
+| `Creatable(false)` | Kimsenin oluşturmayacağına: form yalnızca düzenler. Bkz. [yalnızca düzenleme](creating-records.md#yalnzca-dzenleme). |
 | `AllowUpdate(func(ctx, m) bool)` | Bir kaydı kimin değiştirebileceğine. Diğerleri formunu açamaz. |
 | `AllowDelete(func(ctx, m) bool)` | `Deletable` ile hangi kayıtların silinebileceğine. |
 
@@ -292,6 +293,7 @@ larakit.For[models.Post]("posts", "Posts").
 | `allow_view(\|request\| bool)` | Ekranı kimin görebileceğine. Diğerleri menüde onu görmez, ekranın her adresi onları reddeder. |
 | `allow_view_record(\|request, m\| bool)` | Bir kaydı kimin görebileceğine. Diğer kayıtlar tabloda yer almaz, açılmak istendiğinde bulunamaz. |
 | `allow_create(\|request\| bool)` | Kimin oluşturabileceğine. Diğerleri New butonunu görmez. |
+| `creatable(false)` | Kimsenin oluşturmayacağına: form yalnızca düzenler. Bkz. [yalnızca düzenleme](creating-records.md#yalnzca-dzenleme). |
 | `allow_update(\|request, m\| bool)` | Bir kaydı kimin değiştirebileceğine. Diğerleri formunu açamaz. |
 | `allow_delete(\|request, m\| bool)` | `deletable` ile hangi kayıtların silinebileceğine. |
 
@@ -338,6 +340,7 @@ Nasıl yapılacağını [Layout parçaları](../styling/layout-parts.md), bir s�
 | `Viewable` | [Kayıtları görüntüleme](viewing-records.md) |
 | `Deletable`, `AllowDelete` | [Kayıt oluşturma](creating-records.md) |
 | `AllowView`, `AllowViewRecord`, `AllowCreate`, `AllowUpdate` | bu sayfa |
+| `Creatable` | [Kayıt oluşturma](creating-records.md#yalnzca-dzenleme) |
 | `Columns` | [Sütunlar](../tables/columns/overview.md) |
 | `UpdateCell`, `AllowEditCell` | [Sütunlar](../tables/columns/editable.md) |
 | `DefaultSort` | [Tablolar](../tables/sorting-and-searching.md) |
@@ -366,6 +369,7 @@ Nasıl yapılacağını [Layout parçaları](../styling/layout-parts.md), bir s�
 | `viewable` | [Kayıtları görüntüleme](viewing-records.md) |
 | `deletable`, `allow_delete` | [Kayıt oluşturma](creating-records.md) |
 | `allow_view`, `allow_view_record`, `allow_create`, `allow_update` | bu sayfa |
+| `creatable` | [Kayıt oluşturma](creating-records.md#yalnzca-dzenleme) |
 | `columns` | [Sütunlar](../tables/columns/overview.md) |
 | `editable_*`, `allow_edit` (bir sütunda) | [Sütunlar](../tables/columns/editable.md) |
 | `default_sort` | [Tablolar](../tables/sorting-and-searching.md) |

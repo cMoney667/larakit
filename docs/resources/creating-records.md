@@ -61,6 +61,30 @@ depend on another field, such as "disabled while the status is Published", run i
 Who may create and who may update records is decided by <!-- go -->`AllowCreate` and `AllowUpdate`<!-- /go --><!-- rust -->`allow_create` and `allow_update`<!-- /rust -->,
 and by the panel's permissions. See [permissions](../users/permissions.md).
 
+## Edit only
+
+Some records are only ever made somewhere else, such as orders that come from the shop, but their form still changes
+them. <!-- go -->`Creatable(false)`<!-- /go --><!-- rust -->`.creatable(false)`<!-- /rust --> keeps the form for
+editing and takes creating away for everyone:
+
+```go fragment
+larakit.For[models.Order]("orders", "Orders").
+	Form(fill, larakit.TextInput("status", "Status")).
+	Creatable(false)
+```
+
+```rust fragment
+Resource::new("orders", "Orders", Order::query)
+    .form(fields, create, update)
+    .creatable(false)
+```
+
+The table has no New button, the screen has no `orders.create` permission on the [Roles screen](../users/roles.md),
+and its create addresses, the create page and saving a new record, answer 404. Editing works as before. A
+resource that isn't creatable can't also have <!-- go -->`AllowCreate`, a create page in `Pages` or `Importable`<!-- /go --><!-- rust -->`allow_create`, a create page in `.pages` or `.importable`<!-- /rust -->:
+the panel doesn't start, and says why. The same holds for the resource of a
+[relation manager](relation-managers.md). The default is <!-- go -->`Creatable(true)`<!-- /go --><!-- rust -->`.creatable(true)`<!-- /rust -->, which changes nothing.
+
 ## Create and create another
 
 The form for a new record has a second button, "Create & create another". It saves the record, empties the form and

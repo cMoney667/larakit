@@ -6,6 +6,11 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Added
 
+- A resource that edits but never creates: Go `Resource.Creatable(false)`, Rust `Resource::creatable(false)`. Its
+  table has no New button (`canCreate` is false for everyone), the Roles screen lists no `{screen}.create`, and the
+  create page, saving a new record and the import answer 404, as an unknown address of the panel does. Editing works
+  as before, also for the resource of a relation manager. The panel doesn't start when such a resource also has
+  `AllowCreate` / `allow_create`, a create page or an import. `Creatable(true)` is the default.
 - Go: a form's `fill` may be `nil` (#34): `Form[models.PostInput](nil, ...)` copies each field of the input to the
   model's field of the same name, after validation, on create and edit. The two fields have the same type, or one is a
   pointer to the other's (a `nil` pointer copies the zero value). The panel doesn't start when a field of the input

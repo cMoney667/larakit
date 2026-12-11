@@ -264,6 +264,7 @@ anyway. The default of each is "everyone who may enter the panel".
 | `AllowView(func(ctx) bool)` | Who may see the screen at all. Others get no menu entry, and every address of the screen refuses them. |
 | `AllowViewRecord(func(ctx, m) bool)` | Who may see a record. Other records are left out of the table and are not found when opened. |
 | `AllowCreate(func(ctx) bool)` | Who may create. Others see no New button. |
+| `Creatable(false)` | That nobody creates: the form only edits. See [edit only](creating-records.md#edit-only). |
 | `AllowUpdate(func(ctx, m) bool)` | Who may change a record. Others can't open its form. |
 | `AllowDelete(func(ctx, m) bool)` | Which records may be deleted, with `Deletable`. |
 
@@ -289,6 +290,7 @@ larakit.For[models.Post]("posts", "Posts").
 | `allow_view(\|request\| bool)` | Who may see the screen at all. Others get no menu entry, and every address of the screen refuses them. |
 | `allow_view_record(\|request, m\| bool)` | Who may see a record. Other records are left out of the table and are not found when opened. |
 | `allow_create(\|request\| bool)` | Who may create. Others see no New button. |
+| `creatable(false)` | That nobody creates: the form only edits. See [edit only](creating-records.md#edit-only). |
 | `allow_update(\|request, m\| bool)` | Who may change a record. Others can't open its form. |
 | `allow_delete(\|request, m\| bool)` | Which records may be deleted, with `deletable`. |
 
@@ -334,6 +336,7 @@ To draw a whole page of the resource, such as an order's edit page, see
 | `Viewable` | [Viewing records](viewing-records.md) |
 | `Deletable`, `AllowDelete` | [Creating records](creating-records.md) |
 | `AllowView`, `AllowViewRecord`, `AllowCreate`, `AllowUpdate` | this page |
+| `Creatable` | [Creating records](creating-records.md#edit-only) |
 | `Columns` | [Columns](../tables/columns/overview.md) |
 | `UpdateCell`, `AllowEditCell` | [Columns](../tables/columns/editable.md) |
 | `DefaultSort` | [Tables](../tables/sorting-and-searching.md) |
@@ -362,6 +365,7 @@ To draw a whole page of the resource, such as an order's edit page, see
 | `viewable` | [Viewing records](viewing-records.md) |
 | `deletable`, `allow_delete` | [Creating records](creating-records.md) |
 | `allow_view`, `allow_view_record`, `allow_create`, `allow_update` | this page |
+| `creatable` | [Creating records](creating-records.md#edit-only) |
 | `columns` | [Columns](../tables/columns/overview.md) |
 | `editable_*`, `allow_edit` (on a column) | [Columns](../tables/columns/editable.md) |
 | `default_sort` | [Tables](../tables/sorting-and-searching.md) |

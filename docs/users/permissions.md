@@ -263,7 +263,7 @@ place. It is asked before the rules in code, and both must agree. Without it, ev
 | Name | Opens |
 |---|---|
 | `{screen}.view` | The screen in the menu and every address of it |
-| `{screen}.create`, `{screen}.update` | The form, and adding an option to a select. Only screens with a form have them |
+| `{screen}.create`, `{screen}.update` | The form, and adding an option to a select. Only screens with a form have them, and a screen that isn't creatable has no `{screen}.create` |
 | `{screen}.action.{name}` | One action, and the bulk action of the same name. A screen whose records can be deleted has `{screen}.action.delete` |
 | `{screen}.bulk.{name}` | A bulk action without an action of the same name |
 | `widget.{name}` | A dashboard widget |
@@ -277,7 +277,8 @@ place. It is asked before the rules in code, and both must agree. Without it, ev
 The list comes from what a screen has, not from its rules in code. A screen with a form has `{screen}.create` even
 when <!-- go -->`AllowCreate`<!-- /go --><!-- rust -->`allow_create`<!-- /rust --> says no to everyone: Larakit
 can't know that ahead of time, because the rule runs for each request. Giving such a permission opens nothing, since
-the rule in code must agree too. It still shows on the [Roles screen](roles.md).
+the rule in code must agree too. It still shows on the [Roles screen](roles.md). A screen that never creates says so with <!-- go -->`Creatable(false)`<!-- /go --><!-- rust -->`.creatable(false)`<!-- /rust -->: it has no `{screen}.create`,
+and its create addresses answer 404 (see [edit only](../resources/creating-records.md#edit-only)).
 
 Give the panel the function. Here user 1 may do everything, and everyone else may look at everything and change
 posts:

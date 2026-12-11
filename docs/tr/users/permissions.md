@@ -268,7 +268,7 @@ verilmiş sayılır.
 | Ad | Açtığı |
 |---|---|
 | `{screen}.view` | Menüdeki ekranı ve ekranın her adresini |
-| `{screen}.create`, `{screen}.update` | Formu ve bir select'e seçenek eklemeyi. Yalnızca formu olan ekranlarda bulunur |
+| `{screen}.create`, `{screen}.update` | Formu ve bir select'e seçenek eklemeyi. Yalnızca formu olan ekranlarda bulunur; oluşturulamayan bir ekranda `{screen}.create` olmaz |
 | `{screen}.action.{name}` | Tek bir aksiyonu ve aynı adlı toplu aksiyonu. Kayıtları silinebilen bir ekranda `{screen}.action.delete` bulunur |
 | `{screen}.bulk.{name}` | Aynı adlı bir aksiyonu olmayan toplu aksiyonu |
 | `widget.{name}` | Bir pano widget'ını |
@@ -282,7 +282,8 @@ verilmiş sayılır.
 Liste, bir ekranın kodundaki kurallardan değil, ekranda ne olduğundan çıkar. Formu olan bir ekranda kural
 (<!-- go -->`AllowCreate`<!-- /go --><!-- rust -->`allow_create`<!-- /rust -->) herkese hayır dese de `{screen}.create`
 bulunur: kural her istekte çalıştığı için Larakit bunu önceden bilemez. Böyle bir izni vermek hiçbir şey açmaz, çünkü
-koddaki kuralın da onaylaması gerekir. [Roller ekranında](roles.md) yine de görünür.
+koddaki kuralın da onaylaması gerekir. [Roller ekranında](roles.md) yine de görünür. Hiç oluşturmayan bir ekran bunu <!-- go -->`Creatable(false)`<!-- /go --><!-- rust -->`.creatable(false)`<!-- /rust --> ile söyler: `{screen}.create` izni
+olmaz ve oluşturma adresleri 404 ile cevap verir (bkz. [yalnızca düzenleme](../resources/creating-records.md#yalnzca-dzenleme)).
 
 Fonksiyonu panele verin. Burada 1 numaralı kullanıcı her şeyi yapabilir, diğer herkes her şeye bakabilir ve yazıları
 değiştirebilir:
