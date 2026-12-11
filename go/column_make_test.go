@@ -76,3 +76,13 @@ func TestColumnsMadeFromAKeyAreChecked(t *testing.T) {
 		}
 	}
 }
+
+// A data screen's map rows may hold anything, so an icon column on them is not refused.
+func TestIconColumnOnMapRows(t *testing.T) {
+	for _, key := range []string{"active", "user.active"} {
+		c := IconColumn(key)
+		if err := c.prepareWith(reflect.TypeFor[map[string]any](), resolveRow); err != nil {
+			t.Errorf("%s: %v", key, err)
+		}
+	}
+}

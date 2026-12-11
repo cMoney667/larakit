@@ -296,12 +296,13 @@ func (c *Column) prepareWith(t reflect.Type, find func(reflect.Type, string) (pa
 	return errors.Join(errs...)
 }
 
-// holdsBool says whether a field of type t holds a bool, such as bool or *bool.
+// holdsBool says whether a field of type t may hold a bool: bool, *bool, or an interface, as a value of a map
+// such as JSON gave may hold anything.
 func holdsBool(t reflect.Type) bool {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
-	return t.Kind() == reflect.Bool
+	return t.Kind() == reflect.Bool || t.Kind() == reflect.Interface
 }
 
 // relations are the relationships that the column reads.
