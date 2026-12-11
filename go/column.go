@@ -12,7 +12,7 @@ import (
 // Column is one table column.
 type Column struct {
 	Key       string         `json:"key"`
-	Label     string         `json:"label"`
+	Text      string         `json:"label"`
 	Type      string         `json:"type"`
 	CanSort   bool           `json:"sortable"`
 	CanSearch bool           `json:"searchable"`
@@ -29,13 +29,13 @@ type Column struct {
 }
 
 // Text shows a column, such as "title" or "user.name".
-func Text(key, label string) Column { return Column{Key: key, Label: label, Type: "text"} }
+func Text(key, label string) Column { return Column{Key: key, Text: label, Type: "text"} }
 
 // Badge shows a column as a badge.
-func Badge(key, label string) Column { return Column{Key: key, Label: label, Type: "badge"} }
+func Badge(key, label string) Column { return Column{Key: key, Text: label, Type: "badge"} }
 
 // Custom shows a column with a plugin's component. kind is "plugin/name".
-func Custom(kind, key, label string) Column { return Column{Key: key, Label: label, Type: kind} }
+func Custom(kind, key, label string) Column { return Column{Key: key, Text: label, Type: kind} }
 
 // Component draws the column's cells with the application's own React component instead of Larakit's:
 // Component("OrderStatus") is resources/js/larakit/components/OrderStatus.tsx. The component gets the value, the
@@ -90,13 +90,13 @@ var (
 )
 
 // Bool shows a column as a check or a cross.
-func Bool(key, label string) Column { return Column{Key: key, Label: label, Type: "boolean"} }
+func Bool(key, label string) Column { return Column{Key: key, Text: label, Type: "boolean"} }
 
 // Image shows a column that holds the address of a picture.
-func Image(key, label string) Column { return Column{Key: key, Label: label, Type: "image"} }
+func Image(key, label string) Column { return Column{Key: key, Text: label, Type: "image"} }
 
 // Color shows a column that holds a CSS color, such as "#bef264".
-func Color(key, label string) Column { return Column{Key: key, Label: label, Type: "color"} }
+func Color(key, label string) Column { return Column{Key: key, Text: label, Type: "color"} }
 
 // Date shows a time as a date, in the visitor's language and time zone.
 func (c Column) Date() Column { c.Look.Format = "date"; return c }
