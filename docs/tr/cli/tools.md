@@ -36,6 +36,10 @@ Ardından panelin kendi kontrolleri:
 - Production'da panelin kendi Content-Security-Policy'si yok. Komut, middleware'inizin ya da bir proxy'nin eklediği
   bir politikayı göremez; orada bir tane gönderiyorsanız bu uyarıyı yok sayabilirsiniz. Bkz.
   [Güvenlik](../advanced/security.md#content-security-policy).
+<!-- go -->
+- Bir formun `fill`'i input'un bir alanını modeldeki aynı adlı alana hiç kopyalamıyor. Alan bilerek dışarıda
+  bırakılmış olabileceği için bu bir uyarıdır. Bkz. [Formlar](../forms/overview.md).
+<!-- /go -->
 
 Her kontrol bir satır yazdırır. Bir sorun komutun 1 koduyla çıkmasına neden olur, böylece bir deploy'u durdurabilir;
 bir uyarı ise durdurmaz. Panelin kontrolleri kendi komutudur; bunu kendiniz de çalıştırabilirsiniz:

@@ -6,6 +6,12 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Added
 
+- Go: a form's `fill` may be `nil` (#34): `Form[models.PostInput](nil, ...)` copies each field of the input to the
+  model's field of the same name, after validation, on create and edit. The two fields have the same type, or one is a
+  pointer to the other's (a `nil` pointer copies the zero value). The panel doesn't start when a field of the input
+  has no field of the same name and type in the model, or is for a relationship or a password; the error says to write
+  `fill`. When `fill` is given, `larakit:doctor` calls it once with every field of the input set and warns about each
+  one it leaves out, such as `larakit: posts: fill never copies PostInput.Slug to Post.Slug`.
 - The order of the menu's group headings (#48): Go `Panel.MenuGroups`, Rust `Panel::menu_groups`, such as
   `["Dashboards", "User management"]`. A group of pages can now come before a group of screens. The groups it doesn't
   list come after, in the order of their first entry, and entries without a group stay first. The panel check refuses

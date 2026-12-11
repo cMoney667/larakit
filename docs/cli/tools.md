@@ -36,6 +36,10 @@ Then the panel's own checks:
 - In production, the panel has no Content-Security-Policy of its own. The command can't see a policy that your
   middleware or a proxy adds; if you send one there, this warning is yours to ignore. See
   [Security](../advanced/security.md#content-security-policy).
+<!-- go -->
+- A form's `fill` never copies a field of the input to the model's field of the same name. This is a warning, as
+  the field may be left out on purpose. See [Forms](../forms/overview.md).
+<!-- /go -->
 
 Each check prints a line. A problem makes the command exit with code 1, so it can stop a deploy; a warning doesn't.
 The panel's checks are its own command, which you can also run yourself:

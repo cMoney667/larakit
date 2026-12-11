@@ -42,7 +42,8 @@ kaydın formu ise kaydın değerleriyle başlar.
 `fill` ikisinde de çalışır. Oluştururken `m` yeni, boş bir modeldir ve Larakit onu `model.Create` ile kaydeder.
 Düzenlerken `m` veritabanındaki kayıttır ve Larakit onu `model.Save` ile kaydeder. Bir şeyi yalnızca yeni kayıt için
 yapmak istiyorsanız modelin anahtarının hâlâ sıfır olup olmadığına bakın. İkisi de bir veritabanı transaction'ı
-içinde, [çoka çok alanların](../forms/selects/relations.md#oka-ok) bağlantılarıyla birlikte çalışır.
+içinde, [çoka çok alanların](../forms/selects/relations.md#oka-ok) bağlantılarıyla birlikte çalışır. `fill` `nil` ise
+Larakit input'u `m`'ye ikisinde de aynı şekilde kendisi kopyalar: bkz. [Formlar](../forms/overview.md).
 <!-- /go -->
 <!-- rust -->
 `create` ve `update` iki ayrı fonksiyondur, böylece her biri kendi formunun gerektirdiğini yapar. İkisi de bir

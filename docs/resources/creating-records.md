@@ -42,7 +42,8 @@ that is already there starts with the record's values.
 `fill` runs for both. When creating, `m` is a new, empty model, and Larakit saves it with `model.Create`. When
 editing, `m` is the record from the database, and Larakit saves it with `model.Save`. To do something only for a new
 record, check whether the model's key is still zero. Both run in a database transaction, together with the links of
-[many-to-many fields](../forms/selects/relations.md#many-to-many).
+[many-to-many fields](../forms/selects/relations.md#many-to-many). With a `nil` fill, Larakit copies the input to `m`
+itself, the same way for both: see [Forms](../forms/overview.md).
 <!-- /go -->
 <!-- rust -->
 `create` and `update` are two functions, so each does what its form needs. Both run in a database transaction: if one

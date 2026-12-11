@@ -20,7 +20,30 @@ posts.
 		larakit.TextInput("title", "Title").Required().SpanFull(),
 		larakit.Select("status", "Status", "draft", "published").Default("draft"),
 	)
+
+// fill may be nil: Larakit copies each field of In to the model's field of the same name.
+categories.Form[models.CategoryInput](nil,
+	larakit.TextInput("name", "Name").Required(),
+	larakit.TextInput("slug", "Slug").Required(),
+)
 ```
+
+**Go `fill` is optional** (`Form[In](nil, items...)`). After validation, on create and edit, each exported field of `In`
+is copied to the model's top-level field whose column (`db` tag or snake_case Go name, as column keys resolve) is the
+`In` field's `json` name (or, untagged, the column its Go name makes); untagged embedded structs of `In` are walked.
+Types: assignable (same type), `T` → `*T` (a new pointer), or `*T` → `T` (`nil` copies the zero value). `Panel.Check`
+fails, saying to write `fill`, for a field with no model field of the same name and type
+(`larakit: posts: PostInput.Password has no field of the same name and type in Post; write fill to copy it`), a
+`SelectMany` field or a model field with a `model:"..."` tag (relationship: `...is for a relationship, which is not
+copied by itself; write fill to set it (with larakit.Related)`), and a `.Password()` field (`...is a password, which is
+not copied by itself; write fill to hash it`). The roles field is skipped. Write `fill` for relations, hashing and
+derived values. Page forms (`NewPageForm`) always take `save`.
+
+**`larakit:doctor` checks a Go `fill`**: it calls it once with every field of `In` set non-zero and a zero model, and
+warns for each `In` field whose same-named model field stays zero
+(`larakit: posts: fill never copies PostInput.Slug to Post.Slug`); a panic is a warning too
+(`larakit: posts: fill couldn't be checked: it panicked when every field of PostInput was set: ...`). Warnings don't
+change the exit code. So `fill` must have no side effects. Rust has no such check (`create!` names every column).
 
 ### Rust (`Resource::form` & `Resource::form_with_request`)
 Use `items![...]` when mixing fields and layout groups (`section`, `tabs`, `grid`, etc.), or a plain `[...]` array for flat fields. Use `form_with_request` when `create` or `update` needs `&Request` (e.g. for `larakit::user_id(req)` or `larakit::tenant_id(req)`):
