@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { RUST_RESERVED, syncDiscovered } from './discover.js';
 import { NOT_A_PROJECT, missing, unknown } from './help.js';
@@ -607,19 +607,24 @@ function makeResource(cwd, names, lang, { force, dryRun, model }) {
   const templates = go ? goModelResource(names, goModule(cwd), pkg, plan) : rustModelResource(names, plan);
   const others = Object.keys(templates).slice(1).map((f) => `${dir}/${f}`);
   if (existsSync(join(cwd, main)) && !force) {
-    throw askable(`${main} already exists (pass --force to overwrite).`, { ask: 'overwrite', files: there(cwd, [main, ...others]) });
+    throw askable(`${main} already exists (pass --force to overwrite).`, { ask: 'overwrite', files: there(cwd, [main, ...others, `${dir}/${go ? 'form.go' : 'form.rs'}`]) });
   }
   const blocked = others.find((f) => existsSync(join(cwd, f)));
   if (blocked && !force) throw askable(`${blocked} already exists (pass --force to overwrite).`, { ask: 'overwrite', files: there(cwd, others) });
+  // A form written before that the new resource has none of would no longer fit it: --force removes it.
+  const formFile = go ? 'form.go' : 'form.rs';
+  const stale = !templates[formFile] && existsSync(join(cwd, dir, formFile)) ? `${dir}/${formFile}` : undefined;
 
   const files = [`${main} (${lang} resource "${names.kebab}" for ${plan.model.name})`, ...others];
   const note = plan.note ? `\n${plan.note}` : '';
-  if (dryRun) return `Would create ${listed(files)}.${note}\n${syncDiscovered(cwd, lang, { dryRun })}`;
+  const removed = stale ? ` Removed ${stale}, which it has no form for.` : '';
+  if (dryRun) return `Would create ${listed(files)}.${removed.replace(' Removed', ' Would remove')}${note}\n${syncDiscovered(cwd, lang, { dryRun })}`;
+  if (stale) rmSync(join(cwd, stale));
   for (const [file, content] of Object.entries(templates)) write(cwd, `${dir}/${file}`, content);
   const written = Object.keys(templates).map((file) => join(cwd, dir, file));
   if (go) spawnSync('gofmt', ['-w', ...written]);
   else spawnSync('rustfmt', ['--edition', rustEdition(cwd), ...written]);
-  return `Created ${listed(files)}.${note}\n${syncDiscovered(cwd, lang, { dryRun })}`;
+  return `Created ${listed(files)}.${removed}${note}\n${syncDiscovered(cwd, lang, { dryRun })}`;
 }
 
 /**

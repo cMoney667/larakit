@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
-import { normalizeName } from './make.js';
+import { make, normalizeName } from './make.js';
 import { findModels, goModelResource, labelOf, pickModel, planResource, rustModelResource } from './model.js';
 
 const work = mkdtempSync(join(tmpdir(), 'larakit-model-'));
@@ -389,4 +389,17 @@ test('Rust: a model with a hidden column a create needs gets no form', () => {
   assert.doesNotMatch(files['mod.rs'], /\.form\(/);
   assert.doesNotMatch(files['table.rs'], /password/);
   assert.match(files['table.rs'], /TextColumn::make\(User::nickname\)\.searchable\(\),/);
+});
+
+test('a resource made again with --force from a model with no form loses the form it had', () => {
+  const dir = app({ 'go.mod': 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.3.0\n', 'models/models.go': goModels });
+  make(dir, 'resource', 'Post', { lang: 'go' });
+  const form = join(dir, 'admin/resources/post/form.go');
+  assert.ok(existsSync(form));
+  const dry = make(dir, 'resource', 'Post', { lang: 'go', force: true, model: 'User', dryRun: true });
+  assert.match(dry, /Would remove admin\/resources\/post\/form\.go, which it has no form for\./);
+  assert.ok(existsSync(form));
+  const out = make(dir, 'resource', 'Post', { lang: 'go', force: true, model: 'User' });
+  assert.match(out, /Removed admin\/resources\/post\/form\.go, which it has no form for\./);
+  assert.ok(!existsSync(form));
 });
