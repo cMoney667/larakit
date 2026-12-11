@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, relative } from 'node:path';
 import { RUST_RESERVED, syncDiscovered } from './discover.js';
 import { NOT_A_PROJECT, missing, unknown } from './help.js';
+import { MODELS_DIR, findModels, goModelResource, pickModel, planResource, rustModelResource } from './model.js';
 
 const KINDS = ['resource', 'page', 'widget'];
 
@@ -419,66 +420,31 @@ function listed(files) {
   return files.length < 2 ? files.join('') : `${files.slice(0, -1).join(', ')} and ${files.at(-1)}`;
 }
 
-function goResourceTemplates(names, module, pkg) {
-  const { pascal, kebab, title } = names;
-  return {
-    'resource.go': `package ${pkg}
-
-import (
-\t"${module}/models"
-
-\tlarakit "github.com/larakitdev/larakit-go"
-)
-
-// Resource defines the ${title} admin resource. Its table's columns are in table.go.
-func Resource() *larakit.Resource[models.${pascal}] {
-\treturn larakit.For[models.${pascal}](${JSON.stringify(kebab)}, ${JSON.stringify(title)}).
-\t\tIcon("file").
-\t\tColumns(columns()...).
-\t\tDefaultSort("-id")
-}
-`,
-    'table.go': `package ${pkg}
-
-import larakit "github.com/larakitdev/larakit-go"
-
-// columns are the columns of the ${title} table.
-func columns() []larakit.Column {
-\treturn []larakit.Column{
-\t\tlarakit.Text("id", "ID").Sortable(),
-\t\tlarakit.Text("name", "Name").Sortable().Searchable(),
-\t}
-}
-`,
-  };
+/** The edition of the Rust project, for rustfmt. */
+function rustEdition(cwd) {
+  const path = join(cwd, 'Cargo.toml');
+  return (existsSync(path) && /^\s*edition\s*=\s*"(\d{4})"/m.exec(readFileSync(path, 'utf8'))?.[1]) || '2021';
 }
 
-function rustResourceTemplates(names) {
-  const { pascal, kebab, title } = names;
-  return {
-    'mod.rs': `mod table;
-
-use larakit::Resource;
-
-use crate::models::${pascal};
-
-/// Defines the ${title} admin resource. Its table's columns are in table.rs.
-pub fn resource() -> Resource<${pascal}> {
-    Resource::new(${JSON.stringify(kebab)}, ${JSON.stringify(title)}, ${pascal}::query)
-        .icon("file")
-        .columns(table::columns())
-}
-`,
-    'table.rs': `use larakit::{Column, text};
-
-use crate::models::${pascal};
-
-/// The columns of the ${title} table.
-pub fn columns() -> Vec<Column<${pascal}>> {
-    vec![text("id", "ID", |r: &${pascal}| r.id).sortable(${pascal}::id)]
-}
-`,
-  };
+/**
+ * The model a resource is made from, read from the source, and the plan of its table and form: the model that
+ * `model` names, else the one with the resource's name. Without one it says which models there are, with `ask`
+ * 'model' and their names for a terminal to ask.
+ */
+export function resourcePlan(cwd, names, lang, model) {
+  const { models, inputs } = findModels(cwd, lang);
+  const picked = pickModel(models, names.pascal, model);
+  if (!picked) {
+    const where = MODELS_DIR[lang];
+    const example = lang === 'go' ? `models/${names.snake}.go with type ${names.pascal} struct` : `src/models/${names.snake}.rs with #[model] pub struct ${names.pascal}`;
+    const wanted = model ?? names.pascal;
+    if (!models.length) {
+      throw new Error(`There are no models in ${where}. make resource writes the table and the form from the model's fields: write the model first, such as ${example}.`);
+    }
+    const found = models.map((m) => m.name);
+    throw askable(`There is no model ${wanted} in ${where}. The models found: ${listed(found)}. Name one with --model, such as --model ${found[0]}.`, { ask: 'model', models: found });
+  }
+  return planResource(picked, models, inputs, lang);
 }
 
 /** The Go package of a resource, admin/resources/<pkg>: its snake_case name without the underscores. */
@@ -593,11 +559,11 @@ export function resourcePages(cwd, lang, resource) {
 
 /**
  * Makes a resource in a folder of its own, admin/resources/<name>/ (Go) or src/admin/resources/<name>/ (Rust), with its
- * table in a file of its own, and lists it in admin/discovered.go or src/admin/discovered.rs, which the panel names
+ * table and its form in files of their own, written from the fields of its model (see model.js), and lists it in admin/discovered.go or src/admin/discovered.rs, which the panel names
  * (see discover.js). A resource made before, in one file (admin/<name>.go or src/admin/<name>.rs), stays where it is:
  * it is only registered in the panel that larakit install made, as before.
  */
-function makeResource(cwd, names, lang, { force, dryRun }) {
+function makeResource(cwd, names, lang, { force, dryRun, model }) {
   const go = lang === 'go';
   const where = go ? 'admin/admin.go' : 'src/admin.rs';
   const panelPath = join(cwd, where);
@@ -629,27 +595,31 @@ function makeResource(cwd, names, lang, { force, dryRun }) {
   const problem = resourceNameProblem(names, lang, panel);
   if (problem) throw new Error(problem);
   const dir = go ? `admin/resources/${pkg}` : `src/admin/resources/${pkg}`;
-  const module = goModule(cwd);
-  const templates = go ? goResourceTemplates(names, module, pkg) : rustResourceTemplates(names);
-  const [main, ...others] = Object.keys(templates).map((f) => `${dir}/${f}`);
+  const main = `${dir}/${go ? 'resource.go' : 'mod.rs'}`;
 
   // A resource that is there already is only listed, when it is one.
+  if (existsSync(join(cwd, main)) && !force && new RegExp(go ? '^func\\s+Resource\\s*\\(' : '^pub\\s+fn\\s+resource\\s*\\(', 'm').test(readFileSync(join(cwd, main), 'utf8'))) {
+    return `${main} is there already.\n${syncDiscovered(cwd, lang, { dryRun })}`;
+  }
+
+  // The table and the form, from the model's fields.
+  const plan = resourcePlan(cwd, names, lang, model);
+  const templates = go ? goModelResource(names, goModule(cwd), pkg, plan) : rustModelResource(names, plan);
+  const others = Object.keys(templates).slice(1).map((f) => `${dir}/${f}`);
   if (existsSync(join(cwd, main)) && !force) {
-    if (new RegExp(go ? '^func\\s+Resource\\s*\\(' : '^pub\\s+fn\\s+resource\\s*\\(', 'm').test(readFileSync(join(cwd, main), 'utf8'))) {
-      return `${main} is there already.\n${syncDiscovered(cwd, lang, { dryRun })}`;
-    }
     throw askable(`${main} already exists (pass --force to overwrite).`, { ask: 'overwrite', files: there(cwd, [main, ...others]) });
   }
   const blocked = others.find((f) => existsSync(join(cwd, f)));
   if (blocked && !force) throw askable(`${blocked} already exists (pass --force to overwrite).`, { ask: 'overwrite', files: there(cwd, others) });
 
-  const files = [`${main} (${lang} resource "${names.kebab}")`, ...others];
-  if (dryRun) return `Would create ${listed(files)}.\n${syncDiscovered(cwd, lang, { dryRun })}`;
-  for (const [file, content] of Object.entries(templates)) {
-    write(cwd, `${dir}/${file}`, content);
-    if (go) spawnSync('gofmt', ['-w', join(cwd, dir, file)]);
-  }
-  return `Created ${listed(files)}.\n${syncDiscovered(cwd, lang, { dryRun })}`;
+  const files = [`${main} (${lang} resource "${names.kebab}" for ${plan.model.name})`, ...others];
+  const note = plan.note ? `\n${plan.note}` : '';
+  if (dryRun) return `Would create ${listed(files)}.${note}\n${syncDiscovered(cwd, lang, { dryRun })}`;
+  for (const [file, content] of Object.entries(templates)) write(cwd, `${dir}/${file}`, content);
+  const written = Object.keys(templates).map((file) => join(cwd, dir, file));
+  if (go) spawnSync('gofmt', ['-w', ...written]);
+  else spawnSync('rustfmt', ['--edition', rustEdition(cwd), ...written]);
+  return `Created ${listed(files)}.${note}\n${syncDiscovered(cwd, lang, { dryRun })}`;
 }
 
 /**
@@ -660,7 +630,8 @@ function makeResource(cwd, names, lang, { force, dryRun }) {
  * resources/js/larakit/components/pages or widgets; `stats` keeps a widget that Larakit draws, with no component.
  * `dryRun` writes nothing and says what it would write.
  */
-export function make(cwd, kind, rawName, { lang, force, stats, dryRun, resource, type } = {}) {
+export function make(cwd, kind, rawName, { lang, force, stats, dryRun, resource, type, model } = {}) {
+  if (model !== undefined && kind !== 'resource') throw new Error('--model is for make resource.');
   if (resource !== undefined || type !== undefined) {
     if (kind !== 'page') throw new Error('--resource and --type are for make page.');
     return makeResourcePage(cwd, rawName, { lang, force, dryRun, resource, type });
@@ -674,7 +645,7 @@ export function make(cwd, kind, rawName, { lang, force, stats, dryRun, resource,
   if (stats && kind !== 'widget') throw new Error('--stats is for make widget.');
   const names = normalizeName(rawName);
   const resolvedLang = detectLang(cwd, lang);
-  if (kind === 'resource') return makeResource(cwd, names, resolvedLang, { force, dryRun });
+  if (kind === 'resource') return makeResource(cwd, names, resolvedLang, { force, dryRun, model });
   const go = resolvedLang === 'go';
   const problem = folderNameProblem(names, kind, resolvedLang);
   if (problem) throw new Error(problem);

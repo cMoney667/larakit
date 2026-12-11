@@ -8,7 +8,7 @@ description: Başlangıç için bir kaynak, sayfa ya da widget yazın ve giriş 
 ## make
 
 ```bash
-npx larakit make resource <Name> [--lang go|rust] [--force] [--dry-run]
+npx larakit make resource <Name> [--model <Model>] [--lang go|rust] [--force] [--dry-run]
 npx larakit make page <Name> [--lang go|rust] [--force] [--dry-run]
 npx larakit make page <Name> --resource <resource> --type list|create|edit|view [--lang go|rust] [--force] [--dry-run]
 npx larakit make widget <Name> [--lang go|rust] [--force] [--dry-run] [--stats]
@@ -34,14 +34,15 @@ admin/
 ├── pages/
 ├── resources/
 │   └── blogpost/
+│       ├── form.go
 │       ├── resource.go
 │       └── table.go
 └── widgets/
 ```
 
 `resource.go` dosyasında `func Resource() *larakit.Resource[models.BlogPost]` vardır: `-id` ile sıralanmış
-`blog-post` ekranı. Tablosunun sütunları `table.go` içindedir: bir `id` ve bir `name` sütunu. Model, uygulamanızın
-`models.BlogPost` modelidir.
+`blog-post` ekranı. Tablosunun sütunları `table.go`, formu `form.go` içindedir; ikisi de uygulamanızın
+`models.BlogPost` modelinin alanlarından yazılır (aşağıda [Tablo ve form](#tablo-ve-form) bölümüne bakın).
 
 Bir sayfa `admin/pages/` içinde, `pages` paketinde tek bir dosyadır; bir widget da `admin/widgets/` içinde, `widgets`
 paketinde tek bir dosya. İkisi de snake_case adı taşır, örneğin `admin/pages/blog_post.go`:
@@ -80,6 +81,7 @@ src/
     ├── resources/
     │   ├── mod.rs
     │   └── blog_post/
+    │       ├── form.rs
     │       ├── mod.rs
     │       └── table.rs
     └── widgets/
@@ -87,8 +89,8 @@ src/
 ```
 
 `blog_post/mod.rs` dosyasında `pub fn resource() -> Resource<BlogPost>` vardır: `blog-post` ekranı. Tablosunun
-sütunları `table.rs` içindedir: `.sortable(BlogPost::id)` ile sıralanabilen bir `id` sütunu. Model, uygulamanızın
-`id` alanı olan `crate::models::BlogPost` modelidir.
+sütunları `table.rs`, formu `form.rs` içindedir; ikisi de uygulamanızın `crate::models::BlogPost` modelinin
+alanlarından yazılır (aşağıda [Tablo ve form](#tablo-ve-form) bölümüne bakın).
 
 Bir sayfa `src/admin/pages/` içinde, bir widget da `src/admin/widgets/` içinde tek bir dosyadır; snake_case adı
 taşır, örneğin `src/admin/pages/blog_post.rs`:
@@ -114,8 +116,6 @@ Type can't be a Rust resource: its module would be named type, a Rust keyword. P
 ```
 <!-- /rust -->
 
-Bir kaynağın henüz form dosyası yoktur: formu kaynağa [Formlar](../forms/overview.md)'ın gösterdiği gibi kendiniz ekleyin.
-
 Sayfanın bileşeni her [kendi sayfanızın](../configuration/pages.md) prop'larını alır: sunucunun load fonksiyonunun gönderdiği
 `data` ve sayfanın çağrılarından birini çalıştıran `run`. Widget'ın bileşeni `data` ve `reload` alır; bkz.
 [Panolar](../widgets/custom.md#kendi-bileeninizin-izdii-bir-widget). `laravel dev` çalışırken Vite ikisini de algılar;
@@ -124,6 +124,154 @@ sunucu yeniden başladıktan sonra sayfa menüde, widget da panoda görünür.
 `--dry-run` hangi dosyaları yazacağını ve listeleyeceğini söyler, hiçbir şey yazmaz. Var olan bir dosya korunur:
 `--force` ile yeniden yazdırmadığınız sürece komut durur. Fonksiyonuyla birlikte zaten var olan bir sunucu dosyası için
 komutu yeniden çalıştırmak dosyayı korur ve yalnızca listeyi yeniden yazar.
+
+### Tablo ve form
+
+`make resource` modeli derlemeden, kaynak kodundan okur: `--model`'in adlandırdığı model, yoksa kaynağın adını ya da
+tekil hâlini taşıyan model (`Posts`, `Post`'u bulur).
+<!-- go -->
+Modeller `models/` içindeki `models` paketinin struct'larıdır. Adı `Input` ile biten bir struct bir formun girdisidir.
+<!-- /go -->
+<!-- rust -->
+Modeller `src/models.rs` ve `src/models/` içindeki `#[model]` struct'larıdır. Oradaki bir `#[laravel::input]` struct'ı
+bir formun girdisidir.
+<!-- /rust -->
+Terminalde komut hangi modelin olduğunu sorar; o model ilk sıradadır. Terminal olmadan, bulamadığı bir model komutu
+durdurur ve bulduğu modellerin adlarını söyler:
+
+```text
+There is no model Article in models/. The models found: Category, Post and User. Name one with --model, such as --model Category.
+```
+
+Tabloda modelin her alanı için, modeldeki sırayla bir sütun olur. Formda insanların doldurduğu her alan için bir alan
+olur; yani id, `created_at`, `updated_at` ve gizli alanlar yoktur. Etiket alanın adından yapılır: `published_at`
+"Published at" olur.
+
+<!-- go -->
+| Modelin alanı | `table.go` içindeki sütun | `form.go` içindeki alan |
+|---|---|---|
+| `string` | `larakit.Text`, aranabilir | `larakit.TextInput`, ya da `body`, `description`, `content` ve `notes` için `larakit.Textarea` |
+| `bool` | `larakit.Bool` | `larakit.Toggle` |
+| bir sayı | `larakit.Text`, sıralanabilir | `Integer()` ya da `Numeric()` ile `larakit.TextInput` |
+| `time.Time` | `DateTime()` ile `larakit.Text`, sıralanabilir | `larakit.DateTimePicker` |
+| `*T` | `T` gibi | `T` gibi, zorunlu değil |
+| `model:"belongs_to"` etiketli `User *User` ile `UserID` | `larakit.Text("user.name", "User")`: ilişkili satırın adı | kullanıcıları adlarıyla arayan `larakit.SelectFrom[models.User]` |
+| `json:"-"` etiketli | dışarıda kalır | dışarıda kalır |
+| `model:"has_many"` gibi başka bir ilişki | dışarıda kalır | dışarıda kalır |
+| `*db.JSON[...]` gibi başka bir tür | `larakit.Text` | dışarıda kalır |
+
+İlişkili satır `name`, `title`, `label` ya da `email` alanıyla, yoksa ilk metin alanıyla adlandırılır. Böyle bir alanı
+olmayan ya da `models/` içinde olmayan ilişkili bir model için anahtar bir sayı olarak gelir.
+
+`models` içinde modelin kendi girdisi varsa, `Post` için `PostInput`, form onu gönderir: modelde de olan alanları
+formun alanlarıdır, `Rules`'un `rule.Required` ile işaretledikleri zorunludur. Yoksa `form.go`, formun her alanı için
+modelin türünde bir alanı olan bir `Input` ve pointer olmayan metinleri, zamanları ve ilişkili satırları zorunlu kılan
+bir `Rules` metodu yazar. Kuralların geri kalanını siz eklersiniz.
+
+Girdinin her alanı modelin aynı adlı ve aynı türdeki alanına gidiyorsa formun `fill`'e ihtiyacı yoktur:
+`Form[Input](nil, fields()...)` (bkz. [Formlar](../forms/overview.md)). Aksi hâlde `form.go` bunları kopyalayan bir
+`fill` yazar ve yazının etiketleri gibi bir çoka-çok ilişkiyi, girdideki `Tags []int64` gibi bir alan için (bir
+`larakit.SelectMany`), `larakit.Related` ile ayarlar. Panel formu başlarken denetler.
+
+Bu, rehberdeki yazının, ait olduğu bir `User`'ı olan `Post`'un tablosudur:
+
+```go fragment
+func columns() []larakit.Column {
+	return []larakit.Column{
+		larakit.Text("id", "ID").Sortable(),
+		larakit.Text("user.name", "User"),
+		larakit.Text("title", "Title").Searchable(),
+		larakit.Text("body", "Body").Searchable(),
+		larakit.Text("status", "Status").Searchable(),
+		larakit.Text("published_at", "Published at").DateTime().Sortable(),
+		larakit.Text("created_at", "Created at").DateTime().Sortable(),
+		larakit.Text("updated_at", "Updated at").DateTime().Sortable(),
+	}
+}
+```
+
+Ve rehberdeki `models.PostInput`'u `fill` olmadan gönderen formu; `resource.go` bunu
+`Form[models.PostInput](nil, fields()...)` ile söyler:
+
+```go fragment
+func fields() []larakit.Item {
+	return []larakit.Item{
+		larakit.TextInput("title", "Title").Required(),
+		larakit.Textarea("body", "Body").Required(),
+		larakit.TextInput("status", "Status").Required(),
+		larakit.SelectFrom[models.User]("user_id", "User", "name", nil).Required(),
+	}
+}
+```
+
+Yeni bir kaydın ihtiyaç duyduğu bir metni gizleyen model, örneğin kullanıcı modelinin `Password`'ü, form almaz: komut
+bunu söyler ve form sizindir, çünkü bir parola hash'lenir.
+<!-- /go -->
+<!-- rust -->
+| Modelin alanı | `table.rs` içindeki sütun | `form.rs` içindeki alan |
+|---|---|---|
+| `String` | `TextColumn::make`, aranabilir | `text_input`, ya da `body`, `description`, `content` ve `notes` için `textarea` |
+| `bool` | `IconColumn::make` | `toggle` |
+| bir sayı | `TextColumn::make`, sıralanabilir | `.integer()` ya da `.numeric()` ile `text_input` |
+| `Timestamp` | `.date_time()` ile `TextColumn::make`, sıralanabilir | `date_time_picker` |
+| `Option<T>` | `T` gibi | `T` gibi, zorunlu değil |
+| `#[belongs_to] user: BelongsTo<User>` ile `user_id` | `TextColumn::computed("user.name", ...)`: `.with(Post::user)` ile yüklenen ilişkili satırın adı | kullanıcıları adlarıyla arayan, `User`'ın `select_from`'u |
+| `#[serde(skip)]` | dışarıda kalır | dışarıda kalır |
+| `HasMany<Comment>` gibi başka bir ilişki | dışarıda kalır | dışarıda kalır |
+| `Option<Json<...>>` gibi başka bir tür | `TextColumn::make` | dışarıda kalır |
+
+İlişkili satır `name`, `title`, `label` ya da `email` alanıyla, yoksa ilk `String` alanıyla adlandırılır. Böyle bir
+alanı olmayan ya da `src/models` içinde olmayan ilişkili bir model için anahtar bir sayı olarak gelir.
+
+`form.rs` içinde alanlar, `fields()`, ve girdiyi kaydeden fonksiyonlar vardır: `create!` ile `create_post` ve
+`update!` ile `update_post`. Girdi, yeni bir yazının ihtiyaç duyduğu her sütun onda varsa modelin kendi girdisidir,
+`Post` için `PostInput`; `#[validate]`'in `required` ile işaretledikleri zorunludur. Yoksa `form.rs`,
+`#[laravel::input]` ile ve formun her alanı için bir alanla bir `Input` yazar: `Option` ya da `#[default]` olmayan
+metinlerde, zamanlarda ve ilişkili satırlarda `#[validate(required)]`, bir `bool` ya da `#[default]` sütunda
+`#[serde(default)]`. Kuralların geri kalanını siz eklersiniz. `PostInput` içinde bir `#[belongs_to_many]` için bir
+`Vec`, örneğin yazının etiketleri, bir `select_many` olur ve `create!` ile `update!`'ten sonra eşitlenir. Derleyici
+sütunları, panel de başlarken formu denetler.
+
+Bu, rehberdeki yazının, ait olduğu bir `User`'ı olan `Post`'un tablosudur:
+
+```rust fragment
+pub fn columns() -> Vec<Column<Post, Typed>> {
+    vec![
+        TextColumn::make(Post::id).label("ID").sortable(),
+        TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("User"),
+        TextColumn::make(Post::title).searchable(),
+        TextColumn::make(Post::body).searchable(),
+        TextColumn::make(Post::status).searchable(),
+        TextColumn::make(Post::published_at).date_time().sortable(),
+        TextColumn::make(Post::created_at).date_time().sortable(),
+        TextColumn::make(Post::updated_at).date_time().sortable(),
+    ]
+}
+```
+
+Ve rehberdeki `PostInput` için formunun alanları:
+
+```rust fragment
+pub fn fields() -> Vec<Field<Post>> {
+    vec![
+        text_input("title", "Title", |p: &Post| p.title.clone()).required(),
+        textarea("body", "Body", |p: &Post| p.body.clone()).required(),
+        text_input("status", "Status", |p: &Post| p.status.clone()).required(),
+        select_from("user_id", "User", User::query, User::name, |p: &Post| {
+            p.user_id
+        })
+        .required(),
+    ]
+}
+```
+
+Yeni bir kaydın ihtiyaç duyduğu gizli bir sütunu olan model, örneğin kullanıcı modelinin `password`'ü, form almaz,
+çünkü `create!` derlenemezdi: komut bunu söyler ve form sizindir.
+<!-- /rust -->
+
+Dosyalar bir başlangıçtır: sütunları ve alanları değiştirin, istemediklerinizi silin ve kuralları ekleyin. Komut
+modeli değiştirmez ve var olan bir kaynağı değiştirmez: dosyaları yeniden yazmak için onu `--force` ile yeniden
+çalıştırın.
 
 ### Tek dosyada yazılmış bir kaynak
 
@@ -192,7 +340,7 @@ Bileşenin neler aldığını ve yükleyicinin ne gönderdiğini
 [Kaynaklar](../resources/pages.md#bir-kaynan-sayfalarn-kendiniz-izmek) gösterir.
 
 Bir `view` sayfası görüntülenebilir bir kaynak ister, görüntülenebilir bir kaynak da bir form ya da bir
-[bilgi listesi](../infolists/overview.md) ister. `make resource`'un yazdığı kaynakta ikisi de yoktur; bu yüzden
+[bilgi listesi](../infolists/overview.md) ister. `make resource`'un yazdığı kaynak görüntülenebilir değildir; bu yüzden
 `--type view` için komut neyin ekleneceğini söyler:
 <!-- go -->
 kaynağı `Viewable()` ile işaretleyin ve ona bir form ya da bilgi listesi verin.
@@ -220,13 +368,14 @@ Terminalde `make`, komut satırında eksik kalanı ok tuşları ve Enter ile sor
 
 1. Ne yapılacağını ve adını. Komutun reddedeceği bir ad, örneğin bir anahtar kelime, kutunun altında söylenir ve
    yeniden sorulur.
-2. Bir sayfa için: nereye gittiğini, menüde kendi sayfası mı, yoksa projedeki kaynaklardan birinin mi. Bir kaynağın
+2. Bir kaynak için: bulunan modellerden modelini; kaynağın adını taşıyan model ilk sıradadır.
+3. Bir sayfa için: nereye gittiğini, menüde kendi sayfası mı, yoksa projedeki kaynaklardan birinin mi. Bir kaynağın
    sayfası için: hangisi olduğunu, `list`, `create`, `edit` ya da `view`, şimdi neyin çizdiğiyle.
-3. Bir widget için: kendi bileşeninizin mi çizdiğini, yoksa Larakit'in çizdiği istatistikler mi olduğunu.
-4. Var olan bir dosya için: üzerine yazılıp yazılmayacağını; Evet demedikçe Hayır. Başka bir bileşenin çizdiği bir
+4. Bir widget için: kendi bileşeninizin mi çizdiğini, yoksa Larakit'in çizdiği istatistikler mi olduğunu.
+5. Var olan bir dosya için: üzerine yazılıp yazılmayacağını; Evet demedikçe Hayır. Başka bir bileşenin çizdiği bir
    sayfa için: onun yerine bununla çizilip çizilmeyeceğini.
-5. Olmayan bir `--resource` için: var olan kaynaklardan birini ya da önce o kaynağı yapmayı.
-6. İkisi birden olan bir projede hangi dili.
+6. Olmayan bir `--resource` için: var olan kaynaklardan birini ya da önce o kaynağı yapmayı, ve onun modelini.
+7. İkisi birden olan bir projede hangi dili.
 
 Verdiğiniz sorulmaz, `--force` sormadan üzerine yazar. `--dry-run` da sorar, sonra neyi yazacağını söyler. Ctrl+C ya
 da Esc durdurur ve hiçbir şey değişmez. Burada `make page` üç soru sorar:
@@ -301,8 +450,8 @@ Enter'dan sonra:
 <!-- /rust -->
 
 Terminal olmadan, CI'da, bir boruda ya da bir ajanda hiçbir şey sorulmaz: adı ve seçenekleri verin. Komut, soracağı
-yerde eksik olanı söyleyen bir iletiyle durur: bir ad, bir kaynağın sayfası için `--type` ya da var olan bir dosya
-için `--force`.
+yerde eksik olanı söyleyen bir iletiyle durur: bir ad, bir kaynağın modeli, bir kaynağın sayfası için `--type` ya da
+var olan bir dosya için `--force`.
 
 ## make user
 

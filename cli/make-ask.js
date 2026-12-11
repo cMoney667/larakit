@@ -3,6 +3,7 @@
 import {
   RESOURCE_PAGES, detectLang, findResources, make, nameProblem, normalizeName, resourceFile, resourcePages,
 } from './make.js';
+import { findModels, pickModel } from './model.js';
 import { ask, createView, emerald, gray, interactive, select } from './view.js';
 
 const KINDS = ['resource', 'page', 'widget'];
@@ -20,9 +21,10 @@ const listed = (files) => (files.length < 2 ? files.join('') : `${files.slice(0,
 
 /**
  * Runs larakit make. `values` are the parsed flags. In a terminal (`interactive`, which defaults to whether `input`
- * and `output` are one) it asks for the kind, the language of a project that is both, the name, where a page goes,
- * the type of a resource's page, how a widget is drawn, the resource to put a page on, and whether to overwrite a
- * file that is there; a flag given is never asked again. Without one it runs make with the flags, as it always did.
+ * and `output` are one) it asks for the kind, the language of a project that is both, the name, the model of a
+ * resource (of the models found, the one with its name first), where a page goes, the type of a resource's page, how
+ * a widget is drawn, the resource to put a page on, and whether to overwrite a file that is there; a flag given is
+ * never asked again. Without one it runs make with the flags, as it always did.
  *
  * Answers { kind: 'user' } when the user kind was picked (the caller runs it), { unchanged: true } when an overwrite was
  * declined, or { kind, name, text, asked } with what make said. Ctrl+C or Esc throws an error with `cancelled`.
@@ -78,6 +80,24 @@ export async function makeAsking(cwd, kind, name, values = {}, options = {}) {
     }
     const { lang } = opts;
     const go = lang === 'go';
+    // The model a resource is made from, of the models found. Without any, make says what to write.
+    const chooseModel = async (resource, given) => {
+      if (resourceFile(cwd, lang, resource) && !opts.force) return given;
+      const { models } = findModels(cwd, lang);
+      if (!models.length || (given !== undefined && pickModel(models, '', given))) return given;
+      if (given !== undefined) {
+        first();
+        view.warn(`There is no model ${given}.`);
+        view.gap();
+      }
+      const named = pickModel(models, normalizeName(resource).pascal);
+      return choose({
+        question: `Which model is the ${normalizeName(resource).title} resource for?`,
+        hint: 'its table and form are written from its fields',
+        options: models.map((m) => ({ value: m.name, label: m.name, hint: m.file })),
+        initial: named?.name ?? 0,
+      });
+    };
 
     // The name, by the rules make uses: a refused one is said under the box and asked again.
     const problem = (raw) => (String(raw).trim() ? nameProblem(cwd, kind, raw.trim(), lang) ?? null : `Name the ${kind}, such as ${PLACEHOLDERS[kind]}.`);
@@ -118,6 +138,7 @@ export async function makeAsking(cwd, kind, name, values = {}, options = {}) {
             if (picked) opts.resource = picked;
             else {
               const resourceOpts = { ...opts, resource: undefined, type: undefined };
+              resourceOpts.model = await chooseModel(opts.resource, undefined);
               const made = await withOverwrite(() => make(cwd, 'resource', opts.resource, resourceOpts), resourceOpts, confirm);
               if (made === undefined) return unchanged(output);
               then = made;
@@ -153,6 +174,8 @@ export async function makeAsking(cwd, kind, name, values = {}, options = {}) {
         ],
       });
     }
+
+    if (kind === 'resource') opts.model = await chooseModel(name, opts.model);
 
     // A resource made just now in a dry run isn't there, so its page can only be said.
     if (then && opts.dryRun) {

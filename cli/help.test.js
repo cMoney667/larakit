@@ -32,8 +32,9 @@ test('every command has its words and its help page', () => {
 });
 
 test('help make names the folders a resource and its pages go in', () => {
-  assert.match(DETAILS.make, /admin\/resources\/<name>\/ \(resource\.go and table\.go\)/);
-  assert.match(DETAILS.make, /src\/admin\/resources\/<name>\/ \(mod\.rs and table\.rs\)/);
+  assert.match(DETAILS.make, /admin\/resources\/<name>\/ \(resource\.go, table\.go and form\.go\)/);
+  assert.match(DETAILS.make, /src\/admin\/resources\/<name>\/ \(mod\.rs, table\.rs and form\.rs\)/);
+  assert.match(DETAILS.make, /--model <Model>/);
   assert.match(DETAILS.make, /pages\/<type>\.go or\s+pages\/<type>\.rs/);
   assert.doesNotMatch(DETAILS.make, /writes only/);
 });

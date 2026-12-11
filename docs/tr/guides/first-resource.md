@@ -684,32 +684,42 @@ Bu rehberin dosyaları `database/migrations/…_create_posts_table.rs`, `src/mod
 
 ## Bir dahaki sefere, kısa yol
 
-Bir sonraki modeliniz için komut satırı başlangıç kaynağını yazar:
+Bir sonraki modeliniz için modeli ve migration'ını 1. ve 2. adımlardaki gibi yazın, sonra kaynağı modelin
+alanlarından komut satırına yazdırın:
 
 ```bash
 npx larakit make resource Category
 ```
 
+`Category` modelini kaynak kodundan okur ve her alanı için bir sütunu olan bir tablo, insanların doldurduğu her alan
+için bir alanı olan bir form yazar: metin, evet ya da hayır, sayılar, tarihler ve bir belongs-to için ilişkili satırın
+seçimi.
+
 <!-- go -->
 Kaynağı kendine ait bir klasöre, `category` paketine yazar: `admin/resources/category/resource.go` dosyasında
-`category` adında bir ekran olan `Resource()` fonksiyonu, `admin/resources/category/table.go` dosyasında da ID ve Name
-sütunları vardır. `admin/admin.go` değişmez: komut `category.Resource()`'u, `discoveredScreens()` fonksiyonunu panelin
-`Screens` alanında tuttuğu `admin/discovered.go` içinde listeler. Yeniden yüklemeden önce sütunları modelde
-olanlarla değiştirin: bir sütunun anahtarı modelde yoksa panel uygulamayı durdurur.
+`category` adında bir ekran olan `Resource()` fonksiyonu, `table.go` dosyasında sütunları, `form.go` dosyasında da
+alanları vardır. Form, varsa yukarıdaki `PostInput` gibi `models.CategoryInput`'u, yoksa `form.go`'nun zorunlu alanlar
+için bir `Rules` metoduyla yazdığı bir `Input`'u gönderir. Modelin aynı adlı alanına giden bir girdi alanı `fill`
+istemez. `admin/admin.go` değişmez: komut `category.Resource()`'u, `discoveredScreens()` fonksiyonunu panelin
+`Screens` alanında tuttuğu `admin/discovered.go` içinde listeler.
 <!-- /go -->
 <!-- rust -->
 Kaynağı kendine ait bir klasöre, `resources::category` modülüne yazar: `src/admin/resources/category/mod.rs`
-dosyasında `category` adında bir ekran olan `resource()` fonksiyonu, `src/admin/resources/category/table.rs`
-dosyasında da ID sütunu vardır. `src/admin.rs` değişmez: komut onu `src/admin/resources/mod.rs` içinde
-`pub mod category;` ile, panelin `.discovered()` ile eklediği `src/admin/discovered.rs` içinde de
-`.screen(resources::category::resource())` ile listeler.
+dosyasında `category` adında bir ekran olan `resource()` fonksiyonu, `table.rs` dosyasında sütunları, `form.rs`
+dosyasında da alanları ve bir kategoriyi oluşturan ve güncelleyen fonksiyonlar vardır. Form, varsa yukarıdaki
+`PostInput` gibi `crate::models`'in `CategoryInput`'unu, yoksa `form.rs`'nin yazdığı bir `Input`'u gönderir.
+`src/admin.rs` değişmez: komut onu `src/admin/resources/mod.rs` içinde `pub mod category;` ile, panelin
+`.discovered()` ile eklediği `src/admin/discovered.rs` içinde de `.screen(resources::category::resource())` ile
+listeler.
 <!-- /rust -->
 
-Bu rehber yazıları tek dosyada, elle kaydederek tuttu; bu da aynı şekilde çalışır. Kaynak büyüdükçe klasör, tabloya ve
-kaynağın kendi sayfalarına kendi dosyalarını verir; panel de onu kendine ait bir satır olmadan bulur. Klasöre elle ya
-da bir AI agent'ının yazdığı bir kaynak `npx larakit discover` ile listeye girer.
+Dosyalar bir başlangıçtır: istemediğiniz sütunları ve alanları silin, verinizin ihtiyaç duyduğu kuralları ekleyin. Bu
+rehberin yazısı için `npx larakit make resource Post`, 4. adımın alanlarını, durum için bir metin girişi ve yazar için
+"User" ile yazar ve `PostInput`'u gönderir.
 
-Model ve migration'ı yine 1. ve 2. adımlardaki gibi sizin yazmanız gerekir. Bkz. [make](../cli/make.md).
+Bu rehber yazıları tek dosyada, elle kaydederek tuttu; bu da aynı şekilde çalışır. Kaynak büyüdükçe klasör, tabloya,
+forma ve kaynağın kendi sayfalarına kendi dosyalarını verir; panel de onu kendine ait bir satır olmadan bulur. Klasöre
+elle ya da bir AI agent'ının yazdığı bir kaynak `npx larakit discover` ile listeye girer. Bkz. [make](../cli/make.md).
 
 ## Sırada ne var
 

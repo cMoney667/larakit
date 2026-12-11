@@ -58,6 +58,17 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   one file keeps working, and `make resource` only registers it. `make page --resource` writes the page in the
   resource's `pages/` folder and adds it to `Pages` or `.pages`; for a resource in one file it names the component
   with `PageComponent` or `.page_component` as before.
+- `npx larakit make resource` reads the model and writes the table and the form from its fields (#23), with no
+  build: the model `--model` names, else the one with the resource's name or its singular, from Go `models/` or Rust
+  `src/models.rs` and `src/models/`. In a terminal it asks which model; without one, a model it doesn't find is an
+  error naming those it found. The table has a column for each field, in the model's order: text searchable, numbers
+  and times sortable, yes or no as an icon, and a belongs-to key as the related row's name (Rust
+  `TextColumn::computed`, loaded with `.with(...)`); hidden fields and other relationships are left out. A new
+  `form.go` or `form.rs` has a field for each field people fill in (a select of the related model for a belongs-to),
+  and the input: the model's `PostInput` when there is one, else an `Input` it writes with the required fields. Go
+  copies the input with a `nil` fill when it can (#34), else writes `fill`; Rust writes `create_post` and
+  `update_post` with `create!` and `update!`. A model that hides a column a new record needs, such as a user's
+  password, gets no form, and the command says so.
 - In a terminal, `npx larakit make` asks for what is missing instead of failing: the name (asked again when it
   can't be a package or module), where a page goes (a page of its own, or one of the resources it finds) and which of
   a resource's pages, how a widget is drawn, the language of a project that is both, whether to overwrite a file or

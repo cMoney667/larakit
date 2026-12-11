@@ -8,7 +8,7 @@ description: Write a starting resource, page or widget, and add someone who sign
 ## make
 
 ```bash
-npx larakit make resource <Name> [--lang go|rust] [--force] [--dry-run]
+npx larakit make resource <Name> [--model <Model>] [--lang go|rust] [--force] [--dry-run]
 npx larakit make page <Name> [--lang go|rust] [--force] [--dry-run]
 npx larakit make page <Name> --resource <resource> --type list|create|edit|view [--lang go|rust] [--force] [--dry-run]
 npx larakit make widget <Name> [--lang go|rust] [--force] [--dry-run] [--stats]
@@ -34,13 +34,15 @@ admin/
 ├── pages/
 ├── resources/
 │   └── blogpost/
+│       ├── form.go
 │       ├── resource.go
 │       └── table.go
 └── widgets/
 ```
 
 `resource.go` has `func Resource() *larakit.Resource[models.BlogPost]`: the screen `blog-post`, sorted by `-id`. Its
-table's columns are in `table.go`: an `id` and a `name` column. The model is `models.BlogPost` of your application.
+table's columns are in `table.go` and its form in `form.go`, both written from the fields of the model,
+`models.BlogPost` of your application (see [The table and the form](#the-table-and-the-form) below).
 
 A page is one file of `admin/pages/`, in package `pages`, and a widget one file of `admin/widgets/`, in package
 `widgets`, both named for the snake_case name, such as `admin/pages/blog_post.go`:
@@ -78,6 +80,7 @@ src/
     ├── resources/
     │   ├── mod.rs
     │   └── blog_post/
+    │       ├── form.rs
     │       ├── mod.rs
     │       └── table.rs
     └── widgets/
@@ -85,8 +88,8 @@ src/
 ```
 
 `blog_post/mod.rs` has `pub fn resource() -> Resource<BlogPost>`: the screen `blog-post`. Its table's columns are in
-`table.rs`: an `id` column, sortable with `.sortable(BlogPost::id)`. The model is `crate::models::BlogPost` of your
-application, with an `id` field.
+`table.rs` and its form in `form.rs`, both written from the fields of the model, `crate::models::BlogPost` of your
+application (see [The table and the form](#the-table-and-the-form) below).
 
 A page is one file of `src/admin/pages/` and a widget one file of `src/admin/widgets/`, named for the snake_case
 name, such as `src/admin/pages/blog_post.rs`:
@@ -111,8 +114,6 @@ Type can't be a Rust resource: its module would be named type, a Rust keyword. P
 ```
 <!-- /rust -->
 
-A resource has no form file yet: add the form to the resource yourself, as [Forms](../forms/overview.md) shows.
-
 The page's component gets the props of every [page of your own](../configuration/pages.md): `data`, what the server's load
 function sent, and `run`, which runs one of the page's calls. The widget's component gets `data` and `reload`; see
 [Dashboards](../widgets/custom.md#a-widget-drawn-by-your-own-component). Vite picks both up while `laravel dev` runs, so the
@@ -121,6 +122,154 @@ page shows in the menu and the widget on the dashboard after the server restarts
 `--dry-run` says which files it would write and list, and writes nothing. A file that exists is kept: the command
 stops, unless you pass `--force` to write it again. Running the command again for a server file that is there, with
 its function, keeps the file and only writes the list again.
+
+### The table and the form
+
+`make resource` reads the model from its source, with no build: the model that `--model` names, else the one with
+the resource's name or its singular (`Posts` finds `Post`).
+<!-- go -->
+The models are the structs of the `models` package, in `models/`. A struct whose name ends in `Input` is the input of
+a form.
+<!-- /go -->
+<!-- rust -->
+The models are the `#[model]` structs of `src/models.rs` and `src/models/`. A `#[laravel::input]` struct there is the
+input of a form.
+<!-- /rust -->
+In a terminal the command asks which model, with that one first. Without a terminal, a model it doesn't find stops it,
+with the names of the models it found:
+
+```text
+There is no model Article in models/. The models found: Category, Post and User. Name one with --model, such as --model Category.
+```
+
+The table has a column for each field of the model, in the model's order. The form has a field for each field that
+people fill in, so not the id, `created_at`, `updated_at` or a hidden field. A label is made from the field's name:
+`published_at` is "Published at".
+
+<!-- go -->
+| Field of the model | Column in `table.go` | Field in `form.go` |
+|---|---|---|
+| `string` | `larakit.Text`, searchable | `larakit.TextInput`, or `larakit.Textarea` for `body`, `description`, `content` and `notes` |
+| `bool` | `larakit.Bool` | `larakit.Toggle` |
+| a number | `larakit.Text`, sortable | `larakit.TextInput` with `Integer()` or `Numeric()` |
+| `time.Time` | `larakit.Text` with `DateTime()`, sortable | `larakit.DateTimePicker` |
+| `*T` | as `T` | as `T`, not required |
+| `UserID` with `User *User` tagged `model:"belongs_to"` | `larakit.Text("user.name", "User")`: the related row's name | `larakit.SelectFrom[models.User]`, which searches the users by name |
+| tagged `json:"-"` | left out | left out |
+| another relationship, such as `model:"has_many"` | left out | left out |
+| another type, such as `*db.JSON[...]` | `larakit.Text` | left out |
+
+The related row is named by its `name`, `title`, `label` or `email`, else by its first text field. A related model
+without one, or one that isn't in `models/`, gets the key as a number.
+
+The form sends the model's own input when `models` has one, `PostInput` for `Post`: its fields that the model has
+are the form's, and those that its `Rules` mark `rule.Required` are required. Without one, `form.go` writes an
+`Input` with a field for each field of the form, of the model's type, and a `Rules` method that requires text, times
+and related rows that aren't pointers. The rest of the rules are yours to add.
+
+When each field of the input goes to the model's field of the same name and type, the form needs no `fill`:
+`Form[Input](nil, fields()...)` (see [Forms](../forms/overview.md)). Otherwise `form.go` writes one, `fill`, which
+copies them, and sets a many-to-many such as the post's tags with `larakit.Related`, for a field of the input such as
+`Tags []int64` (a `larakit.SelectMany`). The panel checks the form when it starts.
+
+This is the table of the guide's post, `Post` with a `User` it belongs to:
+
+```go fragment
+func columns() []larakit.Column {
+	return []larakit.Column{
+		larakit.Text("id", "ID").Sortable(),
+		larakit.Text("user.name", "User"),
+		larakit.Text("title", "Title").Searchable(),
+		larakit.Text("body", "Body").Searchable(),
+		larakit.Text("status", "Status").Searchable(),
+		larakit.Text("published_at", "Published at").DateTime().Sortable(),
+		larakit.Text("created_at", "Created at").DateTime().Sortable(),
+		larakit.Text("updated_at", "Updated at").DateTime().Sortable(),
+	}
+}
+```
+
+And its form, which sends the guide's `models.PostInput` with no fill, as `resource.go` says with
+`Form[models.PostInput](nil, fields()...)`:
+
+```go fragment
+func fields() []larakit.Item {
+	return []larakit.Item{
+		larakit.TextInput("title", "Title").Required(),
+		larakit.Textarea("body", "Body").Required(),
+		larakit.TextInput("status", "Status").Required(),
+		larakit.SelectFrom[models.User]("user_id", "User", "name", nil).Required(),
+	}
+}
+```
+
+A model that hides text a new record needs, such as the `Password` of the user model, gets no form: the command says
+so, and the form is yours to write, as a password is hashed.
+<!-- /go -->
+<!-- rust -->
+| Field of the model | Column in `table.rs` | Field in `form.rs` |
+|---|---|---|
+| `String` | `TextColumn::make`, searchable | `text_input`, or `textarea` for `body`, `description`, `content` and `notes` |
+| `bool` | `IconColumn::make` | `toggle` |
+| a number | `TextColumn::make`, sortable | `text_input` with `.integer()` or `.numeric()` |
+| `Timestamp` | `TextColumn::make` with `.date_time()`, sortable | `date_time_picker` |
+| `Option<T>` | as `T` | as `T`, not required |
+| `user_id` with `#[belongs_to] user: BelongsTo<User>` | `TextColumn::computed("user.name", ...)`: the related row's name, loaded with `.with(Post::user)` | `select_from` of `User`, which searches the users by name |
+| `#[serde(skip)]` | left out | left out |
+| another relationship, such as `HasMany<Comment>` | left out | left out |
+| another type, such as `Option<Json<...>>` | `TextColumn::make` | left out |
+
+The related row is named by its `name`, `title`, `label` or `email`, else by its first `String` field. A related model
+without one, or one that isn't in `src/models`, gets the key as a number.
+
+`form.rs` has the fields, `fields()`, and the functions that save the input, `create_post` with `create!` and
+`update_post` with `update!`. The input is the model's own, `PostInput` for `Post`, when it has every column that a new
+post needs; the fields its `#[validate]` marks `required` are required. Otherwise `form.rs` writes an `Input` with
+`#[laravel::input]` and a field for each field of the form, `#[validate(required)]` on text, times and related rows
+that aren't an `Option` or `#[default]`, and `#[serde(default)]` on a `bool` or a `#[default]` column. The rest of the
+rules are yours to add. A `Vec` in `PostInput` for a `#[belongs_to_many]`, such as the post's tags, is a `select_many`,
+synced after `create!` and `update!`. The compiler checks the columns, and the panel the form when it starts.
+
+This is the table of the guide's post, `Post` with a `User` it belongs to:
+
+```rust fragment
+pub fn columns() -> Vec<Column<Post, Typed>> {
+    vec![
+        TextColumn::make(Post::id).label("ID").sortable(),
+        TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("User"),
+        TextColumn::make(Post::title).searchable(),
+        TextColumn::make(Post::body).searchable(),
+        TextColumn::make(Post::status).searchable(),
+        TextColumn::make(Post::published_at).date_time().sortable(),
+        TextColumn::make(Post::created_at).date_time().sortable(),
+        TextColumn::make(Post::updated_at).date_time().sortable(),
+    ]
+}
+```
+
+And its form's fields, for the guide's `PostInput`:
+
+```rust fragment
+pub fn fields() -> Vec<Field<Post>> {
+    vec![
+        text_input("title", "Title", |p: &Post| p.title.clone()).required(),
+        textarea("body", "Body", |p: &Post| p.body.clone()).required(),
+        text_input("status", "Status", |p: &Post| p.status.clone()).required(),
+        select_from("user_id", "User", User::query, User::name, |p: &Post| {
+            p.user_id
+        })
+        .required(),
+    ]
+}
+```
+
+A model with a hidden column that a new record needs, such as the `password` of the user model, gets no form, as
+`create!` couldn't build: the command says so, and the form is yours to write.
+<!-- /rust -->
+
+The files are a start: change the columns and the fields, remove those you don't want, and add the rules. The command
+doesn't change the model, and doesn't change a resource that is there: run it again with `--force` to write the files
+again.
 
 ### A resource made in one file
 
@@ -188,7 +337,7 @@ and `.pages([pages::edit::page()])` right after `Resource::new(...)`. A page mad
 loader sends.
 
 A `view` page needs a viewable resource, and a viewable resource needs a form or an
-[infolist](../infolists/overview.md). The resource that `make resource` writes has neither, so for `--type view`
+[infolist](../infolists/overview.md). The resource that `make resource` writes isn't viewable, so for `--type view`
 the command says what to add:
 <!-- go -->
 mark the resource with `Viewable()`, and give it a form or an infolist.
@@ -216,13 +365,14 @@ In a terminal, `make` asks for what the command line leaves out, with arrow keys
 
 1. What to make, and its name. A name the command would refuse, such as a keyword, is said under the box and asked
    again.
-2. For a page: where it goes, a page of its own in the menu or one of the resources of the project. For a
+2. For a resource: its model, of the models found, with the one named like the resource first.
+3. For a page: where it goes, a page of its own in the menu or one of the resources of the project. For a
    resource's page: which one, `list`, `create`, `edit` or `view`, with what draws it now.
-3. For a widget: drawn by your component, or stats that Larakit draws.
-4. For a file that is there: whether to overwrite it, No unless you say Yes. For a page that another component draws:
+4. For a widget: drawn by your component, or stats that Larakit draws.
+5. For a file that is there: whether to overwrite it, No unless you say Yes. For a page that another component draws:
    whether to draw it with this one instead.
-5. For `--resource` that isn't there: one of the resources there, or to make that resource first.
-6. In a project that is both, which language.
+6. For `--resource` that isn't there: one of the resources there, or to make that resource first, and its model.
+7. In a project that is both, which language.
 
 What you pass is not asked again, and `--force` overwrites without asking. `--dry-run` asks too, then says what it
 would write. Ctrl+C or Esc stops it, and nothing changes. Here `make page` asks three questions:
@@ -297,8 +447,8 @@ After Enter:
 <!-- /rust -->
 
 Without a terminal, in CI, a pipe or an agent, nothing is asked: pass the name and the flags. The command stops where
-it would ask, with a message that says what is missing: a name, `--type` for a resource's page, or `--force` for a
-file that exists.
+it would ask, with a message that says what is missing: a name, the model of a resource, `--type` for a resource's
+page, or `--force` for a file that exists.
 
 ## make user
 

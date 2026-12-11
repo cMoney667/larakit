@@ -679,31 +679,42 @@ The files of this guide are `database/migrations/…_create_posts_table.rs`, `sr
 
 ## Next time, the quick way
 
-For your next model, the command line writes a starting resource:
+For your next model, write the model and its migration as in steps 1 and 2, then let the command line write the
+resource from the model's fields:
 
 ```bash
 npx larakit make resource Category
 ```
 
+It reads the model `Category` from its source, and writes a table with a column for each of its fields, and a form
+with a field for each field that people fill in: text, yes or no, numbers, dates, and a select of the related row for
+a belongs-to.
+
 <!-- go -->
 It writes the resource in a folder of its own, the package `category`: `admin/resources/category/resource.go` has a
-function `Resource()`, a screen named `category`, and `admin/resources/category/table.go` its ID and Name columns.
+function `Resource()`, a screen named `category`, `table.go` its columns and `form.go` its fields. The form sends
+`models.CategoryInput` when there is one, as `PostInput` above, or an `Input` that `form.go` writes, with a `Rules`
+method for the required fields. A field of the input that goes to the model's field of the same name needs no `fill`.
 `admin/admin.go` doesn't change: the command lists `category.Resource()` in `admin/discovered.go`, whose
-`discoveredScreens()` the panel has in `Screens`. Change the columns to ones the model has before you reload: the
-panel stops the application when a column's key isn't on the model.
+`discoveredScreens()` the panel has in `Screens`.
 <!-- /go -->
 <!-- rust -->
 It writes the resource in a folder of its own, the module `resources::category`: `src/admin/resources/category/mod.rs`
-has a function `resource()`, a screen named `category`, and `src/admin/resources/category/table.rs` its ID column.
-`src/admin.rs` doesn't change: the command lists it in `src/admin/resources/mod.rs` with `pub mod category;`, and in
-`src/admin/discovered.rs` with `.screen(resources::category::resource())`, which the panel's `.discovered()` adds.
+has a function `resource()`, a screen named `category`, `table.rs` its columns and `form.rs` its fields, with the
+functions that create and update a category. The form sends `CategoryInput` of `crate::models` when there is one, as
+`PostInput` above, or an `Input` that `form.rs` writes. `src/admin.rs` doesn't change: the command lists it in
+`src/admin/resources/mod.rs` with `pub mod category;`, and in `src/admin/discovered.rs` with
+`.screen(resources::category::resource())`, which the panel's `.discovered()` adds.
 <!-- /rust -->
 
-This guide kept the posts in one file, registered by hand, which works just as well. The folder gives the table and
-the resource's own pages files of their own as the resource grows, and the panel finds it with no line of its own.
-A resource you write into the folder by hand, or an AI agent does, joins the list with `npx larakit discover`.
+The files are a start: drop the columns and fields you don't want, and add the rules your data needs. For the post of
+this guide, `npx larakit make resource Post` writes the fields of step 4, with a text input for the status and "User"
+for the author, and sends `PostInput`.
 
-The model and its migration are still yours to write, as in steps 1 and 2. See [make](../cli/make.md).
+This guide kept the posts in one file, registered by hand, which works just as well. The folder gives the table, the
+form and the resource's own pages files of their own as the resource grows, and the panel finds it with no line of its
+own. A resource you write into the folder by hand, or an AI agent does, joins the list with `npx larakit discover`.
+See [make](../cli/make.md).
 
 ## Next
 

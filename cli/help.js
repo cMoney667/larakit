@@ -86,10 +86,12 @@ Run the newest CLI, as in npx larakit@latest upgrade: a project moves only to th
 Checks that @larakit/* match the Go module or Rust crate and that the panel's pages are there, then runs the
 app's larakit:doctor (settings, components, plugins' ui copies, tables and users).`,
 
-  make: `larakit make resource <Name> [--lang go|rust] [--force] [--dry-run]
-    Writes the resource in a folder of its own, admin/resources/<name>/ (resource.go and table.go) or
-    src/admin/resources/<name>/ (mod.rs and table.rs). A resource made before in one file, admin/<name>.go or
-    src/admin/<name>.rs, is only registered in the panel that larakit install made.
+  make: `larakit make resource <Name> [--model <Model>] [--lang go|rust] [--force] [--dry-run]
+    Writes the resource in a folder of its own, admin/resources/<name>/ (resource.go, table.go and form.go) or
+    src/admin/resources/<name>/ (mod.rs, table.rs and form.rs), from the fields of its model: the one --model
+    names, else the one with the resource's name, read from models/ or src/models/. The table has a column for
+    each field, the form a field for each one people fill in. A resource made before in one file, admin/<name>.go
+    or src/admin/<name>.rs, is only registered in the panel that larakit install made.
 
 larakit make page <Name> [--lang go|rust] [--force] [--dry-run]
     Writes the page in admin/pages/<name>.go or src/admin/pages/<name>.rs, and
@@ -114,8 +116,8 @@ Nothing is added to the panel file: make writes admin/discovered.go or src/admin
 larakit help discover), and the panel has what is in the folders. A file that is there is kept; --force writes it
 again. --dry-run says what would be written.
 
-In a terminal it asks for what you leave out: the kind and the name, where a page goes and which of a resource's
-pages, how a widget is drawn, whether to overwrite a file that is there, and the language of a project that is both.
+In a terminal it asks for what you leave out: the kind and the name, the model of a resource, where a page goes
+and which of a resource's pages, how a widget is drawn, whether to overwrite a file that is there, and the language of a project that is both.
 Without one (CI, a pipe, an agent) it asks nothing: pass the name and the flags.`,
 
   discover: `larakit discover [--dry-run] [--lang go|rust]

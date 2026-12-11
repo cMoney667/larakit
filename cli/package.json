@@ -36,6 +36,7 @@
     "view.js",
     "make.js",
     "make-ask.js",
+    "model.js",
     "discover.js",
     "app.js",
     "lang.js",

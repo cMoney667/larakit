@@ -31,6 +31,13 @@ const tsx = (body) => (dir) => writeFileSync(join(dir, 'ui/index.tsx'), body);
 // What make printed, without the box it draws around the lines: one line, with single spaces.
 const flat = (text) => text.replace(/[\s│╮╯╰─]+/g, ' ');
 
+/** Writes models that make resource reads: each with an id and a name. */
+const writeModels = (dir, lang, ...names) => {
+  mkdirSync(join(dir, lang === 'go' ? 'models' : 'src/models'), { recursive: true });
+  const body = names.map((n) => (lang === 'go' ? `type ${n} struct {\n\tID   int64\n\tName string\n}\n` : `#[model]\npub struct ${n} {\n    pub id: i64,\n    pub name: String,\n}\n`)).join('\n');
+  writeFileSync(join(dir, lang === 'go' ? 'models/models.go' : 'src/models/mod.rs'), lang === 'go' ? `package models\n\n${body}` : `use laravel::model::model;\n\n${body}`);
+};
+
 test('a new plugin with a ui folder passes', () => {
   const { code, out } = fresh();
   assert.equal(code, 0, out);
@@ -253,11 +260,17 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
   const goApp = join(work, 'make-go');
   mkdirSync(goApp);
   writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.3.0\n');
+  // Without its model, a resource can't be made: make says what to write.
+  const noModel = run(goApp, 'resource', 'BlogPost');
+  assert.equal(noModel.code, 2, noModel.out);
+  assert.match(flat(noModel.out), /There are no models in models\/\. make resource writes the table and the form from the model's fields: write the model first, such as models\/blog_post\.go with type BlogPost struct\./);
+  mkdirSync(join(goApp, 'models'));
+  writeFileSync(join(goApp, 'models/blog_post.go'), 'package models\n\ntype BlogPost struct {\n\tID   int64\n\tName string\n}\n');
 
   const goRes = run(goApp, 'resource', 'BlogPost');
   assert.equal(goRes.code, 0, goRes.out);
   // A resource is a package of its own, named as its folder: the snake_case name without the underscores.
-  assert.match(goRes.out, /Created admin\/resources\/blogpost\/resource\.go \(go resource "blog-post"\) and admin\/resources\/blogpost\/table\.go\./);
+  assert.match(flat(goRes.out), /Created admin\/resources\/blogpost\/resource\.go \(go resource "blog-post" for BlogPost\), admin\/resources\/blogpost\/table\.go and admin\/resources\/blogpost\/form\.go\./);
   // It is listed in admin/discovered.go, which the panel larakit install makes names.
   assert.match(flat(goRes.out), /Listed it in admin\/discovered\.go\. Next: There is no panel in admin\/admin\.go yet: run npx larakit install\./);
   assert.match(readFileSync(join(goApp, 'admin/discovered.go'), 'utf8'), /"github\.com\/acme\/shop\/admin\/resources\/blogpost"[\s\S]*\t\tblogpost\.Resource\(\),/);
@@ -265,8 +278,9 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
   assert.match(goResCode, /^package blogpost\n/);
   assert.match(goResCode, /"github\.com\/acme\/shop\/models"/);
   assert.match(goResCode, /func Resource\(\) \*larakit\.Resource\[models\.BlogPost\]/);
-  assert.match(goResCode, /larakit\.For\[models\.BlogPost\]\("blog-post", "Blog Post"\)\.\n\t\tIcon\("file"\)\.\n\t\tColumns\(columns\(\)\.\.\.\)\.\n\t\tDefaultSort\("-id"\)/);
-  assert.match(readFileSync(join(goApp, 'admin/resources/blogpost/table.go'), 'utf8'), /func columns\(\) \[\]larakit\.Column \{\n\treturn \[\]larakit\.Column\{\n\t\tlarakit\.Text\("id", "ID"\)\.Sortable\(\),\n\t\tlarakit\.Text\("name", "Name"\)\.Sortable\(\)\.Searchable\(\),/);
+  assert.match(goResCode, /larakit\.For\[models\.BlogPost\]\("blog-post", "Blog Post"\)\.\n\t\tIcon\("file"\)\.\n\t\tColumns\(columns\(\)\.\.\.\)\.\n\t\tForm\[Input\]\(nil, fields\(\)\.\.\.\)\.\n\t\tDefaultSort\("-id"\)/);
+  assert.match(readFileSync(join(goApp, 'admin/resources/blogpost/table.go'), 'utf8'), /func columns\(\) \[\]larakit\.Column \{\n\treturn \[\]larakit\.Column\{\n\t\tlarakit\.Text\("id", "ID"\)\.Sortable\(\),\n\t\tlarakit\.Text\("name", "Name"\)\.Searchable\(\),\n\t\}/);
+  assert.match(readFileSync(join(goApp, 'admin/resources/blogpost/form.go'), 'utf8'), /type Input struct \{\n\tName string `json:"name"`\n\}[\s\S]*larakit\.TextInput\("name", "Name"\)\.Required\(\),/);
   assert.ok(!existsSync(join(goApp, 'admin/blog_post.go')));
 
   // A page is a file of admin/pages and the Inertia component that draws it; --dry-run writes neither.
@@ -329,19 +343,22 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
   const rustApp = join(work, 'make-rust');
   mkdirSync(rustApp);
   writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.3"\n');
+  mkdirSync(join(rustApp, 'src/models'), { recursive: true });
+  writeFileSync(join(rustApp, 'src/models/order_item.rs'), 'use laravel::model::model;\n\n#[model]\npub struct OrderItem {\n    pub id: i64,\n    pub name: String,\n}\n');
 
   const rustRes = run(rustApp, 'resource', 'OrderItem');
   assert.equal(rustRes.code, 0, rustRes.out);
-  assert.match(rustRes.out, /Created src\/admin\/resources\/order_item\/mod\.rs \(rust resource "order-item"\) and src\/admin\/resources\/order_item\/table\.rs\./);
+  assert.match(flat(rustRes.out), /Created src\/admin\/resources\/order_item\/mod\.rs \(rust resource "order-item" for OrderItem\), src\/admin\/resources\/order_item\/table\.rs and src\/admin\/resources\/order_item\/form\.rs\./);
   assert.match(rustRes.out, /Listed it in src\/admin\/discovered\.rs\./);
   assert.match(readFileSync(join(rustApp, 'src/admin/resources/mod.rs'), 'utf8'), /^\/\/! Code generated by larakit discover\. DO NOT EDIT\.\n[\s\S]*\n\npub mod order_item;\n$/);
   const rustResCode = readFileSync(join(rustApp, 'src/admin/resources/order_item/mod.rs'), 'utf8');
-  assert.match(rustResCode, /^mod table;\n/);
+  assert.match(rustResCode, /^mod form;\nmod table;\n/);
   assert.match(rustResCode, /pub fn resource\(\) -> Resource<OrderItem>/);
-  assert.match(rustResCode, /Resource::new\("order-item", "Order Item"/);
+  assert.match(rustResCode, /Resource::new\("order-item", "Order Item", OrderItem::query\)/);
   assert.match(rustResCode, /\.columns\(table::columns\(\)\)/);
-  // Sorting names a column of the model, which the compiler checks.
-  assert.match(readFileSync(join(rustApp, 'src/admin/resources/order_item/table.rs'), 'utf8'), /text\("id", "ID", \|r: &OrderItem\| r\.id\)\.sortable\(OrderItem::id\)/);
+  assert.match(rustResCode, /\.form\(\s*form::fields\(\),\s*form::create_order_item,\s*form::update_order_item,?\s*\)/);
+  // The columns name the model's columns, which the compiler checks.
+  assert.match(readFileSync(join(rustApp, 'src/admin/resources/order_item/table.rs'), 'utf8'), /TextColumn::make\(OrderItem::id\)\.label\("ID"\)\.sortable\(\),\n {8}TextColumn::make\(OrderItem::name\)\.searchable\(\),/);
   const rustKeyword = run(rustApp, 'resource', 'Loop');
   assert.equal(rustKeyword.code, 2, rustKeyword.out);
   assert.match(rustKeyword.out, /its module would be named loop, a Rust keyword/);
@@ -470,6 +487,7 @@ test("make page --resource names the component in a resource made in one file, a
   const rustApp = join(work, 'own-rust');
   mkdirSync(rustApp);
   writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.3"\n');
+  writeModels(rustApp, 'rust', 'Post', 'BlogPost', 'Report');
   mkdirSync(join(rustApp, 'src/admin'), { recursive: true });
   writeFileSync(join(rustApp, 'src/admin/orders.rs'), flatRust);
   assert.equal(run(rustApp, 'page', 'Show', '--resource', 'orders', '--type', 'view').code, 0);
@@ -486,6 +504,7 @@ test('make resource keeps a resource made in one file where it is, and only regi
   const goApp = join(work, 'flat-go');
   mkdirSync(join(goApp, 'admin'), { recursive: true });
   writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.3.0\n');
+  writeModels(goApp, 'go', 'Post', 'BlogPost', 'Report');
   writeFileSync(join(goApp, 'admin/orders.go'), flatGo);
   const panel = '// Created by larakit install.\npackage admin\n\nfunc Panel() *larakit.Panel {\n\treturn &larakit.Panel{\n\t\tScreens: []larakit.Screen{},\n\t}\n}\n';
   writeFileSync(join(goApp, 'admin/admin.go'), panel);
@@ -510,6 +529,7 @@ test('make resource keeps a resource made in one file where it is, and only regi
   const rustApp = join(work, 'flat-rust');
   mkdirSync(join(rustApp, 'src/admin'), { recursive: true });
   writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.3"\n');
+  writeModels(rustApp, 'rust', 'Post', 'BlogPost', 'Report');
   writeFileSync(join(rustApp, 'src/admin/orders.rs'), flatRust);
   writeFileSync(join(rustApp, 'src/admin.rs'), 'pub fn panel() -> Panel {\n    Panel::new("Admin", "/admin", |_| true)\n}\n');
   const rust = run(rustApp, 'resource', 'Orders');
@@ -527,6 +547,7 @@ test("make page --resource writes a page of a resource in a folder, and lists it
   const goApp = join(work, 'pages-go');
   mkdirSync(goApp);
   writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.3.0\n');
+  writeModels(goApp, 'go', 'Post', 'BlogPost', 'Report');
   assert.equal(run(goApp, 'resource', 'BlogPost').code, 0);
   const resourcePath = join(goApp, 'admin/resources/blogpost/resource.go');
   const before = readFileSync(resourcePath, 'utf8');
@@ -585,13 +606,14 @@ test("make page --resource writes a page of a resource in a folder, and lists it
   const rustApp = join(work, 'pages-rust');
   mkdirSync(rustApp);
   writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.3"\n');
+  writeModels(rustApp, 'rust', 'Post', 'BlogPost', 'Report');
   assert.equal(run(rustApp, 'resource', 'Post').code, 0);
   const rustMade = run(rustApp, 'page', 'Edit', '--resource', 'post', '--type', 'edit');
   assert.equal(rustMade.code, 0, rustMade.out);
   assert.match(rustMade.out, /Created src\/admin\/resources\/post\/pages\/edit\.rs and resources\/js\/larakit\/components\/post\/Edit\.tsx[\s\S]*Added pages::edit::page\(\) to src\/admin\/resources\/post\/mod\.rs\./);
   const modPath = join(rustApp, 'src/admin/resources/post/mod.rs');
   let mod = readFileSync(modPath, 'utf8');
-  assert.match(mod, /^mod pages;\nmod table;\n/);
+  assert.match(mod, /^mod form;\nmod pages;\nmod table;\n/);
   assert.match(mod, /Resource::new\("post", "Post", Post::query\)\n {8}\.pages\(\[pages::edit::page\(\)\]\)\n {8}\.icon\("file"\)/);
   assert.equal(readFileSync(join(rustApp, 'src/admin/resources/post/pages/mod.rs'), 'utf8'), 'pub mod edit;\n');
   const rustEdit = readFileSync(join(rustApp, 'src/admin/resources/post/pages/edit.rs'), 'utf8');
@@ -617,6 +639,7 @@ test('make page --resource --type view says that the resource needs to be viewab
   const goApp = join(work, 'view-go');
   mkdirSync(goApp);
   writeFileSync(join(goApp, 'go.mod'), 'module github.com/acme/shop\n\ngo 1.24\n\nrequire go.laravel.com v0.3.0\n');
+  writeModels(goApp, 'go', 'Post', 'BlogPost', 'Report');
   assert.equal(run(goApp, 'resource', 'Post').code, 0);
   const made = run(goApp, 'page', 'Show', '--resource', 'post', '--type', 'view');
   assert.equal(made.code, 0, made.out);
@@ -627,6 +650,7 @@ test('make page --resource --type view says that the resource needs to be viewab
   const rustApp = join(work, 'view-rust');
   mkdirSync(rustApp);
   writeFileSync(join(rustApp, 'Cargo.toml'), '[package]\nname = "shop"\n\n[dependencies]\nlaravel-rust = "0.3"\n');
+  writeModels(rustApp, 'rust', 'Post', 'BlogPost', 'Report');
   assert.equal(run(rustApp, 'resource', 'Post').code, 0);
   const mod = join(rustApp, 'src/admin/resources/post/mod.rs');
   writeFileSync(mod, readFileSync(mod, 'utf8').replace('.icon("file")', '.viewable()\n        .icon("file")'));

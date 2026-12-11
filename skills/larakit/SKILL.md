@@ -74,7 +74,7 @@ Moves the Go module / Rust crate and `@larakit/*` together, one version at a tim
 ### 2. Scaffold screens, pages, or widgets
 
 ```bash
-npx larakit make resource Post        # Go admin/resources/post/{resource,table}.go (package post); Rust src/admin/resources/post/{mod,table}.rs
+npx larakit make resource Post        # from models.Post's fields: Go admin/resources/post/{resource,table,form}.go (package post); Rust src/admin/resources/post/{mod,table,form}.rs
 npx larakit make page Settings          # admin/pages/settings.go | src/admin/pages/settings.rs + components/pages/Settings.tsx
 npx larakit make widget RevenueChart    # admin/widgets/ | src/admin/widgets/ + components/widgets/RevenueChart.tsx (--stats: no component)
 npx larakit discover       # rewrite the folders' list (admin/discovered.go | src/admin/discovered.rs) after adding files by hand

@@ -206,15 +206,17 @@ npx larakit make resource Post
 
 <!-- go -->
 Kaynağı kendine ait bir klasöre, `post` paketine yazar: `admin/resources/post/resource.go` dosyasında
-`func Resource()`, `admin/resources/post/table.go` dosyasında da ID ve Name sütunları vardır. `admin/discovered.go`
-onu `post.Resource()` olarak listeler; panel de listeyi `Screens` alanında tutar. Sütunları modelin kendi
-sütunlarıyla değiştirin. Yukarıdaki gibi tek dosyadaki, elle kaydedilmiş bir kaynak da aynı şekilde çalışır.
+`func Resource()`, `admin/resources/post/table.go` dosyasında `models.Post`'un her alanı için bir sütun, `form.go`
+dosyasında da insanların doldurduğu her alan için bir alan vardır. `admin/discovered.go` onu `post.Resource()` olarak
+listeler; panel de listeyi `Screens` alanında tutar. Yukarıdaki gibi tek dosyadaki, elle kaydedilmiş bir kaynak da
+aynı şekilde çalışır.
 <!-- /go -->
 <!-- rust -->
 Kaynağı kendine ait bir klasöre, `resources::post` modülüne yazar: `src/admin/resources/post/mod.rs` dosyasında
-`pub fn resource()`, `src/admin/resources/post/table.rs` dosyasında da ID sütunu vardır. `src/admin/discovered.rs`
-onu `.screen(resources::post::resource())` ile ekler; panel de onu `.discovered()` ile çağırır. Sütunları modelin
-kendi sütunlarıyla değiştirin. Yukarıdaki gibi tek dosyadaki, elle kaydedilmiş bir kaynak da aynı şekilde çalışır.
+`pub fn resource()`, `src/admin/resources/post/table.rs` dosyasında `Post`'un her alanı için bir sütun, `form.rs`
+dosyasında da insanların doldurduğu her alan için bir alan vardır. `src/admin/discovered.rs` onu
+`.screen(resources::post::resource())` ile ekler; panel de onu `.discovered()` ile çağırır. Yukarıdaki gibi tek
+dosyadaki, elle kaydedilmiş bir kaynak da aynı şekilde çalışır.
 <!-- /rust -->
 Dosyaları [larakit make](../cli/make.md#make), listeyi de [larakit discover](../cli/discover.md) gösterir.
 

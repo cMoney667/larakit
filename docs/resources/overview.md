@@ -205,15 +205,15 @@ npx larakit make resource Post
 
 <!-- go -->
 It writes the resource in a folder of its own, the package `post`: `admin/resources/post/resource.go` has
-`func Resource()`, and `admin/resources/post/table.go` its ID and Name columns. `admin/discovered.go` lists it as
-`post.Resource()`, and the panel has the list in `Screens`. Change the columns to the model's own. A resource in one
-file, as above, works the same, registered by hand.
+`func Resource()`, `admin/resources/post/table.go` a column for each field of `models.Post`, and `form.go` a field
+for each one people fill in. `admin/discovered.go` lists it as `post.Resource()`, and the panel has the list in
+`Screens`. A resource in one file, as above, works the same, registered by hand.
 <!-- /go -->
 <!-- rust -->
 It writes the resource in a folder of its own, the module `resources::post`: `src/admin/resources/post/mod.rs` has
-`pub fn resource()`, and `src/admin/resources/post/table.rs` its ID column. `src/admin/discovered.rs` adds it with
-`.screen(resources::post::resource())`, and the panel calls it with `.discovered()`. Change the columns to the
-model's own. A resource in one file, as above, works the same, registered by hand.
+`pub fn resource()`, `src/admin/resources/post/table.rs` a column for each field of `Post`, and `form.rs` a field for
+each one people fill in. `src/admin/discovered.rs` adds it with `.screen(resources::post::resource())`, and the panel
+calls it with `.discovered()`. A resource in one file, as above, works the same, registered by hand.
 <!-- /rust -->
 [larakit make](../cli/make.md#make) shows the files, and [larakit discover](../cli/discover.md) the list.
 

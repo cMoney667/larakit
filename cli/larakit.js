@@ -33,7 +33,7 @@ try {
     'admin-email': { type: 'string' }, 'admin-name': { type: 'string' }, 'admin-password': { type: 'string' },
     'dry-run': { type: 'boolean' }, version: { type: 'string' },
     name: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' },
-    dir: { type: 'string' }, out: { type: 'string' }, target: { type: 'string' }, all: { type: 'boolean' }, force: { type: 'boolean' }, stats: { type: 'boolean' }, resource: { type: 'string' }, type: { type: 'string' },
+    dir: { type: 'string' }, out: { type: 'string' }, target: { type: 'string' }, all: { type: 'boolean' }, force: { type: 'boolean' }, stats: { type: 'boolean' }, resource: { type: 'string' }, type: { type: 'string' }, model: { type: 'string' },
     from: { type: 'string' }, 'no-build': { type: 'boolean' },
     migrate: { type: 'boolean' }, 'no-migrate': { type: 'boolean' }, 'scaffold-only': { type: 'boolean' },
     yes: { type: 'boolean', short: 'y' }, help: { type: 'boolean', short: 'h' } } });
@@ -41,7 +41,7 @@ try {
   const allowed = group === 'install' ? ['lang', 'path', 'roles', 'no-roles', 'local', 'yes', 'migrate', 'no-migrate', 'scaffold-only', 'dry-run', 'admin-email', 'admin-name', 'admin-password']
     : group === 'upgrade' ? ['lang', 'local', 'yes', 'dry-run', 'from', 'no-build']
     : group === 'roles' ? (command === 'install' ? ['lang', 'super', 'yes', 'migrate', 'no-migrate'] : ['lang', 'yes'])
-    : group === 'make' ? (command === 'user' ? ['lang', 'name', 'email', 'password'] : ['lang', 'force', 'dry-run', ...(command === 'widget' ? ['stats'] : command === 'page' ? ['resource', 'type'] : [])])
+    : group === 'make' ? (command === 'user' ? ['lang', 'name', 'email', 'password'] : ['lang', 'force', 'dry-run', ...(command === 'widget' ? ['stats'] : command === 'page' ? ['resource', 'type'] : command === 'resource' ? ['model'] : [])])
     : group === 'doctor' ? ['lang']
     : group === 'discover' ? ['lang', 'dry-run']
     : group === 'lang' ? (command === 'publish' ? ['dir', 'all', 'force'] : [])
