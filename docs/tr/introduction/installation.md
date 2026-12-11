@@ -173,8 +173,8 @@ Adımlar şunlardır:
 <!-- go -->
 1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.5.4`, ve `package.json` içinde `@larakit/core`
    ile `@larakit/react`; projenin kullandığı paket yöneticisiyle (lock dosyasından bulunur) kurulur.
-2. **Panel created**: panel dosyası `admin/admin.go`, ve `bootstrap/app.go` içinde `Packages` listesinde
-   `admin.Panel()`.
+2. **Panel created**: panel dosyası `admin/admin.go`, klasörlerinde olanların listesi `admin/discovered.go`, ve
+   `bootstrap/app.go` içinde `Packages` listesinde `admin.Panel()`.
 3. **Frontend ready**: panelin sayfaları `resources/js/pages/larakit/` içinde, ve `resources/js/app.tsx` ile
    `resources/css/app.css` içinde birkaç satır.
 4. **Built**: `go build`, ardından projenin `npm run build` komutu (ya da paket yöneticisinin aynı script'i).
@@ -185,8 +185,9 @@ Adımlar şunlardır:
 <!-- rust -->
 1. **Larakit added**: `cargo add larakit@=0.5.4`, ve `package.json` içinde `@larakit/core` ile `@larakit/react`;
    projenin kullandığı paket yöneticisiyle (lock dosyasından bulunur) kurulur.
-2. **Panel created**: panel dosyası `src/admin.rs`, `src/lib.rs` içinde `pub mod admin;`, ve `src/app.rs` içinde
-   `with_providers` içindeki panel.
+2. **Panel created**: panel dosyası `src/admin.rs`, klasörlerinde olanların listesi `src/admin/discovered.rs` ve
+   klasörlerin `mod.rs` dosyaları, `src/lib.rs` içinde `pub mod admin;`, ve `src/app.rs` içinde `with_providers`
+   içindeki panel.
 3. **Frontend ready**: panelin sayfaları `resources/js/pages/larakit/` içinde, ve `resources/js/app.tsx` ile
    `resources/css/app.css` içinde birkaç satır.
 4. **Built**: `cargo build`, ardından projenin `npm run build` komutu (ya da paket yöneticisinin aynı script'i).

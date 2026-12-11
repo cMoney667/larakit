@@ -170,7 +170,16 @@ Ekran panele eklendiğinde (sonraki bölüm) kullanıcılar şunu görür:
 
 ## Panele ekleme
 
-Bir kaynak, panel ona sahip olana kadar hiçbir şey yapmaz. Onu panelin ekranlarına ekleyin:
+Bir kaynak, panel ona sahip olana kadar hiçbir şey yapmaz. Panelin kaynaklar klasöründeki bir kaynak panelde
+kendiliğinden bulunur:
+<!-- go -->
+`resource.go` dosyasında `func Resource()` olan `admin/resources/<name>/`.
+<!-- /go -->
+<!-- rust -->
+`src/admin/resources/` içinde `pub fn resource()` içeren bir modül.
+<!-- /rust -->
+`npx larakit make resource` onu oraya yazar; elle eklediğiniz birini de `npx larakit discover` listeler (aşağıya
+bakın). Başka bir yerdeki bir kaynak, örneğin yukarıdaki, panelin ekranlarına elle eklenir:
 
 ```go fragment
 // admin/admin.go, Panel() içinde
@@ -189,7 +198,7 @@ Menü ekranları bu sırayla listeler; [grubu](#kon-ve-grup) olmayan ekranlar ö
 kaynağı denetler ve bir şey yanlışsa bir mesajla durur; örneğin modelde olmayan bir sütun ya da sıralanamayan bir
 sütun üzerinde varsayılan sıralama. Panelin geri kalanını [Yapılandırma](../configuration/panel.md) anlatır.
 
-`npx larakit make resource` bir model için ilk dosyayı yazar ve onu panele ekler:
+`npx larakit make resource` bir model için ilk kaynağı, panelin onu bulduğu kaynaklar klasörüne yazar:
 
 ```bash
 npx larakit make resource Post
@@ -197,17 +206,17 @@ npx larakit make resource Post
 
 <!-- go -->
 Kaynağı kendine ait bir klasöre, `post` paketine yazar: `admin/resources/post/resource.go` dosyasında
-`func Resource()`, `admin/resources/post/table.go` dosyasında da ID ve Name sütunları vardır. Panel onu
-`post.Resource()` olarak listeler. Sütunları modelin kendi sütunlarıyla değiştirin. Yukarıdaki gibi tek dosyadaki bir
-kaynak da aynı şekilde çalışır.
+`func Resource()`, `admin/resources/post/table.go` dosyasında da ID ve Name sütunları vardır. `admin/discovered.go`
+onu `post.Resource()` olarak listeler; panel de listeyi `Screens` alanında tutar. Sütunları modelin kendi
+sütunlarıyla değiştirin. Yukarıdaki gibi tek dosyadaki, elle kaydedilmiş bir kaynak da aynı şekilde çalışır.
 <!-- /go -->
 <!-- rust -->
 Kaynağı kendine ait bir klasöre, `resources::post` modülüne yazar: `src/admin/resources/post/mod.rs` dosyasında
-`pub fn resource()`, `src/admin/resources/post/table.rs` dosyasında da ID sütunu vardır. Panele `mod resources;`
-satırı eklenir ve kaynak `.screen(resources::post::resource())` olarak listelenir. Sütunları modelin kendi
-sütunlarıyla değiştirin. Yukarıdaki gibi tek dosyadaki bir kaynak da aynı şekilde çalışır.
+`pub fn resource()`, `src/admin/resources/post/table.rs` dosyasında da ID sütunu vardır. `src/admin/discovered.rs`
+onu `.screen(resources::post::resource())` ile ekler; panel de onu `.discovered()` ile çağırır. Sütunları modelin
+kendi sütunlarıyla değiştirin. Yukarıdaki gibi tek dosyadaki, elle kaydedilmiş bir kaynak da aynı şekilde çalışır.
 <!-- /rust -->
-Dosyaları [larakit make](../cli/make.md#make) gösterir.
+Dosyaları [larakit make](../cli/make.md#make), listeyi de [larakit discover](../cli/discover.md) gösterir.
 
 ## Adlar ve adresler
 

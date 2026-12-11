@@ -20,6 +20,9 @@ türetilir (`blog-post`, "Blog Post").
 Bir sayfayı ve bir widget'ı kendi React bileşeniniz çizer; bu yüzden komut iki dosya yazar: sunucunun ve
 bileşenin.
 
+Her türün kendi klasörü vardır ve panel dosyasına hiçbir şey eklenmez: komut klasörlerde olanların listesini yeniden
+yazar; panel bu listeyi bir kez adlandırır. Bkz. [larakit discover](discover.md).
+
 <!-- go -->
 Bir kaynak `admin/resources/` altında kendine ait bir klasör alır; bu klasör bir pakettir. Klasör ve paket kaynağın
 adını taşır: alt çizgileri atılmış snake_case adı. Yani `BlogPost`, `blogpost` paketidir:
@@ -27,17 +30,21 @@ adını taşır: alt çizgileri atılmış snake_case adı. Yani `BlogPost`, `bl
 ```text
 admin/
 ├── admin.go
-└── resources/
-    └── blogpost/
-        ├── resource.go
-        └── table.go
+├── discovered.go
+├── pages/
+├── resources/
+│   └── blogpost/
+│       ├── resource.go
+│       └── table.go
+└── widgets/
 ```
 
 `resource.go` dosyasında `func Resource() *larakit.Resource[models.BlogPost]` vardır: `-id` ile sıralanmış
 `blog-post` ekranı. Tablosunun sütunları `table.go` içindedir: bir `id` ve bir `name` sütunu. Model, uygulamanızın
 `models.BlogPost` modelidir.
 
-Bir sayfa ve bir widget tek dosyadır: `admin` paketinde `admin/<snake>.go`, örneğin `admin/blog_post.go`:
+Bir sayfa `admin/pages/` içinde, `pages` paketinde tek bir dosyadır; bir widget da `admin/widgets/` içinde, `widgets`
+paketinde tek bir dosya. İkisi de snake_case adı taşır, örneğin `admin/pages/blog_post.go`:
 
 | Tür | Sunucu dosyasında ne var | Bileşen |
 |---|---|---|
@@ -45,12 +52,14 @@ Bir sayfa ve bir widget tek dosyadır: `admin` paketinde `admin/<snake>.go`, ör
 | `widget` | `func BlogPost() *larakit.Widget`: `{"value": 0}` gönderen bir `ComponentWidget` | `resources/js/larakit/components/widgets/BlogPost.tsx` değeri gösterir |
 | `widget --stats` | `func BlogPost() *larakit.Widget`: Larakit'in çizdiği, değiştirilecek tek sayılı bir istatistik widget'ı | Yok |
 
-`larakit install` ile oluşturulmuş `admin/admin.go` dosyasında komut bir kaynağı paketinin import'uyla birlikte
-`blogpost.Resource()` olarak `Screens`, bir sayfayı `Pages`, bir widget'ı da `Dashboard` listesine ekler. `install`
-ile oluşturulmamış bir panel dosyası için eklenecek satırları yazdırır.
+Ardından `admin/discovered.go` dosyasını yeniden yazar: `blogpost.Resource()` `discoveredScreens()` içinde, bir
+sayfa `discoveredPages()` içinde, bir widget da `discoveredWidgets()` içinde listelenir. `larakit install`'un
+oluşturduğu panel bu üçünü adlandırır, böylece yeni kaynak, sayfa ya da widget panelde olur. `install`'un listeden
+önce oluşturduğu bir panel listeyi kullanmaya geçirilir; `install` ile oluşturulmamış bir panel dosyası için komut
+eklenecek satırları yazdırır.
 
 Paket olamayacak bir ad, yerine kullanılacak bir adla birlikte reddedilir. Bunlar bir Go anahtar kelimesi, Go'nun
-önceden tanımladığı bir ad, panelin kodunun kullandığı bir ad (örneğin `models` ya da `pages`) ya da
+önceden tanımladığı bir ad, panelin kodunun kullandığı bir ad (örneğin `models`, `pages` ya da `widgets`) ya da
 `admin/admin.go`'nun zaten import ettiği bir pakettir:
 
 ```text
@@ -65,19 +74,24 @@ bir modüldür, örneğin `blog_post`:
 src/
 ├── admin.rs
 └── admin/
-    └── resources/
-        ├── mod.rs
-        └── blog_post/
-            ├── mod.rs
-            └── table.rs
+    ├── discovered.rs
+    ├── pages/
+    │   └── mod.rs
+    ├── resources/
+    │   ├── mod.rs
+    │   └── blog_post/
+    │       ├── mod.rs
+    │       └── table.rs
+    └── widgets/
+        └── mod.rs
 ```
 
 `blog_post/mod.rs` dosyasında `pub fn resource() -> Resource<BlogPost>` vardır: `blog-post` ekranı. Tablosunun
 sütunları `table.rs` içindedir: `.sortable(BlogPost::id)` ile sıralanabilen bir `id` sütunu. Model, uygulamanızın
-`id` alanı olan `crate::models::BlogPost` modelidir. `src/admin/resources/mod.rs` kaynakları `pub mod blog_post;`
-ile listeler ve bütün kaynaklar onu paylaşır.
+`id` alanı olan `crate::models::BlogPost` modelidir.
 
-Bir sayfa ve bir widget tek dosyadır: `src/admin/<snake>.rs`, örneğin `src/admin/blog_post.rs`:
+Bir sayfa `src/admin/pages/` içinde, bir widget da `src/admin/widgets/` içinde tek bir dosyadır; snake_case adı
+taşır, örneğin `src/admin/pages/blog_post.rs`:
 
 | Tür | Sunucu dosyasında ne var | Bileşen |
 |---|---|---|
@@ -85,13 +99,15 @@ Bir sayfa ve bir widget tek dosyadır: `src/admin/<snake>.rs`, örneğin `src/ad
 | `widget` | `pub fn widget() -> Widget`: `{"value": 0}` gönderen bir `component_widget` | `resources/js/larakit/components/widgets/BlogPost.tsx` değeri gösterir |
 | `widget --stats` | `pub fn widget() -> Widget`: Larakit'in çizdiği, değiştirilecek tek sayılı bir istatistik widget'ı | Yok |
 
-`larakit install` ile oluşturulmuş `src/admin.rs` dosyasında komut bir kaynağı `mod resources;` ve
-`.screen(resources::blog_post::resource())` ile kaydeder. Bir sayfa ya da widget için `mod blog_post;` satırını
-ekler; bir sayfayı `.page(blog_post::page())` ile, bir widget'ı da `.dashboard([...])` içinde kaydeder. `install` ile
-oluşturulmamış bir panel dosyası için eklenecek satırları yazdırır.
+Ardından listeyi yeniden yazar: klasörün `mod.rs` dosyası, içindeki her modül için bir `pub mod blog_post;` satırıyla,
+ve panele `.screen(resources::blog_post::resource())`, `.page(pages::blog_post::page())` ya da
+`.widget(widgets::blog_post::widget())` ekleyen `src/admin/discovered.rs`. `larakit install`'un oluşturduğu panel onu
+`.discovered()` ile çağırır, böylece yeni kaynak, sayfa ya da widget panelde olur. `install`'un listeden önce
+oluşturduğu bir panel listeyi kullanmaya geçirilir; `install` ile oluşturulmamış bir panel dosyası için komut
+eklenecek satırları yazdırır.
 
-Modül olamayacak bir ad, yerine kullanılacak bir adla birlikte reddedilir. Bunlar bir Rust anahtar kelimesi ya da
-kodun kullandığı bir crate'in adıdır, örneğin `std` ya da `larakit`:
+Modül olamayacak bir ad, yerine kullanılacak bir adla birlikte reddedilir. Bunlar bir Rust anahtar kelimesi ya da bir
+kaynak için kodun kullandığı bir crate'in adıdır, örneğin `std` ya da `larakit`:
 
 ```text
 Type can't be a Rust resource: its module would be named type, a Rust keyword. Pick another name, such as larakit make resource TypeItem.
@@ -105,9 +121,9 @@ Sayfanın bileşeni her [kendi sayfanızın](../configuration/pages.md) prop'lar
 [Panolar](../widgets/custom.md#kendi-bileeninizin-izdii-bir-widget). `laravel dev` çalışırken Vite ikisini de algılar;
 sunucu yeniden başladıktan sonra sayfa menüde, widget da panoda görünür.
 
-`--dry-run` hangi dosyaları yazacağını ve onları nereye kaydedeceğini söyler, hiçbir şey yazmaz. Var olan bir dosya
-korunur: `--force` ile yeniden yazdırmadığınız sürece komut durur. Var olan ama henüz kaydedilmemiş bir sunucu dosyası
-için komutu yeniden çalıştırmak onu kaydeder ve dosyayı korur.
+`--dry-run` hangi dosyaları yazacağını ve listeleyeceğini söyler, hiçbir şey yazmaz. Var olan bir dosya korunur:
+`--force` ile yeniden yazdırmadığınız sürece komut durur. Fonksiyonuyla birlikte zaten var olan bir sunucu dosyası için
+komutu yeniden çalıştırmak dosyayı korur ve yalnızca listeyi yeniden yazar.
 
 ### Tek dosyada yazılmış bir kaynak
 
@@ -118,8 +134,16 @@ için komutu yeniden çalıştırmak onu kaydeder ve dosyayı korur.
 <!-- rust -->
 `src/admin/blog_post.rs`.
 <!-- /rust -->
-Böyle bir kaynak olduğu yerde çalışmaya devam eder. Onun adıyla `make resource` yalnızca kaynağı panele kaydeder ve
-klasör yazmaz; `make page --resource` da sayfanın bileşenini o dosyada adlandırır (aşağıya bakın).
+Böyle bir kaynak olduğu yerde, panel dosyasında elle kayıtlı olarak çalışmaya devam eder: liste onu içermez. Onun
+adıyla `make resource` yalnızca kaynağı panele kaydeder ve klasör yazmaz; `make page --resource` da sayfanın
+bileşenini o dosyada adlandırır (aşağıya bakın). Daha önce tek dosyada yazılmış sayfalar ve widget'lar, örneğin
+<!-- go -->
+`admin/blog_post.go`,
+<!-- /go -->
+<!-- rust -->
+`src/admin/blog_post.rs`,
+<!-- /rust -->
+aynı şekilde çalışmaya devam eder.
 
 ### Bir kaynağın kendi sayfası
 

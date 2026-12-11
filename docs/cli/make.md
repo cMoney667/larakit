@@ -20,6 +20,9 @@ title come from it (`blog-post`, "Blog Post").
 A page and a widget are drawn by a React component of your own, so the command writes two files: the server's and
 the component's.
 
+Each kind has its folder, and nothing is added to the panel file: the command writes the list of what is in the
+folders again, which the panel names once. See [larakit discover](discover.md).
+
 <!-- go -->
 A resource gets a folder of its own under `admin/resources/`, which is a package. The folder and the package are
 named for the resource: its snake_case name without the underscores, so `BlogPost` is package `blogpost`:
@@ -27,16 +30,20 @@ named for the resource: its snake_case name without the underscores, so `BlogPos
 ```text
 admin/
 ├── admin.go
-└── resources/
-    └── blogpost/
-        ├── resource.go
-        └── table.go
+├── discovered.go
+├── pages/
+├── resources/
+│   └── blogpost/
+│       ├── resource.go
+│       └── table.go
+└── widgets/
 ```
 
 `resource.go` has `func Resource() *larakit.Resource[models.BlogPost]`: the screen `blog-post`, sorted by `-id`. Its
 table's columns are in `table.go`: an `id` and a `name` column. The model is `models.BlogPost` of your application.
 
-A page and a widget are one file, `admin/<snake>.go` in package `admin`, such as `admin/blog_post.go`:
+A page is one file of `admin/pages/`, in package `pages`, and a widget one file of `admin/widgets/`, in package
+`widgets`, both named for the snake_case name, such as `admin/pages/blog_post.go`:
 
 | Kind | What the server file has | The component |
 |---|---|---|
@@ -44,12 +51,14 @@ A page and a widget are one file, `admin/<snake>.go` in package `admin`, such as
 | `widget` | `func BlogPost() *larakit.Widget`: a `ComponentWidget` that sends `{"value": 0}` | `resources/js/larakit/components/widgets/BlogPost.tsx` shows the value |
 | `widget --stats` | `func BlogPost() *larakit.Widget`: a stats widget with one number to replace, drawn by Larakit | None |
 
-In the `admin/admin.go` that `larakit install` made, the command adds a resource to `Screens`, as
-`blogpost.Resource()` with the import of its package, a page to `Pages` and a widget to `Dashboard`. For a panel file
-that `install` didn't make, it prints the lines to add.
+Then it writes `admin/discovered.go` again, which lists `blogpost.Resource()` in `discoveredScreens()`, a page in
+`discoveredPages()` and a widget in `discoveredWidgets()`. The panel that `larakit install` made names these three,
+so it has the new resource, page or widget. A panel that `install` made before the list gets it, and for a panel file
+that `install` didn't make, the command prints the lines to add.
 
 A name that can't be a package is refused, with a name to use instead. That is a Go keyword, a name Go predeclares,
-a name the panel's code uses, such as `models` or `pages`, or a package that `admin/admin.go` imports already:
+a name the panel's code uses, such as `models`, `pages` or `widgets`, or a package that `admin/admin.go` imports
+already:
 
 ```text
 Func can't be a Go resource: its package would be named func, a Go keyword. Pick another name, such as larakit make resource FuncItem.
@@ -63,19 +72,24 @@ snake_case name, such as `blog_post`:
 src/
 ├── admin.rs
 └── admin/
-    └── resources/
-        ├── mod.rs
-        └── blog_post/
-            ├── mod.rs
-            └── table.rs
+    ├── discovered.rs
+    ├── pages/
+    │   └── mod.rs
+    ├── resources/
+    │   ├── mod.rs
+    │   └── blog_post/
+    │       ├── mod.rs
+    │       └── table.rs
+    └── widgets/
+        └── mod.rs
 ```
 
 `blog_post/mod.rs` has `pub fn resource() -> Resource<BlogPost>`: the screen `blog-post`. Its table's columns are in
 `table.rs`: an `id` column, sortable with `.sortable(BlogPost::id)`. The model is `crate::models::BlogPost` of your
-application, with an `id` field. `src/admin/resources/mod.rs` lists the resources, `pub mod blog_post;`, and every
-resource shares it.
+application, with an `id` field.
 
-A page and a widget are one file, `src/admin/<snake>.rs`, such as `src/admin/blog_post.rs`:
+A page is one file of `src/admin/pages/` and a widget one file of `src/admin/widgets/`, named for the snake_case
+name, such as `src/admin/pages/blog_post.rs`:
 
 | Kind | What the server file has | The component |
 |---|---|---|
@@ -83,13 +97,14 @@ A page and a widget are one file, `src/admin/<snake>.rs`, such as `src/admin/blo
 | `widget` | `pub fn widget() -> Widget`: a `component_widget` that sends `{"value": 0}` | `resources/js/larakit/components/widgets/BlogPost.tsx` shows the value |
 | `widget --stats` | `pub fn widget() -> Widget`: a stats widget with one number to replace, drawn by Larakit | None |
 
-In the `src/admin.rs` that `larakit install` made, the command registers a resource with `mod resources;` and
-`.screen(resources::blog_post::resource())`. For a page or a widget it adds the `mod blog_post;` line, and registers
-a page with `.page(blog_post::page())` and a widget in `.dashboard([...])`. For a panel file that `install` didn't
-make, it prints the lines to add.
+Then it writes the list again: the folder's `mod.rs`, with a `pub mod blog_post;` line for each module in it, and
+`src/admin/discovered.rs`, which adds `.screen(resources::blog_post::resource())`, `.page(pages::blog_post::page())`
+or `.widget(widgets::blog_post::widget())` to the panel. The panel that `larakit install` made calls it, with
+`.discovered()`, so it has the new resource, page or widget. A panel that `install` made before the list gets it, and
+for a panel file that `install` didn't make, the command prints the lines to add.
 
-A name that can't be a module is refused, with a name to use instead. That is a Rust keyword, or the name of a crate
-the code uses, such as `std` or `larakit`:
+A name that can't be a module is refused, with a name to use instead. That is a Rust keyword, or for a resource the
+name of a crate the code uses, such as `std` or `larakit`:
 
 ```text
 Type can't be a Rust resource: its module would be named type, a Rust keyword. Pick another name, such as larakit make resource TypeItem.
@@ -103,9 +118,9 @@ function sent, and `run`, which runs one of the page's calls. The widget's compo
 [Dashboards](../widgets/custom.md#a-widget-drawn-by-your-own-component). Vite picks both up while `laravel dev` runs, so the
 page shows in the menu and the widget on the dashboard after the server restarts.
 
-`--dry-run` says which files it would write and where it would register them, and writes nothing. A file that exists
-is kept: the command stops, unless you pass `--force` to write it again. Running the command again for a server file
-that exists but is not registered yet registers it and keeps the file.
+`--dry-run` says which files it would write and list, and writes nothing. A file that exists is kept: the command
+stops, unless you pass `--force` to write it again. Running the command again for a server file that is there, with
+its function, keeps the file and only writes the list again.
 
 ### A resource made in one file
 
@@ -116,8 +131,16 @@ Before 0.6.0, `make resource` wrote a resource in one file, such as
 <!-- rust -->
 `src/admin/blog_post.rs`.
 <!-- /rust -->
-Such a resource keeps working where it is. `make resource` for its name only registers it in the panel and writes
-no folder, and `make page --resource` names the page's component in that file (see below).
+Such a resource keeps working where it is, registered by hand in the panel file: the list doesn't have it.
+`make resource` for its name only registers it in the panel and writes no folder, and `make page --resource` names
+the page's component in that file (see below). Pages and widgets made in one file before, such as
+<!-- go -->
+`admin/blog_post.go`,
+<!-- /go -->
+<!-- rust -->
+`src/admin/blog_post.rs`,
+<!-- /rust -->
+keep working the same way.
 
 ### A resource's own page
 

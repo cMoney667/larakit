@@ -7,7 +7,9 @@ description: Guide to Larakit Dashboards, custom Pages (widgets, buttons, PageFo
 
 ## 1. Dashboard & Date Range Filter
 
-Attach widgets to `Panel.Dashboard` (Go) or `Panel::dashboard([...])` (Rust). Without widgets, the panel opens on the first visible resource.
+Attach widgets to `Panel.Dashboard` (Go) or `Panel::dashboard([...])` (Rust; it sets the whole list, `Panel::widget(w)` appends one). Without widgets, the panel opens on the first visible resource.
+
+- **Discovered widgets and pages:** `admin/widgets/*.go` (package `widgets`) / `src/admin/widgets/*.rs` (`pub fn widget()`) and `admin/pages/*.go` (package `pages`) / `src/admin/pages/*.rs` (`pub fn page()`) are listed in the generated `admin/discovered.go` / `src/admin/discovered.rs` (`npx larakit make` and `npx larakit discover` rewrite it). Go: `Dashboard: append([]*larakit.Widget{...}, discoveredWidgets()...)`, `Pages: discoveredPages()`; Rust: `.dashboard([...]).discovered()` puts them after the dashboard's own widgets. For an order of your own, Go: a `Dashboard` list without `discoveredWidgets()`; Rust: `.discovered().dashboard([...])` (the later call replaces the list). `doctor` warns about a folder widget then on the dashboard neither way.
 
 - **Dashboard Date Filter:** Set `Panel.Dates = 30` (Go) or `.dates(30)` (Rust) — accepts `0..=366` days.
 - **Read active date range in widgets:**
@@ -137,7 +139,7 @@ let settings = Page::new("settings", "Settings")
 ```
 
 ### A page drawn by your own component (`Component` + `Load` + `Calls`)
-`npx larakit make page Report` writes the server file and `resources/js/larakit/components/pages/Report.tsx`. Larakit
+`npx larakit make page Report` writes the server file (`admin/pages/report.go` / `src/admin/pages/report.rs`, listed for the panel by the generated discovered file) and `resources/js/larakit/components/pages/Report.tsx`. Larakit
 draws the menu, heading, description and the buttons of `Actions`; the component draws the body (a page with a
 component has no widgets or form):
 

@@ -26,13 +26,28 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   tenancy and who may see it. The component gets the answer as `data`, typed by the second parameter of
   `ResourcePageProps<R, T>`, and the server draws it too. The panel check refuses a page given twice, and in Rust a
   loader that takes a record on a page without one, or none on a page with one.
+- The panel finds its resources, pages and widgets by itself (#22). What is in Go `admin/resources/<name>/`,
+  `admin/pages/` and `admin/widgets/`, Rust `src/admin/resources/`, `src/admin/pages/` and `src/admin/widgets/`, is
+  listed in one generated file, Go `admin/discovered.go` (`discoveredScreens()`, `discoveredPages()`,
+  `discoveredWidgets()`), Rust `src/admin/discovered.rs` with the folders' `mod.rs` (`.discovered()` on the panel),
+  which the panel names once. `npx larakit install` writes the panel that way, and `npx larakit discover` writes the
+  list again after files are added by hand. On a panel that `install` made before, it adds the list and takes out what
+  the list has; for another panel file it prints the lines to add. `npx larakit upgrade` does the same, and
+  `npx larakit doctor` warns when the list doesn't match the folders, the panel doesn't use it, or registers by hand
+  what it has. Resources, pages and widgets elsewhere stay registered by hand.
+- Rust: `Panel::widget(widget)` adds a widget to the end of the dashboard, after those of `Panel::dashboard`.
 
 ### Changed
 
+- `npx larakit make` adds nothing to the panel file any more: it writes into the panel's folders and writes the list
+  again (#22). `make page` writes Go `admin/pages/<name>.go` in package `pages`, Rust `src/admin/pages/<name>.rs`;
+  `make widget` writes Go `admin/widgets/<name>.go` in package `widgets`, Rust `src/admin/widgets/<name>.rs`, where
+  they were one file in `admin/` or `src/admin/` before. Pages and widgets made before keep working, registered by
+  hand.
+
 - `npx larakit make resource` writes a resource in a folder of its own (#24): Go `admin/resources/<name>/resource.go`
-  and `table.go`, a package named as the folder (`BlogPost` is `blogpost`), registered with its import and
-  `blogpost.Resource()`; Rust `src/admin/resources/<name>/mod.rs` and `table.rs` with a shared
-  `src/admin/resources/mod.rs`, registered with `mod resources;` and `.screen(resources::blog_post::resource())`. A
+  and `table.go`, a package named as the folder (`BlogPost` is `blogpost`); Rust `src/admin/resources/<name>/mod.rs`
+  and `table.rs`. The panel finds it there (#22). A
   name that can't be a package or module is refused with one that can, such as `FuncItem`. A resource made before in
   one file keeps working, and `make resource` only registers it. `make page --resource` writes the page in the
   resource's `pages/` folder and adds it to `Pages` or `.pages`; for a resource in one file it names the component

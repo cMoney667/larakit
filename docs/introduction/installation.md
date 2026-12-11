@@ -167,7 +167,8 @@ The steps are:
 <!-- go -->
 1. **Larakit added**: `go get github.com/larakitdev/larakit-go@v0.5.4`, and `@larakit/core` and `@larakit/react` in
    `package.json`, installed with the package manager the project uses (found from its lock file).
-2. **Panel created**: the panel file `admin/admin.go`, and `admin.Panel()` in `Packages` in `bootstrap/app.go`.
+2. **Panel created**: the panel file `admin/admin.go`, the list of what is in its folders `admin/discovered.go`, and
+   `admin.Panel()` in `Packages` in `bootstrap/app.go`.
 3. **Frontend ready**: the panel's pages in `resources/js/pages/larakit/`, and a few lines in `resources/js/app.tsx`
    and `resources/css/app.css`.
 4. **Built**: `go build`, then the project's `npm run build` (or the same script of its package manager).
@@ -177,8 +178,8 @@ The steps are:
 <!-- rust -->
 1. **Larakit added**: `cargo add larakit@=0.5.4`, and `@larakit/core` and `@larakit/react` in `package.json`,
    installed with the package manager the project uses (found from its lock file).
-2. **Panel created**: the panel file `src/admin.rs`, `pub mod admin;` in `src/lib.rs`, and the panel in
-   `with_providers` in `src/app.rs`.
+2. **Panel created**: the panel file `src/admin.rs`, the list of what is in its folders `src/admin/discovered.rs`
+   with their `mod.rs`, `pub mod admin;` in `src/lib.rs`, and the panel in `with_providers` in `src/app.rs`.
 3. **Frontend ready**: the panel's pages in `resources/js/pages/larakit/`, and a few lines in `resources/js/app.tsx`
    and `resources/css/app.css`.
 4. **Built**: `cargo build`, then the project's `npm run build` (or the same script of its package manager).

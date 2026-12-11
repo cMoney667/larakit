@@ -169,7 +169,15 @@ Once the screen is in the panel (next section), this is what people see:
 
 ## Add it to the panel
 
-A resource does nothing until the panel has it. Add it to the panel's screens:
+A resource does nothing until the panel has it. A resource in the panel's resources folder is in it by itself:
+<!-- go -->
+`admin/resources/<name>/`, whose `resource.go` has `func Resource()`.
+<!-- /go -->
+<!-- rust -->
+`src/admin/resources/`, a module with `pub fn resource()`.
+<!-- /rust -->
+`npx larakit make resource` writes it there, and `npx larakit discover` lists it after you add one by hand (see
+below). A resource elsewhere, such as the one above, goes on the panel's screens by hand:
 
 ```go fragment
 // admin/admin.go, in Panel()
@@ -189,7 +197,7 @@ application starts, the panel checks every resource and stops with a message if 
 column the model doesn't have or a default sort on a column that can't be sorted.
 [Configuration](../configuration/panel.md) covers the rest of the panel.
 
-`npx larakit make resource` writes a first file for a model and adds it to the panel:
+`npx larakit make resource` writes a first resource for a model, in the resources folder, where the panel finds it:
 
 ```bash
 npx larakit make resource Post
@@ -197,16 +205,17 @@ npx larakit make resource Post
 
 <!-- go -->
 It writes the resource in a folder of its own, the package `post`: `admin/resources/post/resource.go` has
-`func Resource()`, and `admin/resources/post/table.go` its ID and Name columns. The panel lists it as
-`post.Resource()`. Change the columns to the model's own. A resource in one file, as above, works the same.
+`func Resource()`, and `admin/resources/post/table.go` its ID and Name columns. `admin/discovered.go` lists it as
+`post.Resource()`, and the panel has the list in `Screens`. Change the columns to the model's own. A resource in one
+file, as above, works the same, registered by hand.
 <!-- /go -->
 <!-- rust -->
 It writes the resource in a folder of its own, the module `resources::post`: `src/admin/resources/post/mod.rs` has
-`pub fn resource()`, and `src/admin/resources/post/table.rs` its ID column. The panel adds `mod resources;` and lists
-it as `.screen(resources::post::resource())`. Change the columns to the model's own. A resource in one file, as
-above, works the same.
+`pub fn resource()`, and `src/admin/resources/post/table.rs` its ID column. `src/admin/discovered.rs` adds it with
+`.screen(resources::post::resource())`, and the panel calls it with `.discovered()`. Change the columns to the
+model's own. A resource in one file, as above, works the same, registered by hand.
 <!-- /rust -->
-[larakit make](../cli/make.md#make) shows the files.
+[larakit make](../cli/make.md#make) shows the files, and [larakit discover](../cli/discover.md) the list.
 
 ## Names and addresses
 

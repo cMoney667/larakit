@@ -81,10 +81,14 @@ What the command does:
 <!-- go -->
 - Adds the Go module `github.com/larakitdev/larakit-go` to `go.mod`.
 - Writes the panel to `admin/admin.go` and adds `admin.Panel()` to the application's packages in `bootstrap/app.go`.
+- Writes `admin/discovered.go`, the list of the resources, pages and widgets in `admin/resources`, `admin/pages` and
+  `admin/widgets`, which the panel names. See [larakit discover](discover.md).
 <!-- /go -->
 <!-- rust -->
 - Adds the `larakit` crate to `Cargo.toml`.
 - Writes the panel to `src/admin.rs` and registers it in `src/app.rs`.
+- Writes `src/admin/discovered.rs` and the `mod.rs` of `src/admin/resources`, `src/admin/pages` and
+  `src/admin/widgets`: the list of what is in them, which the panel names. See [larakit discover](discover.md).
 <!-- /rust -->
 - Adds `@larakit/core` and `@larakit/react` to `package.json`, and Inertia and React when they are missing.
 - Writes the thin pages the panel shows into `resources/js/pages/larakit/`.

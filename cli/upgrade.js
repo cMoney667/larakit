@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSyn
 import { tmpdir, homedir } from 'node:os';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import { Project, compareVersions, goImports, rootView, stepsBetween, withImport } from './codemods.js';
+import { counted, planDiscover, scan } from './discover.js';
 import { frontendFindings, serverVersion } from './doctor.js';
 import { BASE, PAGES, ignorePlugins, larakitPackages, packageManager, planFrontend } from './frontend.js';
 import { VERSION, detect } from './install.js';
@@ -390,6 +391,7 @@ export function planUpgrade(dir, { lang, from, to = VERSION, local }) {
     },
   };
   for (const step of steps) step.run(project, opts);
+  planDiscovery(project);
   project.shown.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
   if (project.pendingImports) {
     // The Inertia import of the scaffold, after the codemods' own changes to that file.
@@ -400,6 +402,27 @@ export function planUpgrade(dir, { lang, from, to = VERSION, local }) {
     for (const change of ignorePlugins(dir)) if (!project.staged.has(change.file)) project.write(change.file, change.text, 'frontend');
   }
   return { project, steps, front };
+}
+
+/**
+ * The list of what is in the panel's folders (see discover.js), for an app that has resources, pages or widgets in
+ * them: written again, and named in the panel larakit install made, which loses what it registered by hand.
+ */
+function planDiscovery(project) {
+  const read = (rel) => project.read(rel);
+  const found = scan(project.dir, project.lang, read);
+  if (!found.resources.length && !found.pages.length && !found.widgets.length) return;
+  const plan = planDiscover(project.dir, project.lang, { read });
+  const before = read(plan.panel);
+  for (const c of plan.changes) project.write(c.file, c.text, 'code');
+  if (plan.changes.some((c) => c.file !== plan.panel)) project.show(plan.file, 1, `${counted(found)}, listed for the panel`);
+  if (plan.adopted) {
+    const after = plan.changes.find((c) => c.file === plan.panel).text.split('\n');
+    const line = before.split('\n').findIndex((l, i) => l !== after[i]) + 1;
+    project.show(plan.panel, line, `+ ${project.lang === 'go' ? 'discoveredScreens(), discoveredPages(), discoveredWidgets()' : '.discovered()'}  (the panel has what ${plan.file} lists)`);
+  }
+  for (const r of plan.removed) project.show(plan.panel, r.line, `${r.call}  →  ${plan.file}`);
+  for (const m of plan.manual) project.manual(plan.panel, 0, m);
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */

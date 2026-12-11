@@ -75,12 +75,25 @@ Moves the Go module / Rust crate and `@larakit/*` together, one version at a tim
 
 ```bash
 npx larakit make resource Post        # Go admin/resources/post/{resource,table}.go (package post); Rust src/admin/resources/post/{mod,table}.rs
-npx larakit make page Settings          # server file + resources/js/larakit/components/pages/Settings.tsx
-npx larakit make widget RevenueChart    # ComponentWidget + components/widgets/RevenueChart.tsx (--stats: no component)
+npx larakit make page Settings          # admin/pages/settings.go | src/admin/pages/settings.rs + components/pages/Settings.tsx
+npx larakit make widget RevenueChart    # admin/widgets/ | src/admin/widgets/ + components/widgets/RevenueChart.tsx (--stats: no component)
+npx larakit discover       # rewrite the folders' list (admin/discovered.go | src/admin/discovered.rs) after adding files by hand
 npx larakit make page Edit --resource orders --type edit   # resource's own page: pages/edit.go|rs + components/orders/Edit.tsx, added to Pages/.pages
 npx larakit make user      # add who signs in, with Auth
 npx larakit doctor         # check versions, pages, components, plugins, settings, tables and users
 ```
+
+The panel finds what is in its folders by itself: `make` writes there and rewrites the generated list, so it adds
+nothing to the panel file. Go: `admin/resources/<pkg>/resource.go` (`func Resource()`), `admin/pages/*.go` (package
+`pages`, exported funcs returning `*larakit.Page`), `admin/widgets/*.go` (package `widgets`, `*larakit.Widget`) →
+`admin/discovered.go` with `discoveredScreens()`, `discoveredPages()`, `discoveredWidgets()`; the install-made panel
+has `Screens: discoveredScreens(), Pages: discoveredPages(), Dashboard: append([]*larakit.Widget{...}, discoveredWidgets()...)`.
+Rust: modules of `src/admin/resources/` (`pub fn resource()`), `src/admin/pages/` (`pub fn page()`),
+`src/admin/widgets/` (`pub fn widget()`) → generated `mod.rs` files and `src/admin/discovered.rs` (trait `Discovered`,
+`.discovered()` chains `.screen/.page/.widget`); the install-made `src/admin.rs` has `mod discovered; mod pages; mod
+resources; mod widgets;`, `use discovered::Discovered;` and `.discovered()` after `.dashboard(...)`. Never edit the
+generated files; after adding, renaming or removing a file there by hand, run `npx larakit discover`. Resources,
+pages and widgets elsewhere (one-file layout before 0.6.0) stay registered by hand.
 
 ### 3. Minimal `Panel` in Go
 

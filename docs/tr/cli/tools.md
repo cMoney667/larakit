@@ -16,6 +16,8 @@ satırının görebildikleri:
 
 - `@larakit/core` ya da `@larakit/react` eksik ya da <!-- go -->`larakit-go`<!-- /go --><!-- rust -->`larakit` crate'inin<!-- /rust --> sürümünde değil. Aynı olmaları gerekir: mesaj ikisini birlikte taşıyan `npx larakit@latest upgrade` ile biter.
 - Panelin bir sayfası `resources/js/pages/larakit/` içinde eksik ya da `resources/js/app.tsx` `larakit(...)` çağırmıyor.
+- Panelin klasörlerinin listesi onlarla uyuşmuyor, panel listeyi kullanmıyor ya da listenin içerdiği bir şeyi elle de
+  kaydediyor. Bunlar uyarıdır; çoğunu `npx larakit discover` düzeltir. Bkz. [larakit discover](discover.md#denetimler).
 
 Ardından panelin kendi kontrolleri:
 

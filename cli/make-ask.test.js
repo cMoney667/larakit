@@ -87,17 +87,17 @@ test('a name make would refuse is said under the box and asked again', async () 
 test('a file that is there is overwritten only when the answer is yes', async () => {
   const dir = goApp();
   make(dir, 'widget', 'Sales', { stats: true });
-  const file = join(dir, 'admin/sales.go');
-  writeFileSync(file, 'package admin // mine\n');
+  const file = join(dir, 'admin/widgets/sales.go');
+  writeFileSync(file, 'package widgets // mine\n');
 
   const no = await asking(dir, 'widget', 'Sales', { stats: true }, [ENTER]);
   assert.deepEqual(no.made, { unchanged: true });
-  assert.match(no.printed, /Overwrite admin\/sales\.go\?/);
+  assert.match(no.printed, /Overwrite admin\/widgets\/sales\.go\?/);
   assert.match(no.printed, /└ {2}Nothing changed\./);
-  assert.equal(readFileSync(file, 'utf8'), 'package admin // mine\n');
+  assert.equal(readFileSync(file, 'utf8'), 'package widgets // mine\n');
 
   const yes = await asking(dir, 'widget', 'Sales', { stats: true }, ['y', ENTER]);
-  assert.match(yes.made.text, /Created admin\/sales\.go/);
+  assert.match(yes.made.text, /Created admin\/widgets\/sales\.go/);
   assert.match(readFileSync(file, 'utf8'), /larakit\.Stats/);
 });
 
@@ -106,8 +106,8 @@ test('make widget asks how it is drawn', async () => {
   const { made, printed } = await asking(dir, 'widget', 'Visits', {}, [DOWN, ENTER]);
   assert.match(printed, /How is the widget drawn\?/);
   assert.match(printed, /Drawn by your component\s+widgets\/Visits\.tsx/);
-  assert.match(made.text, /Created admin\/visits\.go \(go widget "visits"\)\./);
-  assert.match(readFileSync(join(dir, 'admin/visits.go'), 'utf8'), /larakit\.Stats/);
+  assert.match(made.text, /Created admin\/widgets\/visits\.go \(go widget "visits"\)\.\nListed it in admin\/discovered\.go\./);
+  assert.match(readFileSync(join(dir, 'admin/widgets/visits.go'), 'utf8'), /larakit\.Stats/);
   assert.ok(!existsSync(join(dir, 'resources/js/larakit/components/widgets/Visits.tsx')));
 });
 
@@ -129,7 +129,7 @@ test('a project that is both Go and Rust asks which one', async () => {
   writeFileSync(join(dir, 'Cargo.toml'), '[dependencies]\nlaravel-rust = "0.3"\n');
   const { made, printed } = await asking(dir, 'page', 'About', {}, [DOWN, ENTER]);
   assert.match(printed, /This project is both Go and Rust\. Which one\?/);
-  assert.match(made.text, /Created src\/admin\/about\.rs/);
+  assert.match(made.text, /Created src\/admin\/pages\/about\.rs/);
 });
 
 test('Esc cancels, and nothing changes', async () => {
@@ -146,6 +146,8 @@ test('without a terminal make takes the flags only, with the same errors', async
     /admin\/resources\/nope\/resource\.go is missing\. Make the resource first \(larakit make resource Nope\)/);
   await assert.rejects(makeAsking(dir, 'resource', 'Func', {}, { interactive: false }), /Func can't be a Go resource/);
   make(dir, 'resource', 'Order');
+  assert.match((await makeAsking(dir, 'resource', 'Order', {}, { interactive: false })).text, /is there already\.\nadmin\/discovered\.go lists it already\./);
+  writeFileSync(join(dir, 'admin/resources/order/resource.go'), 'package order // mine\n');
   await assert.rejects(makeAsking(dir, 'resource', 'Order', {}, { interactive: false }),
     /admin\/resources\/order\/resource\.go already exists \(pass --force to overwrite\)\./);
 

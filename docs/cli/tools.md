@@ -16,6 +16,8 @@ line sees:
 
 - `@larakit/core` or `@larakit/react` is missing, or not the version of <!-- go -->`larakit-go`<!-- /go --><!-- rust -->the `larakit` crate<!-- /rust -->. They must be the same: the message ends with `npx larakit@latest upgrade`, which moves both.
 - A page of the panel is missing from `resources/js/pages/larakit/`, or `resources/js/app.tsx` doesn't call `larakit(...)`.
+- The list of the panel's folders doesn't match them, the panel doesn't use it, or registers by hand what it lists
+  too. These are warnings; `npx larakit discover` fixes most of them. See [larakit discover](discover.md#checks).
 
 Then the panel's own checks:
 

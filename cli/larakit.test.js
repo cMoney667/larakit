@@ -28,6 +28,8 @@ const fresh = (change) => {
   return cli(dir, 'test', '--skip', 'go,rust');
 };
 const tsx = (body) => (dir) => writeFileSync(join(dir, 'ui/index.tsx'), body);
+// What make printed, without the box it draws around the lines: one line, with single spaces.
+const flat = (text) => text.replace(/[\s│╮╯╰─]+/g, ' ');
 
 test('a new plugin with a ui folder passes', () => {
   const { code, out } = fresh();
@@ -256,7 +258,9 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
   assert.equal(goRes.code, 0, goRes.out);
   // A resource is a package of its own, named as its folder: the snake_case name without the underscores.
   assert.match(goRes.out, /Created admin\/resources\/blogpost\/resource\.go \(go resource "blog-post"\) and admin\/resources\/blogpost\/table\.go\./);
-  assert.match(goRes.out, /register it in admin\/admin\.go \(Screens\), with its import:[\s│]*import "github\.com\/acme\/shop\/admin\/resources\/blogpost"[\s│]*blogpost\.Resource\(\)/);
+  // It is listed in admin/discovered.go, which the panel larakit install makes names.
+  assert.match(flat(goRes.out), /Listed it in admin\/discovered\.go\. Next: There is no panel in admin\/admin\.go yet: run npx larakit install\./);
+  assert.match(readFileSync(join(goApp, 'admin/discovered.go'), 'utf8'), /"github\.com\/acme\/shop\/admin\/resources\/blogpost"[\s\S]*\t\tblogpost\.Resource\(\),/);
   const goResCode = readFileSync(join(goApp, 'admin/resources/blogpost/resource.go'), 'utf8');
   assert.match(goResCode, /^package blogpost\n/);
   assert.match(goResCode, /"github\.com\/acme\/shop\/models"/);
@@ -265,34 +269,42 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
   assert.match(readFileSync(join(goApp, 'admin/resources/blogpost/table.go'), 'utf8'), /func columns\(\) \[\]larakit\.Column \{\n\treturn \[\]larakit\.Column\{\n\t\tlarakit\.Text\("id", "ID"\)\.Sortable\(\),\n\t\tlarakit\.Text\("name", "Name"\)\.Sortable\(\)\.Searchable\(\),/);
   assert.ok(!existsSync(join(goApp, 'admin/blog_post.go')));
 
-  // A page is a server file and the Inertia component that draws it; --dry-run writes neither.
+  // A page is a file of admin/pages and the Inertia component that draws it; --dry-run writes neither.
   const dry = run(goApp, 'page', 'sales-report', '--dry-run');
   assert.equal(dry.code, 0, dry.out);
-  assert.match(dry.out, /Would create admin\/sales_report\.go .* and resources\/js\/larakit\/components\/pages\/SalesReport\.tsx/);
-  assert.ok(!existsSync(join(goApp, 'admin/sales_report.go')));
+  assert.match(flat(dry.out), /Would create admin\/pages\/sales_report\.go .* and resources\/js\/larakit\/components\/pages\/SalesReport\.tsx\. ✓ Next Would list it in admin\/discovered\.go\./);
+  assert.ok(!existsSync(join(goApp, 'admin/pages')));
   const goPage = run(goApp, 'page', 'sales-report');
   assert.equal(goPage.code, 0, goPage.out);
-  const goPageCode = readFileSync(join(goApp, 'admin/sales_report.go'), 'utf8');
+  const goPageCode = readFileSync(join(goApp, 'admin/pages/sales_report.go'), 'utf8');
+  assert.match(goPageCode, /^package pages\n/);
+  assert.match(goPageCode, /func SalesReport\(\) \*larakit\.Page \{/);
   assert.match(goPageCode, /larakit\.NewPage\("sales-report", "Sales Report"\)/);
   assert.match(goPageCode, /Component\("pages\/SalesReport"\)/);
   assert.match(goPageCode, /Calls\(larakit\.HeaderAction\("hello"/);
+  assert.match(readFileSync(join(goApp, 'admin/discovered.go'), 'utf8'), /\t\tpages\.SalesReport\(\),/);
   const goView = readFileSync(join(goApp, 'resources/js/larakit/components/pages/SalesReport.tsx'), 'utf8');
   assert.match(goView, /export default function SalesReport\(\{ data, run \}: PageProps<Data>\)/);
+  assert.match(goView, /What admin\/pages\/sales_report\.go loads/);
   assert.match(goView, /run\('hello'\)/);
   // The component is never overwritten without --force, even when the server file is gone.
-  rmSync(join(goApp, 'admin/sales_report.go'));
+  rmSync(join(goApp, 'admin/pages/sales_report.go'));
   const viewKept = run(goApp, 'page', 'sales-report');
   assert.equal(viewKept.code, 2, viewKept.out);
   assert.match(viewKept.out, /SalesReport\.tsx already exists/);
 
   const goWidget = run(goApp, 'widget', 'revenue_summary');
   assert.equal(goWidget.code, 0, goWidget.out);
-  assert.match(readFileSync(join(goApp, 'admin/revenue_summary.go'), 'utf8'), /larakit\.ComponentWidget\("revenue-summary", "Revenue Summary", "widgets\/RevenueSummary"/);
+  assert.match(readFileSync(join(goApp, 'admin/widgets/revenue_summary.go'), 'utf8'), /^package widgets\n[\s\S]*larakit\.ComponentWidget\("revenue-summary", "Revenue Summary", "widgets\/RevenueSummary"/);
   assert.match(readFileSync(join(goApp, 'resources/js/larakit/components/widgets/RevenueSummary.tsx'), 'utf8'), /ComponentWidgetProps<Data>/);
   const goStats = run(goApp, 'widget', 'orders_today', '--stats');
   assert.equal(goStats.code, 0, goStats.out);
-  assert.match(readFileSync(join(goApp, 'admin/orders_today.go'), 'utf8'), /larakit\.Stats\("orders-today", "Orders Today"/);
+  assert.match(readFileSync(join(goApp, 'admin/widgets/orders_today.go'), 'utf8'), /larakit\.Stats\("orders-today", "Orders Today"/);
   assert.ok(!existsSync(join(goApp, 'resources/js/larakit/components/widgets/OrdersToday.tsx')));
+  // The sales report page's file is gone, so it is gone from the list too.
+  const goListed = readFileSync(join(goApp, 'admin/discovered.go'), 'utf8');
+  assert.match(goListed, /func discoveredPages\(\) \[\]\*larakit\.Page \{\n\treturn nil\n\}/);
+  assert.match(goListed, /\t\twidgets\.OrdersToday\(\),\n\t\twidgets\.RevenueSummary\(\),\n/);
   assert.equal(run(goApp, 'page', 'Other', '--stats').code, 2);
 
   // Refuses overwrite without --force, overwrites with --force.
@@ -320,9 +332,9 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
 
   const rustRes = run(rustApp, 'resource', 'OrderItem');
   assert.equal(rustRes.code, 0, rustRes.out);
-  assert.match(rustRes.out, /Created src\/admin\/resources\/order_item\/mod\.rs \(rust resource "order-item"\), src\/admin\/resources\/order_item\/table\.rs and src\/admin\/resources\/mod\.rs\./);
-  assert.match(rustRes.out, /add `mod resources;` and register it in src\/admin\.rs:[\s│]*\.screen\(resources::order_item::resource\(\)\)/);
-  assert.equal(readFileSync(join(rustApp, 'src/admin/resources/mod.rs'), 'utf8'), 'pub mod order_item;\n');
+  assert.match(rustRes.out, /Created src\/admin\/resources\/order_item\/mod\.rs \(rust resource "order-item"\) and src\/admin\/resources\/order_item\/table\.rs\./);
+  assert.match(rustRes.out, /Listed it in src\/admin\/discovered\.rs\./);
+  assert.match(readFileSync(join(rustApp, 'src/admin/resources/mod.rs'), 'utf8'), /^\/\/! Code generated by larakit discover\. DO NOT EDIT\.\n[\s\S]*\n\npub mod order_item;\n$/);
   const rustResCode = readFileSync(join(rustApp, 'src/admin/resources/order_item/mod.rs'), 'utf8');
   assert.match(rustResCode, /^mod table;\n/);
   assert.match(rustResCode, /pub fn resource\(\) -> Resource<OrderItem>/);
@@ -334,75 +346,39 @@ test('make scaffolds Go and Rust resources, pages, and widgets with overwrite pr
   assert.equal(rustKeyword.code, 2, rustKeyword.out);
   assert.match(rustKeyword.out, /its module would be named loop, a Rust keyword/);
 
+  // A panel larakit install didn't make is left alone: make says what to add to it.
   const panelPath = join(rustApp, 'src/admin.rs');
-  writeFileSync(panelPath, `//! Admin panel.
+  const custom = `//! Admin panel.
 use larakit::Panel;
 
-// mod analytics;
 pub fn panel() -> Panel {
-    // A nested access check and a string containing a closing parenthesis.
-    Panel::new("Admin )", "/admin", |request| larakit::user_id(request).is_some())
+    Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
         .page(dashboard::page())
 }
-`);
+`;
+  writeFileSync(panelPath, custom);
   const rustPage = run(rustApp, 'page', 'Analytics');
   assert.equal(rustPage.code, 0, rustPage.out);
-  assert.match(readFileSync(join(rustApp, 'src/admin/analytics.rs'), 'utf8'), /pub fn page\(\) -> Page/);
-
-  assert.match(rustPage.out, /Registered in src\/admin\.rs/);
-  const registeredPanel = readFileSync(panelPath, 'utf8');
-  assert.match(registeredPanel, /^\/\/! Admin panel\.\nmod analytics;/);
-  assert.match(registeredPanel, /is_some\(\)\)\n {8}\.page\(analytics::page\(\)\)\n {8}\.page\(dashboard::page\(\)\)/);
-  assert.equal(run(rustApp, 'page', 'Analytics', '--force').code, 0);
-  assert.equal(readFileSync(panelPath, 'utf8'), registeredPanel);
-
-  const settingsPath = join(rustApp, 'src/admin/settings.rs');
+  assert.match(readFileSync(join(rustApp, 'src/admin/pages/analytics.rs'), 'utf8'), /pub fn page\(\) -> Page/);
+  assert.match(readFileSync(join(rustApp, 'src/admin/pages/analytics.rs'), 'utf8'), /\.component\("pages\/Analytics"\)/);
+  assert.match(flat(rustPage.out), /Next: Add to src\/admin\.rs: mod discovered; mod pages; mod resources; mod widgets; use discovered::Discovered; and \.discovered\(\) on the panel, after \.dashboard\(\.\.\.\)\./);
+  assert.equal(readFileSync(panelPath, 'utf8'), custom);
+  assert.match(readFileSync(join(rustApp, 'src/admin/pages/mod.rs'), 'utf8'), /\n\npub mod analytics;\n$/);
+  // A page that is there already, with its pub fn page(), is only listed.
   const settings = 'pub fn page() -> Page { /* custom page */ }\n';
-  writeFileSync(settingsPath, settings);
+  writeFileSync(join(rustApp, 'src/admin/pages/settings.rs'), settings);
   const existingPage = run(rustApp, 'page', 'Settings');
   assert.equal(existingPage.code, 0, existingPage.out);
-  assert.match(existingPage.out, /Registered existing/);
-  assert.match(readFileSync(panelPath, 'utf8'), /\.page\(settings::page\(\)\)/);
-  assert.equal(readFileSync(settingsPath, 'utf8'), settings);
-
-  // A resource goes on the panel as a screen, as a page does, and only once.
-  const rustCustomer = run(rustApp, 'resource', 'Customer');
-  assert.equal(rustCustomer.code, 0, rustCustomer.out);
-  assert.match(rustCustomer.out, /, and listed it in src\/admin\/resources\/mod\.rs\.[\s\S]*Registered in src\/admin\.rs/);
-  assert.equal(readFileSync(join(rustApp, 'src/admin/resources/mod.rs'), 'utf8'), 'pub mod customer;\npub mod order_item;\n');
-  const withCustomer = readFileSync(panelPath, 'utf8');
-  assert.match(withCustomer, /^\/\/! Admin panel\.\nmod resources;/);
-  assert.match(withCustomer, /is_some\(\)\)\n {8}\.screen\(resources::customer::resource\(\)\)\n/);
-  const again = run(rustApp, 'resource', 'Customer');
-  assert.equal(again.code, 0, again.out);
-  assert.match(again.out, /Already registered/);
-  assert.equal(readFileSync(panelPath, 'utf8'), withCustomer);
-
-  writeFileSync(panelPath, 'pub fn panel() -> Panel { custom_panel() }\n');
-  const fallback = run(rustApp, 'page', 'Help');
-  assert.equal(fallback.code, 0, fallback.out);
-  assert.match(fallback.out, /add `mod help;`/);
-  assert.equal(readFileSync(panelPath, 'utf8'), 'pub fn panel() -> Panel { custom_panel() }\n');
+  assert.match(flat(existingPage.out), /src\/admin\/pages\/settings\.rs is there already\. ✓ Next Listed it in src\/admin\/discovered\.rs\./);
+  assert.equal(readFileSync(join(rustApp, 'src/admin/pages/settings.rs'), 'utf8'), settings);
 
   const rustWidget = run(rustApp, 'widget', 'DailyStats');
   assert.equal(rustWidget.code, 0, rustWidget.out);
-  assert.match(readFileSync(join(rustApp, 'src/admin/daily_stats.rs'), 'utf8'), /pub fn widget\(\) -> Widget/);
-  assert.match(readFileSync(join(rustApp, 'src/admin/daily_stats.rs'), 'utf8'), /component_widget\("daily-stats", "Daily Stats", "widgets\/DailyStats"/);
-  assert.match(rustWidget.out, /\.dashboard\(\[daily_stats::widget\(\)\]\)/);
-
-  // A widget goes on the dashboard of the panel that larakit install made: into its list, or a new one.
-  writeFileSync(panelPath, `pub fn panel() -> Panel {
-    Panel::new("Admin", "/admin", |_| true)
-        .dashboard([sales::widget()])
-}
-`);
-  assert.equal(run(rustApp, 'widget', 'Visits').code, 0);
-  assert.match(readFileSync(panelPath, 'utf8'), /^mod visits;\n\npub fn panel/);
-  assert.match(readFileSync(panelPath, 'utf8'), /\.dashboard\(\[sales::widget\(\), visits::widget\(\)\]\)/);
-  writeFileSync(panelPath, 'pub fn panel() -> Panel {\n    Panel::new("Admin", "/admin", |_| true)\n}\n');
-  assert.equal(run(rustApp, 'widget', 'Visits', '--force').code, 0);
-  assert.match(readFileSync(panelPath, 'utf8'), /\| true\)\n {8}\.dashboard\(\[visits::widget\(\)\]\)\n\}/);
-  assert.match(readFileSync(join(rustApp, 'src/admin/analytics.rs'), 'utf8'), /\.component\("pages\/Analytics"\)/);
+  assert.match(readFileSync(join(rustApp, 'src/admin/widgets/daily_stats.rs'), 'utf8'), /pub fn widget\(\) -> Widget/);
+  assert.match(readFileSync(join(rustApp, 'src/admin/widgets/daily_stats.rs'), 'utf8'), /component_widget\("daily-stats", "Daily Stats", "widgets\/DailyStats"/);
+  assert.match(readFileSync(join(rustApp, 'resources/js/larakit/components/widgets/DailyStats.tsx'), 'utf8'), /What src\/admin\/widgets\/daily_stats\.rs loads/);
+  const rustListed = readFileSync(join(rustApp, 'src/admin/discovered.rs'), 'utf8');
+  assert.match(rustListed, /self\.screen\(resources::order_item::resource\(\)\)\n {12}\.page\(pages::analytics::page\(\)\)\n {12}\.page\(pages::settings::page\(\)\)\n {12}\.widget\(widgets::daily_stats::widget\(\)\)\n/);
   assert.ok(existsSync(join(rustApp, 'resources/js/larakit/components/pages/Analytics.tsx')));
 
   // Explicit --lang overrides auto-detection in a neutral directory.
@@ -410,7 +386,7 @@ pub fn panel() -> Panel {
   mkdirSync(neutral);
   assert.equal(run(neutral, 'page', 'About').code, 2);
   assert.equal(run(neutral, 'page', 'About', '--lang', 'rust').code, 0);
-  assert.ok(existsSync(join(neutral, 'src/admin/about.rs')));
+  assert.ok(existsSync(join(neutral, 'src/admin/pages/about.rs')));
 });
 
 // A resource made in one file, admin/orders.go or src/admin/orders.rs, as make resource did before resources had folders.

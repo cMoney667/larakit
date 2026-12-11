@@ -198,12 +198,12 @@ func Posts() *larakit.Resource[models.Post] {
 Bir sütunun anahtarı gösterilecek alanı adlandırır; `user.name`, `User` ilişkisini izler. Larakit bir sayfanın
 bütün yazarlarını tek seferde yükler; böylece bir sayfa, kaç satırı olursa olsun aynı birkaç sorguyu çalıştırır.
 
-Ardından ekranı panele ekleyin. `admin/admin.go` içinde, `Auth` satırının altına bir `Screens` satırı ekleyin:
+Ardından ekranı panele ekleyin. `admin/admin.go` içinde `Screens` satırını değiştirin: panelde `admin/resources`
+içindeki kaynaklar zaten var (bkz. [larakit discover](../cli/discover.md)) ve `Posts()` onların önüne gelir:
 
 ```go fragment
 // admin/admin.go, in Panel()
-Auth:    larakit.Auth[models.User](),
-Screens: []larakit.Screen{Posts()},
+Screens: append([]larakit.Screen{Posts()}, discoveredScreens()...),
 ```
 <!-- /go -->
 <!-- rust -->
@@ -693,19 +693,21 @@ npx larakit make resource Category
 <!-- go -->
 Kaynağı kendine ait bir klasöre, `category` paketine yazar: `admin/resources/category/resource.go` dosyasında
 `category` adında bir ekran olan `Resource()` fonksiyonu, `admin/resources/category/table.go` dosyasında da ID ve Name
-sütunları vardır. Ayrıca `admin/admin.go` içine paketin import'unu ekler ve `Screens` listesine `category.Resource()`
-ekler. Yeniden yüklemeden önce sütunları modelde olanlarla değiştirin: bir sütunun anahtarı modelde yoksa panel
-uygulamayı durdurur.
+sütunları vardır. `admin/admin.go` değişmez: komut `category.Resource()`'u, `discoveredScreens()` fonksiyonunu panelin
+`Screens` alanında tuttuğu `admin/discovered.go` içinde listeler. Yeniden yüklemeden önce sütunları modelde
+olanlarla değiştirin: bir sütunun anahtarı modelde yoksa panel uygulamayı durdurur.
 <!-- /go -->
 <!-- rust -->
 Kaynağı kendine ait bir klasöre, `resources::category` modülüne yazar: `src/admin/resources/category/mod.rs`
 dosyasında `category` adında bir ekran olan `resource()` fonksiyonu, `src/admin/resources/category/table.rs`
-dosyasında da ID sütunu vardır. `src/admin/resources/mod.rs` onu `pub mod category;` ile listeler, `src/admin.rs`
-dosyasına da iki satır eklenir: en üste `mod resources;` ve panele `.screen(resources::category::resource())`.
+dosyasında da ID sütunu vardır. `src/admin.rs` değişmez: komut onu `src/admin/resources/mod.rs` içinde
+`pub mod category;` ile, panelin `.discovered()` ile eklediği `src/admin/discovered.rs` içinde de
+`.screen(resources::category::resource())` ile listeler.
 <!-- /rust -->
 
-Bu rehber yazıları tek dosyada tuttu; bu da aynı şekilde çalışır. Kaynak büyüdükçe klasör, tabloya ve kaynağın kendi
-sayfalarına kendi dosyalarını verir.
+Bu rehber yazıları tek dosyada, elle kaydederek tuttu; bu da aynı şekilde çalışır. Kaynak büyüdükçe klasör, tabloya ve
+kaynağın kendi sayfalarına kendi dosyalarını verir; panel de onu kendine ait bir satır olmadan bulur. Klasöre elle ya
+da bir AI agent'ının yazdığı bir kaynak `npx larakit discover` ile listeye girer.
 
 Model ve migration'ı yine 1. ve 2. adımlardaki gibi sizin yazmanız gerekir. Bkz. [make](../cli/make.md).
 

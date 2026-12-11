@@ -197,12 +197,12 @@ func Posts() *larakit.Resource[models.Post] {
 A column's key names the field to show, and `user.name` follows the `User` relation. Larakit loads the authors of
 a whole page at once, so a page takes the same few queries however many rows it has.
 
-Then add the screen to the panel. In `admin/admin.go`, add a `Screens` line under the `Auth` line:
+Then add the screen to the panel. In `admin/admin.go`, change the `Screens` line: the panel has the resources of
+`admin/resources` already (see [larakit discover](../cli/discover.md)), and `Posts()` goes in front of them:
 
 ```go fragment
 // admin/admin.go, in Panel()
-Auth:    larakit.Auth[models.User](),
-Screens: []larakit.Screen{Posts()},
+Screens: append([]larakit.Screen{Posts()}, discoveredScreens()...),
 ```
 <!-- /go -->
 <!-- rust -->
@@ -687,19 +687,21 @@ npx larakit make resource Category
 
 <!-- go -->
 It writes the resource in a folder of its own, the package `category`: `admin/resources/category/resource.go` has a
-function `Resource()`, a screen named `category`, and `admin/resources/category/table.go` its ID and Name columns. It
-also adds the package's import and `category.Resource()` to `Screens` in `admin/admin.go`. Change the columns to ones
-the model has before you reload: the panel stops the application when a column's key isn't on the model.
+function `Resource()`, a screen named `category`, and `admin/resources/category/table.go` its ID and Name columns.
+`admin/admin.go` doesn't change: the command lists `category.Resource()` in `admin/discovered.go`, whose
+`discoveredScreens()` the panel has in `Screens`. Change the columns to ones the model has before you reload: the
+panel stops the application when a column's key isn't on the model.
 <!-- /go -->
 <!-- rust -->
 It writes the resource in a folder of its own, the module `resources::category`: `src/admin/resources/category/mod.rs`
 has a function `resource()`, a screen named `category`, and `src/admin/resources/category/table.rs` its ID column.
-`src/admin/resources/mod.rs` lists it with `pub mod category;`, and `src/admin.rs` gets two lines: `mod resources;` at
-the top and `.screen(resources::category::resource())` on the panel.
+`src/admin.rs` doesn't change: the command lists it in `src/admin/resources/mod.rs` with `pub mod category;`, and in
+`src/admin/discovered.rs` with `.screen(resources::category::resource())`, which the panel's `.discovered()` adds.
 <!-- /rust -->
 
-This guide kept the posts in one file, which works just as well. The folder gives the table and the resource's own
-pages files of their own as the resource grows.
+This guide kept the posts in one file, registered by hand, which works just as well. The folder gives the table and
+the resource's own pages files of their own as the resource grows, and the panel finds it with no line of its own.
+A resource you write into the folder by hand, or an AI agent does, joins the list with `npx larakit discover`.
 
 The model and its migration are still yours to write, as in steps 1 and 2. See [make](../cli/make.md).
 
