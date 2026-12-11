@@ -23,12 +23,12 @@ export type ResourcePageName = 'list' | 'create' | 'edit' | 'view';
  * Larakit's routes, so Default's form saves as it always does.
  *
  * ```tsx
- * export default function Edit({ record, Default, run }: ResourcePageProps) {
- *   return <><p>Order {record?.id}</p><Default /><button onClick={() => run('ship', record?.id)}>Ship</button></>;
+ * export default function Edit({ record, data, Default, run }: ResourcePageProps<FormRecord, { words: number }>) {
+ *   return <><p>Order {record?.id}, {data.words} words</p><Default /><button onClick={() => run('ship', record?.id)}>Ship</button></>;
  * }
  * ```
  */
-export type ResourcePageProps<R = FormRecord> = {
+export type ResourcePageProps<R = FormRecord, T = Record<string, unknown>> = {
   /** Which page this is. */
   page: ResourcePageName;
   /** The resource's definition: its columns, fields, actions and the rest. */
@@ -41,6 +41,11 @@ export type ResourcePageProps<R = FormRecord> = {
   id: string | null;
   /** The record on edit and view, with its values, version and what the visitor may do. */
   record?: R;
+  /**
+   * What the page's loader answered, `Load` (Go) or `load` (Rust) on the page, `{}` when it has none. It comes with
+   * the page, so the server draws it too.
+   */
+  data: T;
   /** Inertia's field errors after a save that failed. */
   errors: IndexProps['errors'];
   /** Where the panel lives, such as /admin. */
@@ -54,7 +59,7 @@ export type ResourcePageProps<R = FormRecord> = {
    * fills its form when the action says so, shows its message and loads the page again.
    */
   run: (action: string, id?: string | null) => Promise<void>;
-  /** Loads the page's props again. */
+  /** Loads the page's props again, data with them. */
   reload: () => void;
 };
 
@@ -123,7 +128,7 @@ function OwnPage({ name, page, props, id, path, resource }: {
         <Guard fallback={problem}>
           <Suspense fallback={null}>
             <Drawn page={page} screen={props.screen} table={props.table} query={props.query} id={id}
-              record={props.modal && props.modal.mode !== 'create' ? props.modal.record : undefined} errors={props.errors ?? {}}
+              record={props.modal && props.modal.mode !== 'create' ? props.modal.record : undefined} data={props.data ?? {}} errors={props.errors ?? {}}
               path={path} href={href} Default={Default} run={run} reload={reload} />
           </Suspense>
         </Guard>

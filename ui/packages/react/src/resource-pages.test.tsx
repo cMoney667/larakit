@@ -21,6 +21,7 @@ function Edit(props: ResourcePageProps) {
   return (
     <div data-test="edit">
       <p>Order {record?.id}</p>
+      <p>{String((props.data as { words?: number }).words ?? 'no')} words</p>
       <Default />
       <button type="button" onClick={() => void run('ship', record?.id)}>Ship it</button>
     </div>
@@ -83,6 +84,24 @@ describe("a resource's page that the application's component draws", () => {
     await createInertiaApp({ page: { component: 'larakit/Resource/Index', props: props({ edit: 'orders/Edit' }, editing), url: '/admin/orders/7/edit', version: '1', flash: {} } as never, resolve: () => ResourceIndex as never, setup: ({ App, props }) => { html = renderToString(<App {...props} />); } });
     expect(html).toContain('data-test="edit"');
     expect(html).toContain('value="ORD-7"');
+  });
+
+  it("gets what the page's loader answered as data, and {} without a loader", async () => {
+    larakit({ components });
+    await open({ ...props({ edit: 'orders/Edit' }, editing), data: { words: 3 } }, '/admin/orders/7/edit');
+    expect(got!.data).toEqual({ words: 3 });
+    expect(view.getByText('3 words')).toBeTruthy();
+    cleanup();
+    await open(props({ list: 'orders/List' }));
+    expect(got!.data).toEqual({});
+  });
+
+  it("draws the loader's data on the server too", async () => {
+    larakit({ components });
+    let html = '';
+    const p = { ...props({ edit: 'orders/Edit' }, editing), data: { words: 3 } };
+    await createInertiaApp({ page: { component: 'larakit/Resource/Index', props: p, url: '/admin/orders/7/edit', version: '1', flash: {} } as never, resolve: () => ResourceIndex as never, setup: ({ App, props }) => { html = renderToString(<App {...props} />); } });
+    expect(html).toContain('<p>3<!-- --> words</p>');
   });
 
   it("runs a record's action at its address and loads the page again", async () => {

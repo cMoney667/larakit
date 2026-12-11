@@ -67,6 +67,10 @@
           "description": "Where the panel lives, such as /admin.",
           "type": "string"
         },
+        "data": {
+          "description": "For a resource's own page with a loader (Go: the page's Load; Rust: its load): what the loader answered for the page being shown, which the application's component draws. Absent when that page has no loader. A partial reload of data runs only the loader.",
+          "type": "object"
+        },
         "errors": {
           "$ref": "#/$defs/errors"
         }

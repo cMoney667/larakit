@@ -24,6 +24,8 @@ export type IndexProps = {
   modal?: Modal;
   /** Where the panel lives, such as /admin. */
   path?: string;
+  /** For a resource's own page with a loader (Go: the page's Load; Rust: its load): what the loader answered for the page being shown, which the application's component draws. Absent when that page has no loader. A partial reload of data runs only the loader. */
+  data?: Record<string, unknown>;
   errors: Errors;
 };
 
