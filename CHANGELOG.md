@@ -48,7 +48,6 @@ Thanks to @cMoney667 for reporting #43 and #45 and for fixing them in #44 and #4
   `install`, why `@latest`, and what each step does. The move from 0.4 to 0.5 is a section of it.
 - The examples of the CLI's output show its current look, from real runs on the Laravel Go and Rust starters.
 
-||||||| parent of 3dacbe3 (Let the panel order the menu's group headings)
 ## 0.5.3 (2026-12-09)
 
 Larakit moves to Laravel Go and Laravel Rust 0.3. Upgrade Laravel first (ask your agent to use Laravel's upgrade
