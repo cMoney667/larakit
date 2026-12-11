@@ -59,6 +59,9 @@ and the line. Before it writes, it shows each change as file:line with the old a
 
 The [Upgrade guide](../introduction/upgrading.md) shows the run itself, and what to run when.
 
+When the project has resources, pages or widgets in the panel's folders, the upgrade also writes their list again, as
+[larakit discover](discover.md) does, and makes a panel that `larakit install` made use it.
+
 From 0.4 to 0.5 it changes:
 
 <!-- go -->

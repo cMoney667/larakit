@@ -60,6 +60,9 @@ uyarır.
 
 Çalıştırmanın kendisini ve neyin ne zaman çalıştırılacağını [Yükseltme rehberi](../introduction/upgrading.md) gösterir.
 
+Projenin panel klasörlerinde kaynakları, sayfaları ya da widget'ları varsa yükseltme, [larakit discover](discover.md)
+gibi, onların listesini de yeniden yazar ve `larakit install`'un oluşturduğu bir paneli onu kullanmaya geçirir.
+
 0.4'ten 0.5'e şunları değiştirir:
 
 <!-- go -->

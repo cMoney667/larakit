@@ -6,6 +6,17 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Added
 
+- A resource that edits but never creates: Go `Resource.Creatable(false)`, Rust `Resource::creatable(false)`. Its
+  table has no New button (`canCreate` is false for everyone), the Roles screen lists no `{screen}.create`, and the
+  create page, saving a new record and the import answer 404, as an unknown address of the panel does. Editing works
+  as before, also for the resource of a relation manager. The panel doesn't start when such a resource also has
+  `AllowCreate` / `allow_create`, a create page or an import. `Creatable(true)` is the default.
+- Go: a form's `fill` may be `nil` (#34): `Form[models.PostInput](nil, ...)` copies each field of the input to the
+  model's field of the same name, after validation, on create and edit. The two fields have the same type, or one is a
+  pointer to the other's (a `nil` pointer copies the zero value). The panel doesn't start when a field of the input
+  has no field of the same name and type in the model, or is for a relationship or a password; the error says to write
+  `fill`. When `fill` is given, `larakit:doctor` calls it once with every field of the input set and warns about each
+  one it leaves out, such as `larakit: posts: fill never copies PostInput.Slug to Post.Slug`.
 - The order of the menu's group headings (#48): Go `Panel.MenuGroups`, Rust `Panel::menu_groups`, such as
   `["Dashboards", "User management"]`. A group of pages can now come before a group of screens. The groups it doesn't
   list come after, in the order of their first entry, and entries without a group stay first. The panel check refuses
@@ -31,20 +42,47 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   tenancy and who may see it. The component gets the answer as `data`, typed by the second parameter of
   `ResourcePageProps<R, T>`, and the server draws it too. The panel check refuses a page given twice, and in Rust a
   loader that takes a record on a page without one, or none on a page with one.
+- The panel finds its resources, pages and widgets by itself (#22). What is in Go `admin/resources/<name>/`,
+  `admin/pages/` and `admin/widgets/`, Rust `src/admin/resources/`, `src/admin/pages/` and `src/admin/widgets/`, is
+  listed in one generated file, Go `admin/discovered.go` (`discoveredScreens()`, `discoveredPages()`,
+  `discoveredWidgets()`), Rust `src/admin/discovered.rs` with the folders' `mod.rs` (`.discovered()` on the panel),
+  which the panel names once. `npx larakit install` writes the panel that way, and `npx larakit discover` writes the
+  list again after files are added by hand. On a panel that `install` made before, it adds the list and takes out what
+  the list has; for another panel file it prints the lines to add. `npx larakit upgrade` does the same, and
+  `npx larakit doctor` warns when the list doesn't match the folders, the panel doesn't use it, or registers by hand
+  what it has. Resources, pages and widgets elsewhere stay registered by hand.
+- Rust: `Panel::widget(widget)` adds a widget to the end of the dashboard, after those of `Panel::dashboard`.
+- `RecordForm` from `@larakit/react` takes `only`, a list of field keys, to draw just those fields of a record's form
+  on a page of your own. The other fields keep their values and are saved as they were.
 
 ### Changed
 
+- `npx larakit make` adds nothing to the panel file any more: it writes into the panel's folders and writes the list
+  again (#22). `make page` writes Go `admin/pages/<name>.go` in package `pages`, Rust `src/admin/pages/<name>.rs`;
+  `make widget` writes Go `admin/widgets/<name>.go` in package `widgets`, Rust `src/admin/widgets/<name>.rs`, where
+  they were one file in `admin/` or `src/admin/` before. Pages and widgets made before keep working, registered by
+  hand.
 - Go: a column's label is in the field `Column.Text` (still `"label"` in JSON), so that `Column.Label(...)` can set
   it (#32). Code that read or set the `Column.Label` field uses `Text` now; columns made with `Text`, `Badge` and the
   other functions need no change.
 - `npx larakit make resource` writes a resource in a folder of its own (#24): Go `admin/resources/<name>/resource.go`
-  and `table.go`, a package named as the folder (`BlogPost` is `blogpost`), registered with its import and
-  `blogpost.Resource()`; Rust `src/admin/resources/<name>/mod.rs` and `table.rs` with a shared
-  `src/admin/resources/mod.rs`, registered with `mod resources;` and `.screen(resources::blog_post::resource())`. A
+  and `table.go`, a package named as the folder (`BlogPost` is `blogpost`); Rust `src/admin/resources/<name>/mod.rs`
+  and `table.rs`. The panel finds it there (#22). A
   name that can't be a package or module is refused with one that can, such as `FuncItem`. A resource made before in
   one file keeps working, and `make resource` only registers it. `make page --resource` writes the page in the
   resource's `pages/` folder and adds it to `Pages` or `.pages`; for a resource in one file it names the component
   with `PageComponent` or `.page_component` as before.
+- `npx larakit make resource` reads the model and writes the table and the form from its fields (#23), with no
+  build: the model `--model` names, else the one with the resource's name or its singular, from Go `models/` or Rust
+  `src/models.rs` and `src/models/`. In a terminal it asks which model; without one, a model it doesn't find is an
+  error naming those it found. The table has a column for each field, in the model's order: text searchable, numbers
+  and times sortable, yes or no as an icon, and a belongs-to key as the related row's name (Rust
+  `TextColumn::computed`, loaded with `.with(...)`); hidden fields and other relationships are left out. A new
+  `form.go` or `form.rs` has a field for each field people fill in (a select of the related model for a belongs-to),
+  and the input: the model's `PostInput` when there is one, else an `Input` it writes with the required fields. Go
+  copies the input with a `nil` fill when it can (#34), else writes `fill`; Rust writes `create_post` and
+  `update_post` with `create!` and `update!`. A model that hides a column a new record needs, such as a user's
+  password, gets no form, and the command says so.
 - In a terminal, `npx larakit make` asks for what is missing instead of failing: the name (asked again when it
   can't be a package or module), where a page goes (a page of its own, or one of the resources it finds) and which of
   a resource's pages, how a widget is drawn, the language of a project that is both, whether to overwrite a file or

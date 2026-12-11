@@ -215,6 +215,47 @@ Input'taki bir alan kendi adını ya da `#[serde(rename)]`'in verdiği adı kar�
 <!-- /rust -->
 Kimsenin değiştiremediği bir alanın, örneğin iki formda da kilitli olanın, input'ta karşılığı olması gerekmez.
 
+<!-- go -->
+Input'un her alanı modelde aynı adlı alana gidiyorsa `fill` `nil` olabilir. Larakit o zaman doğrulamadan sonra, iki
+formda da, input'un her alanını modelde sütunu alanın `json` adı olan alana kopyalar (`"slug"`, `Slug`'a gider);
+`json` etiketi yoksa Go adından çıkan sütuna. İki alanın tipi aynıdır ya da biri ötekinin pointer'ıdır: `nil` bir
+pointer sıfır değeri kopyalar.
+<!-- /go -->
+
+```go
+// admin/categories.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+
+	"app/models"
+)
+
+// Categories kategorilerin ekranıdır. Formu fill istemez: CategoryInput'un Name ve Slug alanları kategorinin Name ve
+// Slug alanlarına gider.
+func Categories() *larakit.Resource[models.Category] {
+	categories := larakit.For[models.Category]("categories", "Categories").Columns(larakit.Text("name", "Name"))
+	return categories.Form[models.CategoryInput](nil,
+		larakit.TextInput("name", "Name").Required(),
+		larakit.TextInput("slug", "Slug").Required(),
+	)
+}
+```
+
+<!-- go -->
+Input'un bir alanının modelde aynı ad ve tipte bir karşılığı yoksa ya da alan bir ilişki veya parola içinse panel
+açılmaz; hata `fill` yazmanızı söyler. Bir kopyadan fazlası gerektiğinde, yukarıdaki `fillPost` gibi onu yazın:
+`larakit.Related` ile kurulan bir [çoka çok select](selects/relations.md#oka-ok), hash'lenecek bir parola ya da
+başka değerlerden üretilen bir değer.
+
+Panel açılırken `fill`'i hiçbir şey denetlemez, bu yüzden onun atladığı bir alan hiç kaydedilmez. `larakit:doctor`
+onu input'un her alanı dolu olarak bir kez çağırır ve modeldeki aynı adlı alanı boş kalan her input alanı için uyarır:
+`larakit: posts: fill never copies PostInput.Slug to Post.Slug`. Bu bir uyarıdır, çünkü bir alan bilerek dışarıda
+bırakılmış olabilir. Orada panik yapan bir `fill` de bildirilir. Bu yüzden `fill`'in yan etkisi olmamalıdır: yalnızca
+kopyalar ve hata veremez.
+<!-- /go -->
+
 Bir alanın "zorunlu", en fazla uzunluk ya da en küçük değer gibi seçenekleri yalnızca tarayıcıda işe yarar. Alanı
 işaretler ve form gönderilmeden önce bariz hataları yakalarlar, ama herkes tarayıcı olmadan da istek gönderebilir.
 Neyin geçerli olduğuna sizin kurallarınız karar verir.

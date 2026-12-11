@@ -57,6 +57,13 @@ The table's state is in the query string: `?tab=published&search=release&sort=-p
 Dashboard links give the part after the panel path (`posts?filter.status=draft`). An unknown tab/filter/value is refused; an unsortable sort is left out.
 Rows, actions, inline edits, reorder, CSV and relation managers use JSON under `/admin/api/posts/...`.
 
+### Edit-only resources (`Creatable(false)` / `.creatable(false)`)
+A resource with a form creates by default (`Creatable(true)` / `.creatable(true)`; per request `AllowCreate(func(ctx) bool)` / `.allow_create(|request| bool)`).
+`(*Resource[T]).Creatable(false)` (Go) / `Resource::creatable(false)` (Rust) keeps the form for editing only:
+- `canCreate` is `false` for everyone (no New button), `{screen}.create` is left out of `Permissions()` / `.permissions()` (Roles screen), also for a relation manager's child resource.
+- `GET /admin/{screen}/create`, the Inertia `POST /admin/{screen}` and `POST /admin/api/{screen}` (and a relation manager's `POST .../relations/{rel}`) answer `404`; `/import` too. Editing is unchanged.
+- Start-up errors: with `AllowCreate` → `larakit: {screen}: it is not creatable, so AllowCreate has nothing to decide` (Rust: `allow_create`); with a create page (`CreatePage` in `Pages(...)`, deprecated `PageComponent("create", ...)`; Rust `ResourcePage::create` in `.pages([...])`, deprecated `.page_component("create", ...)`) → `larakit: {screen}: page create: the resource is not creatable`; with `Importable` → `larakit: {screen}: it is not creatable, so it can't be Importable` (Rust: `importable`).
+
 ---
 
 ## 2. Columns & Formatting
@@ -233,7 +240,7 @@ posts
 ## 7. CSV Export & Import
 
 - **Export:** `.Exportable()` (Go) / `.exportable()` (Rust) streams RFC-4180 UTF-8 CSV (BOM + formula-injection protection, up to 5000 rows, respects active search/filters/tab/selected IDs/visible columns).
-- **Import:** `.Importable(columns, callback)` (Go) / `.importable(columns, callback)` (Rust) accepts multipart CSV up to 10 MB / 5000 rows (requires `{screen}.create`).
+- **Import:** `.Importable(columns, callback)` (Go) / `.importable(columns, callback)` (Rust) accepts multipart CSV up to 10 MB / 5000 rows (requires `{screen}.create`, so not with `Creatable(false)` / `.creatable(false)`).
 
 ```go
 // Go

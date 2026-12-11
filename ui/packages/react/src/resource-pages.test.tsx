@@ -9,6 +9,7 @@ import type { IndexProps } from '@larakit/core';
 import { larakit } from './components';
 import { panel, screen } from './fixtures';
 import { ResourceIndex } from './pages';
+import { RecordForm } from './blocks';
 import type { ResourcePageProps } from './ResourceIndex';
 
 afterEach(() => { cleanup(); larakit({}); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -134,5 +135,27 @@ describe("a resource's page that the application's component draws", () => {
   it('says which file is missing', async () => {
     await open(props({ edit: 'orders/Nope' }, editing), '/admin/orders/7/edit');
     expect(document.querySelector('[data-lk="missing-component"]')?.textContent).toContain('resources/js/larakit/components/orders/Nope.tsx');
+  });
+});
+
+describe("RecordForm's only", () => {
+  function Short(props: ResourcePageProps) {
+    return <RecordForm resource={props.screen} layout="page" id={props.id} only={['number']} close={() => {}} record={props.record as never} />;
+  }
+
+  it('draws only those fields, and saves the others as they were', async () => {
+    larakit({ components: { './larakit/components/orders/Short.tsx': { default: Short } } });
+    const p = props({ edit: 'orders/Short' }, { mode: 'edit', record: { id: '7', version: 'v1', values: { number: 'ORD-7', note: 'keep me' }, cells: {}, can: { update: true, actions: [] } } } as never);
+    p.screen.fields.push({ key: 'note', label: 'Note', type: 'text' } as never);
+    p.screen.form!.items.push({ field: 'note' } as never);
+    const sent: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => { sent.push(JSON.parse(String(init?.body ?? '{}'))); return json(200, { id: '7', version: 'v2', values: { number: 'ORD-8', note: 'keep me' } }); }));
+    await open(p, '/admin/orders/7/edit');
+    const number = document.querySelector('[data-lk="own-page"] #f-number') as HTMLInputElement;
+    expect(number.value).toBe('ORD-7');
+    expect(document.querySelector('[data-lk="own-page"] #f-note')).toBeNull();
+    fireEvent.change(number, { target: { value: 'ORD-8' } });
+    await act(async () => { fireEvent.submit(number.closest('form')!); });
+    expect(sent.at(-1)).toMatchObject({ number: 'ORD-8', note: 'keep me' });
   });
 });

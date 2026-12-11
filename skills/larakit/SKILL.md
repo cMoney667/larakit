@@ -74,13 +74,26 @@ Moves the Go module / Rust crate and `@larakit/*` together, one version at a tim
 ### 2. Scaffold screens, pages, or widgets
 
 ```bash
-npx larakit make resource Post        # Go admin/resources/post/{resource,table}.go (package post); Rust src/admin/resources/post/{mod,table}.rs
-npx larakit make page Settings          # server file + resources/js/larakit/components/pages/Settings.tsx
-npx larakit make widget RevenueChart    # ComponentWidget + components/widgets/RevenueChart.tsx (--stats: no component)
+npx larakit make resource Post        # from models.Post's fields: Go admin/resources/post/{resource,table,form}.go (package post); Rust src/admin/resources/post/{mod,table,form}.rs
+npx larakit make page Settings          # admin/pages/settings.go | src/admin/pages/settings.rs + components/pages/Settings.tsx
+npx larakit make widget RevenueChart    # admin/widgets/ | src/admin/widgets/ + components/widgets/RevenueChart.tsx (--stats: no component)
+npx larakit discover       # rewrite the folders' list (admin/discovered.go | src/admin/discovered.rs) after adding files by hand
 npx larakit make page Edit --resource orders --type edit   # resource's own page: pages/edit.go|rs + components/orders/Edit.tsx, added to Pages/.pages
 npx larakit make user      # add who signs in, with Auth
 npx larakit doctor         # check versions, pages, components, plugins, settings, tables and users
 ```
+
+The panel finds what is in its folders by itself: `make` writes there and rewrites the generated list, so it adds
+nothing to the panel file. Go: `admin/resources/<pkg>/resource.go` (`func Resource()`), `admin/pages/*.go` (package
+`pages`, exported funcs returning `*larakit.Page`), `admin/widgets/*.go` (package `widgets`, `*larakit.Widget`) →
+`admin/discovered.go` with `discoveredScreens()`, `discoveredPages()`, `discoveredWidgets()`; the install-made panel
+has `Screens: discoveredScreens(), Pages: discoveredPages(), Dashboard: append([]*larakit.Widget{...}, discoveredWidgets()...)`.
+Rust: modules of `src/admin/resources/` (`pub fn resource()`), `src/admin/pages/` (`pub fn page()`),
+`src/admin/widgets/` (`pub fn widget()`) → generated `mod.rs` files and `src/admin/discovered.rs` (trait `Discovered`,
+`.discovered()` chains `.screen/.page/.widget`); the install-made `src/admin.rs` has `mod discovered; mod pages; mod
+resources; mod widgets;`, `use discovered::Discovered;` and `.discovered()` after `.dashboard(...)`. Never edit the
+generated files; after adding, renaming or removing a file there by hand, run `npx larakit discover`. Resources,
+pages and widgets elsewhere (one-file layout before 0.6.0) stay registered by hand.
 
 ### 3. Minimal `Panel` in Go
 
@@ -144,7 +157,7 @@ Larakit enforces defense-in-depth on the server — UI hiding (`VisibleWhen`, `A
    - No default Content-Security-Policy: `DefaultCSP` (Go) / `larakit::CSP` (Rust) are gone. The pages are drawn by the app's root view + Vite bundle, so the policy is the app's. Opt in with `Panel.CSP` (Go) / `.csp(policy)` (Rust): then every panel answer carries it. A policy set by the app's own middleware (e.g. a Vite nonce policy via `vite.WithCSPNonce` / `view::use_csp_nonce`) wins. `"-"` has no special meaning any more.
    - `larakit:doctor` warns in production when `Panel.CSP` / `.csp(...)` is empty; it can't see a policy set by middleware or a proxy. The recommended policy for a built Vite + Inertia + SSR app, and a nonce policy that also works with Vite's dev server, are at https://larakit.com/docs/latest/go/advanced/security (or `/rust/advanced/security`).
 3. **Layered Server Authorization:**
-   - Panel gate (`Panel.Can` / `Panel.Roles`) checks named permissions (`posts.view`, `posts.create`, `posts.update`, `posts.action.publish`, `topbar.action.sync`, `hook.action.purge`, `widget.overview`, `page.settings`, `notifications`) **before** resource/action/field callbacks (`AllowView`, `AllowViewRecord`, `AllowCreate`, `AllowUpdate`, `AllowDelete`, `Action.Authorize`, `Field.AllowSee`, `Field.AllowChange`). Both must agree.
+   - Panel gate (`Panel.Can` / `Panel.Roles`) checks named permissions (`posts.view`, `posts.create`, `posts.update`, `posts.action.publish`, `topbar.action.sync`, `hook.action.purge`, `widget.overview`, `page.settings`, `notifications`) **before** resource/action/field callbacks (`AllowView`, `AllowViewRecord`, `AllowCreate`, `AllowUpdate`, `AllowDelete`, `Action.Authorize`, `Field.AllowSee`, `Field.AllowChange`). Both must agree. `Creatable(false)` / `.creatable(false)` takes creating away entirely: no `{screen}.create` permission, create addresses answer `404`.
 4. **Server-Side Field Guarding & File Ownership:**
    - Fields marked `Hidden`, `HiddenOn`, `Disabled`, `DisabledOn`, `AllowSee(false)`, or `AllowChange(false)` have their server-side values restored before validation/saving.
    - Uploaded file paths are tracked in the user's session (`larakit.uploads`; action forms: `larakit.actionUploads`, bound to that action's address) or the existing record, so visitors cannot attach arbitrary storage paths (`422 Upload the file again.`).

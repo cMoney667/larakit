@@ -306,7 +306,9 @@ export default function View({ id, screen, record, href }: ResourcePageProps) {
 ```
 
 Sayfanın kendi `screen`'ini alırlar. `ResourceTable`, `resource={screen}` ile birlikte `form` olarak bir kaydın
-nasıl açılacağını alır: `dialog` (varsayılan), `drawer` ya da `page`.
+nasıl açılacağını alır: `dialog` (varsayılan), `drawer` ya da `page`. `RecordForm`, yalnızca bazı alanları çizmek
+için alan anahtarlarından oluşan bir `only` listesi alır, örneğin `only={['status', 'notes']}`. Öteki alanlar
+değerlerini korur ve oldukları gibi kaydedilir.
 
 ### Uygulama başlarken denetlenenler
 

@@ -215,6 +215,47 @@ A field of the input takes its own name, or the one that `#[serde(rename)]` give
 <!-- /rust -->
 A field that nobody can change, such as one that is disabled on both forms, needs no field in the input.
 
+<!-- go -->
+When every field of the input goes to the model's field of the same name, `fill` can be `nil`. Larakit then copies
+each field of the input to the model's field whose column is the field's `json` name (`"slug"` goes to `Slug`), or
+without a `json` tag the column that its Go name makes, after validation, on both forms. The two fields have the same
+type, or one is a pointer to the other's: a `nil` pointer copies the zero value.
+<!-- /go -->
+
+```go
+// admin/categories.go
+package admin
+
+import (
+	larakit "github.com/larakitdev/larakit-go"
+
+	"app/models"
+)
+
+// Categories is the screen of categories. Their form needs no fill: CategoryInput's Name and Slug go to the
+// category's Name and Slug.
+func Categories() *larakit.Resource[models.Category] {
+	categories := larakit.For[models.Category]("categories", "Categories").Columns(larakit.Text("name", "Name"))
+	return categories.Form[models.CategoryInput](nil,
+		larakit.TextInput("name", "Name").Required(),
+		larakit.TextInput("slug", "Slug").Required(),
+	)
+}
+```
+
+<!-- go -->
+The panel doesn't start when a field of the input has no field of the same name and type in the model, or is for a
+relationship or a password; the error says to write `fill`. Write it, as `fillPost` above does, when more than a copy
+is needed: a [many-to-many select](selects/relations.md#many-to-many) set with `larakit.Related`, a password to hash,
+or a value made from others.
+
+Nothing checks a `fill` when the panel starts, so a field that it leaves out is never saved. `larakit:doctor` calls it
+once with every field of the input set, and warns about each field of the input whose field of the same name in the
+model stays empty: `larakit: posts: fill never copies PostInput.Slug to Post.Slug`. It is a warning, as a field can be
+left out on purpose. A `fill` that panics there is reported too. So `fill` must have no side effects: it only copies,
+and it can't fail.
+<!-- /go -->
+
 Options of a field such as "required", a maximum length or a minimum help in the browser only. They mark the field
 and catch obvious mistakes before the form is sent, but anyone can send a request without the browser. Your rules
 decide what is valid.

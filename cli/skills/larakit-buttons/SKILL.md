@@ -257,7 +257,7 @@ posts
     })
 ```
 
-- **Built-in New / Create button:** Rendered automatically whenever the resource has a `Form` and `AllowCreate` / `{screen}.create` permits it (`data-lk="new"`, `solid` `primary` with `plus` icon and `table.new` translation key). To change its text, override `table.new` via `npx larakit lang publish`.
+- **Built-in New / Create button:** Rendered automatically whenever the resource has a `Form`, is not `Creatable(false)` / `.creatable(false)`, and `AllowCreate` / `{screen}.create` permits it (`data-lk="new"`, `solid` `primary` with `plus` icon and `table.new` translation key). To change its text, override `table.new` via `npx larakit lang publish`.
 - **The `button` layout part:** To draw the panel's buttons with your own React component (e.g. extra Tailwind classes or an animation around `Default`):
 
 ```bash

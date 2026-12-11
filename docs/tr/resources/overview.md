@@ -170,7 +170,16 @@ Ekran panele eklendiğinde (sonraki bölüm) kullanıcılar şunu görür:
 
 ## Panele ekleme
 
-Bir kaynak, panel ona sahip olana kadar hiçbir şey yapmaz. Onu panelin ekranlarına ekleyin:
+Bir kaynak, panel ona sahip olana kadar hiçbir şey yapmaz. Panelin kaynaklar klasöründeki bir kaynak panelde
+kendiliğinden bulunur:
+<!-- go -->
+`resource.go` dosyasında `func Resource()` olan `admin/resources/<name>/`.
+<!-- /go -->
+<!-- rust -->
+`src/admin/resources/` içinde `pub fn resource()` içeren bir modül.
+<!-- /rust -->
+`npx larakit make resource` onu oraya yazar; elle eklediğiniz birini de `npx larakit discover` listeler (aşağıya
+bakın). Başka bir yerdeki bir kaynak, örneğin yukarıdaki, panelin ekranlarına elle eklenir:
 
 ```go fragment
 // admin/admin.go, Panel() içinde
@@ -189,7 +198,7 @@ Menü ekranları bu sırayla listeler; [grubu](#kon-ve-grup) olmayan ekranlar ö
 kaynağı denetler ve bir şey yanlışsa bir mesajla durur; örneğin modelde olmayan bir sütun ya da sıralanamayan bir
 sütun üzerinde varsayılan sıralama. Panelin geri kalanını [Yapılandırma](../configuration/panel.md) anlatır.
 
-`npx larakit make resource` bir model için ilk dosyayı yazar ve onu panele ekler:
+`npx larakit make resource` bir model için ilk kaynağı, panelin onu bulduğu kaynaklar klasörüne yazar:
 
 ```bash
 npx larakit make resource Post
@@ -197,17 +206,19 @@ npx larakit make resource Post
 
 <!-- go -->
 Kaynağı kendine ait bir klasöre, `post` paketine yazar: `admin/resources/post/resource.go` dosyasında
-`func Resource()`, `admin/resources/post/table.go` dosyasında da ID ve Name sütunları vardır. Panel onu
-`post.Resource()` olarak listeler. Sütunları modelin kendi sütunlarıyla değiştirin. Yukarıdaki gibi tek dosyadaki bir
-kaynak da aynı şekilde çalışır.
+`func Resource()`, `admin/resources/post/table.go` dosyasında `models.Post`'un her alanı için bir sütun, `form.go`
+dosyasında da insanların doldurduğu her alan için bir alan vardır. `admin/discovered.go` onu `post.Resource()` olarak
+listeler; panel de listeyi `Screens` alanında tutar. Yukarıdaki gibi tek dosyadaki, elle kaydedilmiş bir kaynak da
+aynı şekilde çalışır.
 <!-- /go -->
 <!-- rust -->
 Kaynağı kendine ait bir klasöre, `resources::post` modülüne yazar: `src/admin/resources/post/mod.rs` dosyasında
-`pub fn resource()`, `src/admin/resources/post/table.rs` dosyasında da ID sütunu vardır. Panele `mod resources;`
-satırı eklenir ve kaynak `.screen(resources::post::resource())` olarak listelenir. Sütunları modelin kendi
-sütunlarıyla değiştirin. Yukarıdaki gibi tek dosyadaki bir kaynak da aynı şekilde çalışır.
+`pub fn resource()`, `src/admin/resources/post/table.rs` dosyasında `Post`'un her alanı için bir sütun, `form.rs`
+dosyasında da insanların doldurduğu her alan için bir alan vardır. `src/admin/discovered.rs` onu
+`.screen(resources::post::resource())` ile ekler; panel de onu `.discovered()` ile çağırır. Yukarıdaki gibi tek
+dosyadaki, elle kaydedilmiş bir kaynak da aynı şekilde çalışır.
 <!-- /rust -->
-Dosyaları [larakit make](../cli/make.md#make) gösterir.
+Dosyaları [larakit make](../cli/make.md#make), listeyi de [larakit discover](../cli/discover.md) gösterir.
 
 ## Adlar ve adresler
 
@@ -256,6 +267,7 @@ reddedeceği şeyleri gizler. Her birinin varsayılanı "panele girebilen herkes
 | `AllowView(func(ctx) bool)` | Ekranı kimin görebileceğine. Diğerleri menüde onu görmez, ekranın her adresi onları reddeder. |
 | `AllowViewRecord(func(ctx, m) bool)` | Bir kaydı kimin görebileceğine. Diğer kayıtlar tabloda yer almaz, açılmak istendiğinde bulunamaz. |
 | `AllowCreate(func(ctx) bool)` | Kimin oluşturabileceğine. Diğerleri New butonunu görmez. |
+| `Creatable(false)` | Kimsenin oluşturmayacağına: form yalnızca düzenler. Bkz. [yalnızca düzenleme](creating-records.md#yalnzca-dzenleme). |
 | `AllowUpdate(func(ctx, m) bool)` | Bir kaydı kimin değiştirebileceğine. Diğerleri formunu açamaz. |
 | `AllowDelete(func(ctx, m) bool)` | `Deletable` ile hangi kayıtların silinebileceğine. |
 
@@ -281,6 +293,7 @@ larakit.For[models.Post]("posts", "Posts").
 | `allow_view(\|request\| bool)` | Ekranı kimin görebileceğine. Diğerleri menüde onu görmez, ekranın her adresi onları reddeder. |
 | `allow_view_record(\|request, m\| bool)` | Bir kaydı kimin görebileceğine. Diğer kayıtlar tabloda yer almaz, açılmak istendiğinde bulunamaz. |
 | `allow_create(\|request\| bool)` | Kimin oluşturabileceğine. Diğerleri New butonunu görmez. |
+| `creatable(false)` | Kimsenin oluşturmayacağına: form yalnızca düzenler. Bkz. [yalnızca düzenleme](creating-records.md#yalnzca-dzenleme). |
 | `allow_update(\|request, m\| bool)` | Bir kaydı kimin değiştirebileceğine. Diğerleri formunu açamaz. |
 | `allow_delete(\|request, m\| bool)` | `deletable` ile hangi kayıtların silinebileceğine. |
 
@@ -327,6 +340,7 @@ Nasıl yapılacağını [Layout parçaları](../styling/layout-parts.md), bir s�
 | `Viewable` | [Kayıtları görüntüleme](viewing-records.md) |
 | `Deletable`, `AllowDelete` | [Kayıt oluşturma](creating-records.md) |
 | `AllowView`, `AllowViewRecord`, `AllowCreate`, `AllowUpdate` | bu sayfa |
+| `Creatable` | [Kayıt oluşturma](creating-records.md#yalnzca-dzenleme) |
 | `Columns` | [Sütunlar](../tables/columns/overview.md) |
 | `UpdateCell`, `AllowEditCell` | [Sütunlar](../tables/columns/editable.md) |
 | `DefaultSort` | [Tablolar](../tables/sorting-and-searching.md) |
@@ -355,6 +369,7 @@ Nasıl yapılacağını [Layout parçaları](../styling/layout-parts.md), bir s�
 | `viewable` | [Kayıtları görüntüleme](viewing-records.md) |
 | `deletable`, `allow_delete` | [Kayıt oluşturma](creating-records.md) |
 | `allow_view`, `allow_view_record`, `allow_create`, `allow_update` | bu sayfa |
+| `creatable` | [Kayıt oluşturma](creating-records.md#yalnzca-dzenleme) |
 | `columns` | [Sütunlar](../tables/columns/overview.md) |
 | `editable_*`, `allow_edit` (bir sütunda) | [Sütunlar](../tables/columns/editable.md) |
 | `default_sort` | [Tablolar](../tables/sorting-and-searching.md) |
