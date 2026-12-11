@@ -47,6 +47,8 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   `npx larakit doctor` warns when the list doesn't match the folders, the panel doesn't use it, or registers by hand
   what it has. Resources, pages and widgets elsewhere stay registered by hand.
 - Rust: `Panel::widget(widget)` adds a widget to the end of the dashboard, after those of `Panel::dashboard`.
+- `RecordForm` from `@larakit/react` takes `only`, a list of field keys, to draw just those fields of a record's form
+  on a page of your own. The other fields keep their values and are saved as they were.
 
 ### Changed
 

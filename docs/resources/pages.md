@@ -303,7 +303,8 @@ export default function View({ id, screen, record, href }: ResourcePageProps) {
 ```
 
 They take the page's own `screen`. `ResourceTable` takes `resource={screen}` and, as `form`, how a record opens:
-`dialog` (the default), `drawer` or `page`.
+`dialog` (the default), `drawer` or `page`. `RecordForm` takes `only`, a list of field keys, to draw just those
+fields, such as `only={['status', 'notes']}`. The other fields keep their values and are saved as they were.
 
 ### Checked when the app starts
 

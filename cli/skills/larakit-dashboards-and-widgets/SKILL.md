@@ -208,7 +208,7 @@ gets `ResourcePageProps<R = FormRecord, T = Record<string, unknown>>` (`page`, `
 included. Saving, validation, permissions and tenancy stay on the server. A custom create,
 edit or view page is always a page of its own, even when the panel's forms open in a dialog or drawer. Building blocks
 exported by `@larakit/react` for laying it out yourself: `ResourceTable` (Larakit's list), `RecordForm` (a record's
-form/view), `InfolistView`, plus `PageHeader`, `Breadcrumb`, `Table`, `Filters`, `Form`, `Section`, `ActionButton`.
+form/view; `only={['status']}` draws just those field keys, the rest are saved as they were), `InfolistView`, plus `PageHeader`, `Breadcrumb`, `Table`, `Filters`, `Form`, `Section`, `ActionButton`.
 `Default` on edit/view includes the relation managers; custom relation managers are not in 0.5. Refused at start: a
 page other than `list|create|edit|view`, an empty component name, a path outside `resources/js/larakit/components`,
 a page given twice (`larakit: posts: page edit is given twice`, also across `Pages` and `PageComponent`), a `view`
