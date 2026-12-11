@@ -182,10 +182,100 @@ For a resource made in one file, the command writes only the component and names
 `.page_component("edit", "orders/Edit")` right after `Resource::new(...)` in `src/admin/orders.rs`.
 <!-- /rust -->
 
-Run `make resource` first: without the resource the command stops. When it can't find the resource in its file, it
-prints the line to add. Running it again says the resource has the page already; to give the page another
+Run `make resource` first: without the resource the command stops, or in a terminal offers to make it. When it
+can't find the resource in its file, it prints the line to add. Running it again says the resource has the page already; to give the page another
 component, pass `--force`, which replaces the name. An existing `.tsx` is kept unless you pass `--force`.
 `--dry-run` writes nothing.
+
+### In a terminal
+
+In a terminal, `make` asks for what the command line leaves out, with arrow keys and Enter:
+
+1. What to make, and its name. A name the command would refuse, such as a keyword, is said under the box and asked
+   again.
+2. For a page: where it goes, a page of its own in the menu or one of the resources of the project. For a
+   resource's page: which one, `list`, `create`, `edit` or `view`, with what draws it now.
+3. For a widget: drawn by your component, or stats that Larakit draws.
+4. For a file that is there: whether to overwrite it, No unless you say Yes. For a page that another component draws:
+   whether to draw it with this one instead.
+5. For `--resource` that isn't there: one of the resources there, or to make that resource first.
+6. In a project that is both, which language.
+
+What you pass is not asked again, and `--force` overwrites without asking. `--dry-run` asks too, then says what it
+would write. Ctrl+C or Esc stops it, and nothing changes. Here `make page` asks three questions:
+
+```bash
+npx larakit make page
+```
+
+<!-- go -->
+```text
+┌   LARAKIT   Make  Generate Larakit panel code
+│
+✓  Name for the page
+│  Edit
+│
+✓  Where does the page go?
+│  orders
+│
+◆  Which of its pages?
+╭──────────────────────────────────────────────────────────────────────╮
+│   ○ list  the table, with its search and filters                     │
+│   ○ create  the form that makes a record                             │
+│ ❯ ● edit  a record's form                                            │
+│   ○ view  needs Viewable(), with a form or an infolist               │
+│ ↑/↓ move · Enter select                                              │
+╰──────────────────────────────────────────────────────────────────────╯
+```
+
+After Enter:
+
+```text
+✓  Which of its pages?
+│  edit
+│
+✓  Created admin/resources/orders/pages/edit.go and resources/js/larakit/components/orders/Edit.tsx (the edit page of orders).
+✓  Next ──────────────────────────────────────────────────────╮
+│  Added pages.Edit() to admin/resources/orders/resource.go.  │
+╰─────────────────────────────────────────────────────────────╯
+```
+<!-- /go -->
+<!-- rust -->
+```text
+┌   LARAKIT   Make  Generate Larakit panel code
+│
+✓  Name for the page
+│  Edit
+│
+✓  Where does the page go?
+│  orders
+│
+◆  Which of its pages?
+╭──────────────────────────────────────────────────────────────────────╮
+│   ○ list  the table, with its search and filters                     │
+│   ○ create  the form that makes a record                             │
+│ ❯ ● edit  a record's form                                            │
+│   ○ view  needs .viewable(), with a form or an infolist              │
+│ ↑/↓ move · Enter select                                              │
+╰──────────────────────────────────────────────────────────────────────╯
+```
+
+After Enter:
+
+```text
+✓  Which of its pages?
+│  edit
+│
+✓  Created src/admin/resources/orders/pages/edit.rs and resources/js/larakit/components/orders/Edit.tsx (the edit page of orders).
+✓  Next ────────────────────────────────────────────────────────────╮
+│  Added pages::edit::page() to src/admin/resources/orders/mod.rs.  │
+╰───────────────────────────────────────────────────────────────────╯
+```
+<!-- /rust -->
+
+Without a terminal, in CI, a pipe or an agent, nothing is asked: pass the name and the flags. The command stops where
+it would ask, with a message that says what is missing: a name, `--type` for a resource's page, or `--force` for a
+file that exists.
 
 ## make user
 

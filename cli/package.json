@@ -35,6 +35,7 @@
     "frontend.js",
     "view.js",
     "make.js",
+    "make-ask.js",
     "app.js",
     "lang.js",
     "locales",

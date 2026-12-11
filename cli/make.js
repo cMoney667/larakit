@@ -1,9 +1,18 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { NOT_A_PROJECT, missing, unknown } from './help.js';
 
 const KINDS = ['resource', 'page', 'widget'];
+
+/**
+ * An error that a question could have avoided, with what to ask in a terminal: `overwrite` the files that are there,
+ * `replace` the component that draws a page already, or pick the `lang` of a project that is both.
+ */
+const askable = (message, fields) => Object.assign(new Error(message), fields);
+
+/** The files of the list that are there. */
+const there = (cwd, files) => files.filter((f) => f && existsSync(join(cwd, f)));
 
 /** Normalizes an arbitrary identifier into PascalCase, snake_case, kebab-case, and Title Case. */
 export function normalizeName(raw) {
@@ -39,7 +48,7 @@ export function detectLang(cwd, lang) {
     read('Cargo.toml').includes('laravel-rust') && 'rust',
   ].filter(Boolean);
   if (found.length === 1) return found[0];
-  if (found.length > 1) throw new Error('This project is both Go and Rust. Specify --lang go or --lang rust.');
+  if (found.length > 1) throw askable('This project is both Go and Rust. Specify --lang go or --lang rust.', { ask: 'lang' });
   throw new Error(NOT_A_PROJECT);
 }
 
@@ -488,6 +497,111 @@ pub fn columns() -> Vec<Column<${pascal}>> {
 /** The Go package of a resource, admin/resources/<pkg>: its snake_case name without the underscores. */
 const goPackage = (names) => names.snake.replaceAll('_', '');
 
+/** Why the resource's Go package or Rust module can't have its name, or undefined when it can. */
+function resourceNameProblem(names, lang, panel) {
+  const go = lang === 'go';
+  const pkg = go ? goPackage(names) : names.snake;
+  const problem = go ? goNameProblem(pkg, panel) : rustNameProblem(pkg);
+  return problem && `${names.pascal} can't be a ${go ? 'Go' : 'Rust'} resource: its ${go ? 'package' : 'module'} would be named ${pkg}, ${problem}. Pick another name, such as larakit make resource ${names.pascal}Item.`;
+}
+
+/** A resource of the one-file layout that came before folders: admin/<snake>.go or src/admin/<snake>.rs. */
+const flatResource = (source, lang) => (lang === 'go' ? /\blarakit\.For\[/ : /\bResource::new\b|->\s*Resource\s*</).test(source);
+
+/**
+ * Why make would refuse the name, by the rules it makes with, or undefined when it takes it: a name that isn't one,
+ * and for a resource a package or module name that can't be. A resource made in one file before is only registered,
+ * so its name is fine.
+ */
+export function nameProblem(cwd, kind, raw, lang) {
+  let names;
+  try {
+    names = normalizeName(raw);
+  } catch (error) {
+    return error.message;
+  }
+  if (kind !== 'resource' || !lang) return undefined;
+  const go = lang === 'go';
+  const flat = join(cwd, go ? `admin/${names.snake}.go` : `src/admin/${names.snake}.rs`);
+  if (existsSync(flat) && flatResource(readFileSync(flat, 'utf8'), lang)) return undefined;
+  const panelPath = join(cwd, go ? 'admin/admin.go' : 'src/admin.rs');
+  return resourceNameProblem(names, lang, existsSync(panelPath) ? readFileSync(panelPath, 'utf8') : undefined);
+}
+
+/** The server file of the resource that --resource names, the folder's or the one file's, or undefined. */
+export function resourceFile(cwd, lang, raw) {
+  let owner;
+  try {
+    owner = normalizeName(raw);
+  } catch {
+    return undefined;
+  }
+  const go = lang === 'go';
+  const folder = go ? `admin/resources/${goPackage(owner)}/resource.go` : `src/admin/resources/${owner.snake}/mod.rs`;
+  const flat = go ? `admin/${owner.snake}.go` : `src/admin/${owner.snake}.rs`;
+  return there(cwd, [folder, flat])[0];
+}
+
+/**
+ * The resources of the project, in folders and in one file: what --resource takes for it (its key, or the name of
+ * its folder or file when the key doesn't lead there), its key and title, its server file and its source.
+ */
+export function findResources(cwd, lang) {
+  const go = lang === 'go';
+  const key = go ? /\blarakit\.For\[[^\]]+\]\(\s*"([^"]+)"\s*,\s*"([^"]*)"/ : /\bResource::new\s*\(\s*"([^"]+)"\s*,\s*"([^"]*)"/;
+  const list = (dir) => {
+    try {
+      return readdirSync(join(cwd, dir), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    } catch {
+      return [];
+    }
+  };
+  const found = [];
+  const add = (file, name) => {
+    const source = readFileSync(join(cwd, file), 'utf8');
+    const [, k, title] = key.exec(source) ?? [];
+    const value = k && resourceFile(cwd, lang, k) === file ? k : name;
+    if (resourceFile(cwd, lang, value) !== file || found.some((r) => r.value === value)) return;
+    found.push({ value, key: k ?? value, title: title || normalizeName(value).title, file, source });
+  };
+  const base = go ? 'admin/resources' : 'src/admin/resources';
+  for (const entry of list(base)) {
+    const file = `${base}/${entry.name}/${go ? 'resource.go' : 'mod.rs'}`;
+    if (entry.isDirectory() && /^[A-Za-z]\w*$/.test(entry.name) && existsSync(join(cwd, file))) add(file, entry.name);
+  }
+  const flatDir = go ? 'admin' : 'src/admin';
+  for (const entry of list(flatDir)) {
+    const match = entry.isFile() && new RegExp(`^([A-Za-z]\\w*)\\.${go ? 'go' : 'rs'}$`).exec(entry.name);
+    if (!match || match[1] === 'admin' || entry.name.endsWith('_test.go')) continue;
+    const file = `${flatDir}/${entry.name}`;
+    if (flatResource(readFileSync(join(cwd, file), 'utf8'), lang)) add(file, match[1]);
+  }
+  return found;
+}
+
+/**
+ * What draws each of a resource's own pages now, by its type: the component's name, or true for a page file that
+ * names none; and whether the resource is viewable. For the questions of make page.
+ */
+export function resourcePages(cwd, lang, resource) {
+  const go = lang === 'go';
+  const pages = {};
+  const folder = !resource.file.startsWith(go ? 'admin/resources/' : 'src/admin/resources/') ? undefined : dirname(resource.file);
+  for (const type of RESOURCE_PAGES) {
+    if (folder) {
+      const page = join(cwd, folder, 'pages', `${type}.${go ? 'go' : 'rs'}`);
+      if (!existsSync(page)) continue;
+      const named = new RegExp(go ? `\\b${capital(type)}Page\\[[^\\]]*\\]\\(\\s*"([^"]*)"` : `\\bResourcePage::${type}\\s*\\(\\s*"([^"]*)"`).exec(readFileSync(page, 'utf8'));
+      pages[type] = named?.[1] ?? true;
+    } else {
+      const named = new RegExp(go ? `PageComponent\\(\\s*"${type}"\\s*,\\s*"([^"]*)"` : `\\.page_component\\(\\s*"${type}"\\s*,\\s*"([^"]*)"`).exec(resource.source);
+      if (named) pages[type] = named[1];
+    }
+  }
+  const viewable = (go ? /\.\s*Viewable\s*\(\s*\)/ : /\.\s*viewable\s*\(\s*\)/).test(blank(resource.source));
+  return { pages, viewable };
+}
+
 /**
  * Makes a resource in a folder of its own, admin/resources/<name>/ (Go) or src/admin/resources/<name>/ (Rust), with its
  * table in a file of its own, and registers it in the panel that larakit install made. A resource made before, in one
@@ -506,7 +620,7 @@ function makeResource(cwd, names, lang, { force, dryRun }) {
   // A resource of the flat layout that came before: one file in admin/ or src/admin/.
   const flat = go ? `admin/${names.snake}.go` : `src/admin/${names.snake}.rs`;
   const flatSource = existsSync(join(cwd, flat)) ? readFileSync(join(cwd, flat), 'utf8') : '';
-  if (go ? /\blarakit\.For\[/.test(flatSource) : /\bResource::new\b|->\s*Resource\s*</.test(flatSource)) {
+  if (flatResource(flatSource, lang)) {
     const folder = go ? `admin/resources/${goPackage(names)}/` : `src/admin/resources/${names.snake}/`;
     if (force) {
       throw new Error(`${flat} is the ${names.title} resource already, in one file. To make ${folder} instead, delete ${flat} and its registration in ${where} first.`);
@@ -522,10 +636,8 @@ function makeResource(cwd, names, lang, { force, dryRun }) {
   }
 
   const pkg = go ? goPackage(names) : names.snake;
-  const problem = go ? goNameProblem(pkg, panel) : rustNameProblem(pkg);
-  if (problem) {
-    throw new Error(`${names.pascal} can't be a ${go ? 'Go' : 'Rust'} resource: its ${go ? 'package' : 'module'} would be named ${pkg}, ${problem}. Pick another name, such as larakit make resource ${names.pascal}Item.`);
-  }
+  const problem = resourceNameProblem(names, lang, panel);
+  if (problem) throw new Error(problem);
   const dir = go ? `admin/resources/${pkg}` : `src/admin/resources/${pkg}`;
   const module = goModule(cwd);
   const templates = go ? goResourceTemplates(names, module, pkg) : rustResourceTemplates(names);
@@ -560,10 +672,10 @@ function makeResource(cwd, names, lang, { force, dryRun }) {
       if (register) save(registered);
       return `Registered existing ${main} in ${where}.`;
     }
-    throw new Error(`${main} already exists (pass --force to overwrite).`);
+    throw askable(`${main} already exists (pass --force to overwrite).`, { ask: 'overwrite', files: there(cwd, [main, ...others]) });
   }
   const blocked = others.find((f) => existsSync(join(cwd, f)));
-  if (blocked && !force) throw new Error(`${blocked} already exists (pass --force to overwrite).`);
+  if (blocked && !force) throw askable(`${blocked} already exists (pass --force to overwrite).`, { ask: 'overwrite', files: there(cwd, others) });
 
   const files = [`${main} (${lang} resource "${names.kebab}")`, ...others, ...(!go && !sharedSource ? [shared] : [])];
   const sharedSaid = go || !sharedSource || sharedNext === sharedSource ? '' : `, and listed it in ${shared}`;
@@ -623,10 +735,10 @@ export function make(cwd, kind, rawName, { lang, force, stats, dryRun, resource,
       if (resolvedLang === 'go') spawnSync('gofmt', ['-w', panelPath]);
       return `Registered existing ${display} in ${where}.`;
     }
-    throw new Error(`${display} already exists (pass --force to overwrite).`);
+    throw askable(`${display} already exists (pass --force to overwrite).`, { ask: 'overwrite', files: there(cwd, [display, viewRel]) });
   }
   if (viewRel && existsSync(join(cwd, viewRel)) && !force) {
-    throw new Error(`${viewRel} already exists (pass --force to overwrite).`);
+    throw askable(`${viewRel} already exists (pass --force to overwrite).`, { ask: 'overwrite', files: [viewRel] });
   }
 
   const content = resolvedLang === 'go'
@@ -654,7 +766,7 @@ export function make(cwd, kind, rawName, { lang, force, stats, dryRun, resource,
   return `Created ${done.join(' and ')}.\n${next}`;
 }
 
-const RESOURCE_PAGES = ['list', 'create', 'edit', 'view'];
+export const RESOURCE_PAGES = ['list', 'create', 'edit', 'view'];
 
 /** The component of one of a resource's own pages: it gets Larakit's page as Default and wraps it. */
 function resourcePageTemplate(type, names, resource, server) {
@@ -738,14 +850,17 @@ export function makeResourcePage(cwd, rawName, { lang, force, dryRun, resource, 
     if (kept) return `${viewRel} is there and ${server} already names it.`;
     said = `${server} already names it.`;
   }
-  else if (has && !force) throw new Error(`${server} already draws its ${type} page with ${has[1]} (pass --force to name ${component} instead).`);
+  else if (has && !force) {
+    throw askable(`${server} already draws its ${type} page with ${has[1]} (pass --force to name ${component} instead).`,
+      { ask: 'replace', file: server, by: has[1], component, files: there(cwd, [viewRel]) });
+  }
   else if (has) {
     wired = source.slice(0, has.index) + call + source.slice(has.index + has[0].length);
     said = `Named it in ${server}, instead of ${has[1]}.`;
   } else {
     const end = constructorEnd(source, resolvedLang);
     if (end < 0) {
-      if (kept) throw new Error(`${viewRel} already exists (pass --force to overwrite). Add ${resolvedLang === 'go' ? '.' : ''}${call} to the resource in ${server}.`);
+      if (kept) throw askable(`${viewRel} already exists (pass --force to overwrite). Add ${resolvedLang === 'go' ? '.' : ''}${call} to the resource in ${server}.`, { ask: 'overwrite', files: [viewRel] });
       return `${dryRun ? 'Would create' : 'Created'} ${viewRel}.\nNext: add ${resolvedLang === 'go' ? '.' : ''}${call} to the resource in ${server}.`
         + (dryRun ? '' : write(cwd, viewRel, resourcePageTemplate(type, names, owner, server)));
     }
@@ -849,14 +964,17 @@ function makeFolderResourcePage(cwd, names, owner, lang, { force, dryRun, type }
     const page = readFileSync(join(cwd, pageRel), 'utf8');
     const named = new RegExp(go ? `\\b${capital(type)}Page\\[[^\\]]*\\]\\(\\s*"([^"]*)"` : `\\bResourcePage::${type}\\s*\\(\\s*"([^"]*)"`).exec(page);
     if (named && named[1] === component) state = 'keep';
-    else if (named && !force) throw new Error(`${pageRel} already draws its ${type} page with ${named[1]} (pass --force to name ${component} instead).`);
+    else if (named && !force) {
+      throw askable(`${pageRel} already draws its ${type} page with ${named[1]} (pass --force to name ${component} instead).`,
+        { ask: 'replace', file: pageRel, by: named[1], component, files: there(cwd, [viewRel]) });
+    }
     else if (named) {
       const at = named.index + named[0].length - named[1].length - 2;
       pageWrite = (page.slice(0, at) + JSON.stringify(component) + page.slice(at + named[1].length + 2))
         .replaceAll(`components/${named[1]}.tsx`, `components/${component}.tsx`);
       state = 'rename';
       said.push(`Named ${component} in ${pageRel}, instead of ${named[1]}.`);
-    } else if (!force) throw new Error(`${pageRel} already exists (pass --force to overwrite).`);
+    } else if (!force) throw askable(`${pageRel} already exists (pass --force to overwrite).`, { ask: 'overwrite', files: there(cwd, [pageRel, viewRel]) });
   }
 
   // Rust: the pages folder's mod.rs lists the page.

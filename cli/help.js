@@ -107,7 +107,11 @@ larakit make user [--name Ada] [--email ada@example.com] [--password ...] [--lan
     Adds someone who signs in to a panel with its own sign-in page. It asks what you leave out, the password
     hidden, and runs the app's larakit:user command.
 
-A file that is there is kept; --force writes it again. --dry-run says what would be written.`,
+A file that is there is kept; --force writes it again. --dry-run says what would be written.
+
+In a terminal it asks for what you leave out: the kind and the name, where a page goes and which of a resource's
+pages, how a widget is drawn, whether to overwrite a file that is there, and the language of a project that is both.
+Without one (CI, a pipe, an agent) it asks nothing: pass the name and the flags.`,
 
   roles: `larakit roles install [--super id,id] [--yes] [--migrate | --no-migrate]
 larakit roles remove [--yes]

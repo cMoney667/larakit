@@ -185,10 +185,100 @@ Tek dosyada yazılmış bir kaynak için komut yalnızca bileşeni yazar ve onu 
 `src/admin/orders.rs` içinde `Resource::new(...)` çağrısının hemen ardından `.page_component("edit", "orders/Edit")`.
 <!-- /rust -->
 
-Önce `make resource` çalıştırın: kaynak olmadan komut durur. Kaynağı dosyasında bulamazsa eklenecek satırı yazdırır.
-Yeniden çalıştırmak kaynakta sayfanın zaten olduğunu söyler; sayfaya başka bir bileşen vermek için adı değiştiren
+Önce `make resource` çalıştırın: kaynak olmadan komut durur, terminalde ise onu yapmayı önerir. Kaynağı dosyasında
+bulamazsa eklenecek satırı yazdırır. Yeniden çalıştırmak kaynakta sayfanın zaten olduğunu söyler; sayfaya başka bir bileşen vermek için adı değiştiren
 `--force` seçeneğini verin. Var olan bir `.tsx` dosyası, `--force` vermediğiniz sürece korunur. `--dry-run` hiçbir
 şey yazmaz.
+
+### Terminalde
+
+Terminalde `make`, komut satırında eksik kalanı ok tuşları ve Enter ile sorar:
+
+1. Ne yapılacağını ve adını. Komutun reddedeceği bir ad, örneğin bir anahtar kelime, kutunun altında söylenir ve
+   yeniden sorulur.
+2. Bir sayfa için: nereye gittiğini, menüde kendi sayfası mı, yoksa projedeki kaynaklardan birinin mi. Bir kaynağın
+   sayfası için: hangisi olduğunu, `list`, `create`, `edit` ya da `view`, şimdi neyin çizdiğiyle.
+3. Bir widget için: kendi bileşeninizin mi çizdiğini, yoksa Larakit'in çizdiği istatistikler mi olduğunu.
+4. Var olan bir dosya için: üzerine yazılıp yazılmayacağını; Evet demedikçe Hayır. Başka bir bileşenin çizdiği bir
+   sayfa için: onun yerine bununla çizilip çizilmeyeceğini.
+5. Olmayan bir `--resource` için: var olan kaynaklardan birini ya da önce o kaynağı yapmayı.
+6. İkisi birden olan bir projede hangi dili.
+
+Verdiğiniz sorulmaz, `--force` sormadan üzerine yazar. `--dry-run` da sorar, sonra neyi yazacağını söyler. Ctrl+C ya
+da Esc durdurur ve hiçbir şey değişmez. Burada `make page` üç soru sorar:
+
+```bash
+npx larakit make page
+```
+
+<!-- go -->
+```text
+┌   LARAKIT   Make  Generate Larakit panel code
+│
+✓  Name for the page
+│  Edit
+│
+✓  Where does the page go?
+│  orders
+│
+◆  Which of its pages?
+╭──────────────────────────────────────────────────────────────────────╮
+│   ○ list  the table, with its search and filters                     │
+│   ○ create  the form that makes a record                             │
+│ ❯ ● edit  a record's form                                            │
+│   ○ view  needs Viewable(), with a form or an infolist               │
+│ ↑/↓ move · Enter select                                              │
+╰──────────────────────────────────────────────────────────────────────╯
+```
+
+Enter'dan sonra:
+
+```text
+✓  Which of its pages?
+│  edit
+│
+✓  Created admin/resources/orders/pages/edit.go and resources/js/larakit/components/orders/Edit.tsx (the edit page of orders).
+✓  Next ──────────────────────────────────────────────────────╮
+│  Added pages.Edit() to admin/resources/orders/resource.go.  │
+╰─────────────────────────────────────────────────────────────╯
+```
+<!-- /go -->
+<!-- rust -->
+```text
+┌   LARAKIT   Make  Generate Larakit panel code
+│
+✓  Name for the page
+│  Edit
+│
+✓  Where does the page go?
+│  orders
+│
+◆  Which of its pages?
+╭──────────────────────────────────────────────────────────────────────╮
+│   ○ list  the table, with its search and filters                     │
+│   ○ create  the form that makes a record                             │
+│ ❯ ● edit  a record's form                                            │
+│   ○ view  needs .viewable(), with a form or an infolist              │
+│ ↑/↓ move · Enter select                                              │
+╰──────────────────────────────────────────────────────────────────────╯
+```
+
+Enter'dan sonra:
+
+```text
+✓  Which of its pages?
+│  edit
+│
+✓  Created src/admin/resources/orders/pages/edit.rs and resources/js/larakit/components/orders/Edit.tsx (the edit page of orders).
+✓  Next ────────────────────────────────────────────────────────────╮
+│  Added pages::edit::page() to src/admin/resources/orders/mod.rs.  │
+╰───────────────────────────────────────────────────────────────────╯
+```
+<!-- /rust -->
+
+Terminal olmadan, CI'da, bir boruda ya da bir ajanda hiçbir şey sorulmaz: adı ve seçenekleri verin. Komut, soracağı
+yerde eksik olanı söyleyen bir iletiyle durur: bir ad, bir kaynağın sayfası için `--type` ya da var olan bir dosya
+için `--force`.
 
 ## make user
 
