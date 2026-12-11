@@ -10,6 +10,14 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   `["Dashboards", "User management"]`. A group of pages can now come before a group of screens. The groups it doesn't
   list come after, in the order of their first entry, and entries without a group stay first. The panel check refuses
   an empty heading, one listed twice or one that no screen or page has as its group. Without it the menu is as before.
+- Rust: table columns made from a model's column, so each column is named once (#32):
+  `TextColumn::make(Post::title).sortable().searchable()`, `IconColumn::make(Post::featured)`,
+  `ImageColumn::make(Post::cover)` and `ColorColumn::make(Post::color)`. The label is made from the name
+  (`.label(...)` replaces it), `.badge()` shows a text column as a badge, and `TextColumn::computed(key, read)` covers
+  values no single column holds. The compiler checks that a column belongs to the resource's model and that an
+  `IconColumn` shows a `bool`. Resources and list widgets take them; the current `text`, `badge`, `boolean`, `image`
+  and `color` keep working, and `.into()` puts both kinds in one list.
+- Rust: `searchable(column)` and `larakit::contains` take a column of `Option<String>` too, not only `String`.
 
 ## 0.5.4 (2026-12-10)
 

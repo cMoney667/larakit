@@ -113,6 +113,59 @@ döndürebilir: metin, bir sayı, bir `bool` ya da `None` değerinin değer yok 
 sorgusu, fonksiyonların okuduğu ilişkileri yükler; yukarıda `.with(Post::user)` bunu yapar.
 <!-- /rust -->
 
+<!-- rust -->
+## Modelden yapılan sütunlar
+
+`TextColumn::make`, `IconColumn::make`, `ImageColumn::make` ve `ColorColumn::make`, modelin bir sütunundan bir tablo
+sütunu yapar; böylece her sütun bir kez adlandırılır. Anahtar sütunun adıdır, etiket bu addan yapılır (`published_at`
+"Published at" olarak görünür) ve değer kayıttan okunur. `sortable()` ve `searchable()` argüman almaz, çünkü sütun neye
+göre sıralayıp arayacağını zaten bilir.
+<!-- /rust -->
+
+```rust
+// src/admin/posts.rs
+use larakit::{IconColumn, ImageColumn, Resource, TextColumn};
+
+use crate::models::Post;
+
+/// Blogun yazılarının ekranı, /admin/posts adresinde.
+pub fn resource() -> Resource<Post> {
+    Resource::new("posts", "Posts", || Post::query().with(Post::user)).columns([
+        ImageColumn::make(Post::cover).size(48),
+        TextColumn::make(Post::title).sortable().searchable(),
+        TextColumn::make(Post::status)
+            .badge()
+            .colors([("draft", "warning"), ("published", "success")]),
+        IconColumn::make(Post::featured).center(),
+        TextColumn::make(Post::published_at)
+            .label("Published")
+            .since()
+            .sortable(),
+        TextColumn::computed("user.name", |p: &Post| p.user.name.clone()).label("Author"),
+    ])
+}
+```
+
+<!-- rust -->
+`.label()` addan yapılan etiketin yerine geçer, `.badge()` ise bir metin sütununu [badge](badge.md) olarak gösterir. Bu
+sayfadaki her biçim ve yöntem bu sütunlarda da çalışır. Derleyici her sütunun kaynağın modeline ait olduğunu ve bir
+`IconColumn` sütununun bir `bool` ya da `Option<bool>` gösterdiğini denetler.
+
+Tek bir sütunun tutmadığı bir değer, örneğin yazarın adı, bir `TextColumn::computed` sütunudur: bir anahtar ve bir
+closure alır, yalnızca `sortable_by` ve `searchable_by` ile sıralanır ve aranır. Yalnızca `String` ya da
+`Option<String>` türündeki bir sütunda arama yapılabilir.
+
+Bir `columns([...])` listesi tek bir türde sütun tutar. Bu sütunları aşağıdaki sütunların yanında kullanmak için,
+örneğin bir kaynağı sütun sütun taşırken, her birini `.into()` ile bitirin:
+<!-- /rust -->
+
+```rust fragment
+.columns([
+    TextColumn::make(Post::title).sortable().searchable().into(),
+    badge("status", "Status", |p: &Post| p.status.clone()),
+])
+```
+
 ## Sütun türleri
 
 <!-- go -->
@@ -151,6 +204,10 @@ Panel, başlarken sütunları bir kez denetler ve biri yanlışsa bir mesajla du
 - badge olmayan bir sütunda renkler ya da etiketler, ya da var olmayan bir renk,
 - resim olmayan bir sütunda yuvarlak resim ya da boyut,
 - seçeneği olmayan bir select,
+<!-- rust -->
+- modelden yapılmış ve metin tutmayan bir sütunda arama yapan bir sütun, `sortable()` ya da `searchable()` çağıran
+  hesaplanmış bir sütun, ya da metin olmayan bir sütunda badge,
+<!-- /rust -->
 - dosya adı olamayacak bir bileşen adı ya da hiçbir plugin'de olmayan bir plugin sütunu.
 
 ## Bir sütundaki her şey
@@ -175,6 +232,7 @@ Panel, başlarken sütunları bir kez denetler ve biri yanlışsa bir mesajla du
 <!-- rust -->
 | Metot | Bölüm |
 | --- | --- |
+| `TextColumn::make`, `IconColumn::make`, `ImageColumn::make`, `ColorColumn::make`, `TextColumn::computed`, `label`, `badge` | [Modelden yapılan sütunlar](#modelden-yaplan-stunlar) |
 | `text`, `badge`, `boolean`, `image`, `color`, `custom` | [Sütun türleri](#stun-trleri) |
 | `sortable`, `sortable_by`, `searchable`, `searchable_by` | [Tablolar](../sorting-and-searching.md#sralama) |
 | `toggleable`, `hidden` | [Tablolar](../overview.md#gizlenebilen-stunlar) |
