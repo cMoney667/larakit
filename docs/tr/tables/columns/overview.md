@@ -178,7 +178,9 @@ pub fn resource() -> Resource<Post> {
 
 <!-- go -->
 `.Label()` anahtardan yapılan etiketin yerine geçer, `.Badge()` ise bir metin sütununu [badge](badge.md) olarak
-gösterir. Bu sayfadaki her biçim ve yöntem bu sütunlarda da çalışır. Aşağıdaki sütunlarla aynı türdendirler, bu yüzden
+gösterir. Anahtardan yapılan bir etiket, uygulamanız ona `labels.published_at` gibi bir metin verdiğinde ziyaretçinin
+dilinde gösterilir: bkz. [Anahtardan yapılan etiketler](../../configuration/localization.md#anahtardan-yaplan-etiketler).
+Bu sayfadaki her biçim ve yöntem bu sütunlarda da çalışır. Aşağıdaki sütunlarla aynı türdendirler, bu yüzden
 tek bir liste ikisini de tutar; yukarıdaki views sütunu bunu gösterir. Panel denetimi, `bool` ya da `*bool` olmayan bir
 alandaki `IconColumn` sütununu reddeder.
 
@@ -186,7 +188,9 @@ Etiket sütunun `Text` alanındadır. 0.6.0 öncesinde bu alanın adı `Label` i
 <!-- /go -->
 
 <!-- rust -->
-`.label()` addan yapılan etiketin yerine geçer, `.badge()` ise bir metin sütununu [badge](badge.md) olarak gösterir. Bu
+`.label()` addan yapılan etiketin yerine geçer, `.badge()` ise bir metin sütununu [badge](badge.md) olarak gösterir.
+Addan yapılan bir etiket, uygulamanız ona `labels.published_at` gibi bir metin verdiğinde ziyaretçinin dilinde
+gösterilir: bkz. [Anahtardan yapılan etiketler](../../configuration/localization.md#anahtardan-yaplan-etiketler). Bu
 sayfadaki her biçim ve yöntem bu sütunlarda da çalışır. Derleyici her sütunun kaynağın modeline ait olduğunu ve bir
 `IconColumn` sütununun bir `bool` ya da `Option<bool>` gösterdiğini denetler.
 

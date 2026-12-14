@@ -177,7 +177,9 @@ pub fn resource() -> Resource<Post> {
 ```
 
 <!-- go -->
-`.Label()` replaces the label made from the key, and `.Badge()` shows a text column as a [badge](badge.md). Every
+`.Label()` replaces the label made from the key, and `.Badge()` shows a text column as a [badge](badge.md). A label
+made from the key is shown in the visitor's language when your application gives it one, such as
+`labels.published_at`: see [Labels made from keys](../../configuration/localization.md#labels-made-from-keys). Every
 format and method on this page works on these columns. They are the same type as the columns below, so one list
 holds both, as the views column above shows. The panel check refuses an `IconColumn` on a field that isn't a `bool` or
 `*bool`.
@@ -186,7 +188,9 @@ The label is in the column's `Text` field. Before 0.6.0 that field was called `L
 <!-- /go -->
 
 <!-- rust -->
-`.label()` replaces the label made from the name, and `.badge()` shows a text column as a [badge](badge.md). Every
+`.label()` replaces the label made from the name, and `.badge()` shows a text column as a [badge](badge.md). A label
+made from the name is shown in the visitor's language when your application gives it one, such as
+`labels.published_at`: see [Labels made from keys](../../configuration/localization.md#labels-made-from-keys). Every
 format and method on this page works on these columns. The compiler checks that each column belongs to the
 resource's model, and that an `IconColumn` shows a `bool` or an `Option<bool>`.
 

@@ -67,6 +67,8 @@
  {"name":"dates: year too far","method":"GET","path":"/api/dashboard/per-day?from=9998-01-01&to=9999-01-01","status":422,"expect":{}},
  {"name":"dates: year too early","method":"GET","path":"/api/dashboard/per-day?from=1969-12-31&to=1970-01-02","status":422,"expect":{}},
  {"name":"list","method":"GET","path":"/api/dashboard/latest","status":200,"expect":{"columns.0.key":"title","columns.1.key":"user.name","columns.2.type":"badge","rows.0.id":"30","rows.0.cells.title":"Post 30","rows.0.cells.user.name":"Linus","rows.1.cells.user.name":"Ada","rows.4.cells.title":"Post 26","rows.5":null}},
+ {"name":"list: a label made from a key","method":"GET","path":"/api/dashboard/latest","status":200,"expect":{"columns.0.label":"Title","columns.3.key":"category","columns.3.label":"Category"}},
+ {"name":"list: a made label in the visitor's language, a written one as written","method":"GET","path":"/api/dashboard/latest","headers":{"X-Lang":"tr"},"status":200,"expect":{"columns.0.label":"Title","columns.3.label":"Kategori"}},
  {"name":"unknown widget","method":"GET","path":"/api/dashboard/nope","status":404,"expect":{}},
  {"name":"forbidden widget","method":"GET","path":"/api/dashboard/secret","status":403,"expect":{}},
  {"name":"first page","method":"GET","path":"/api/posts","status":200,"expect":{"total":30,"page":1,"lastPage":2,"data.0.cells.user.name":"Ada"}},

@@ -93,6 +93,7 @@ npx larakit lang publish en tr --dir lang/vendor/larakit
 - **Panel configuration:**
   - Go: `Locale`, `LocaleOf`, `LangDir`, `LangFS`, `Translations`, `TranslationsOf`.
   - Rust: `.locale(...)`, `.locale_by(...)`, `.lang_dir(...)`, `.lang_fs(...)`, `.translations(...)`, `.translations_by(...)`, `.no_lang_dir()`.
+- **Labels made from keys (`labels.<key>`):** a column label made from its key (Go `TextColumn("published_at")`/`IconColumn`/`ImageColumn`/`ColorColumn`, Rust `TextColumn::make(Post::published_at)`/`TextColumn::computed("user.name", ...)` and the other `::make`) is looked up per request as the text `labels.<key>`, the key as written (`labels.published_at`, `labels.user.name`), in any of the sources above (lang file `{"labels.published_at": "Yayın tarihi"}`, Go `Translations: {"tr": {"labels.published_at": "Yayın tarihi"}}`, Rust `.translations("tr", [("labels.published_at", "Yayın tarihi")])`); missing → the English made label. Used in the table, CSV export headers and dashboard `List`/`list` heads. A label written with Go `.Label(...)` / Rust `.label(...)` or an old constructor's label argument is never looked up. Larakit's shipped locales have no `labels.*` keys: they are the app's.
 
 ### Level 5: Layout Parts — Your Own `.tsx` Components (`larakit ui publish`)
 Every part of the layout (24: `brand`, the 22 below, `error`) can be drawn by the app's own React component in

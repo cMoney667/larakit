@@ -41,6 +41,13 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   "Published at" and `user.name` "User name"; `.Label(...)` replaces it, and `.Badge()` shows a text column as a
   badge. The panel check refuses an `IconColumn` on a field that isn't a `bool` or `*bool`, and `.Badge()` on a column
   that isn't text. They are the same `Column` as `Text`, `Badge`, `Bool`, `Image` and `Color`, which keep working.
+- A column label made from its key is translated (#32): the panel looks for the text `labels.<key>`, with the key as
+  written (`labels.published_at`, `labels.user.name`), in the visitor's language, from a lang file such as
+  `lang/vendor/larakit/tr.json`, Go `Translations` / `TranslationsOf` or Rust `.translations(...)` /
+  `.translations_by(...)`, and shows the English made label without one. It is used in the table, the header row of a
+  CSV export and the heads of a dashboard list. A label written with Go `.Label(...)` / Rust `.label(...)`, or given to
+  `Text`, `Badge`, `text`, `badge`..., is shown as written. Larakit's own locales have no `labels.` texts. Rust: a
+  computed column's key such as `user.name` is labelled "User name", as in Go.
 - Rust: `searchable(column)` and `larakit::contains` take a column of `Option<String>` too, not only `String`.
 - A resource's own pages, list, create, edit and view, drawn by your component with data from the server (#24):
   Go `Resource.Pages(larakit.ListPage[T](component), CreatePage, EditPage, ViewPage)`, Rust
