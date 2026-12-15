@@ -1,6 +1,6 @@
 ---
 title: Yükseltme rehberi
-description: Bir projeyi npx larakit@latest upgrade ile yeni bir Larakit sürümüne taşıyın; 0.5.3'ten 0.5.4'e gibi bir yamadan 0.4'ten 0.5'e geçişe kadar.
+description: Bir projeyi npx larakit@latest upgrade ile yeni bir Larakit sürümüne taşıyın; 0.5.3'ten 0.5.4'e gibi bir yamadan 0.4'ten 0.5'e ve 0.5'ten 0.6'ya geçişlere kadar.
 ---
 
 # Yükseltme rehberi
@@ -113,6 +113,61 @@ maddeyi dosyası ve satırıyla yazar.
 | `--lang go`, `--lang rust` | Projede ikisi de varsa projenin dili |
 
 Her seçeneğin ayrıntısı [Komut satırı](../cli/upgrade.md) sayfasındadır.
+
+## 0.5'ten 0.6'ya
+
+0.6'nın çoğu yeni şeyler: panel kaynaklarını, sayfalarını ve widget'larını klasörlerinde kendisi bulur, bir kaynağın
+kendi sayfaları sizin bileşenleriniz olabilir, sütunlar bir kez adlandırılır ve anahtardan yapılan bir etiket
+çevrilir. 0.5 için yazılmış kod çalışmaya devam eder. Aynı komut bir projeyi 0.5'ten 0.6'ya taşır.
+
+### Komutun değiştirdikleri
+
+- **Panelin klasörlerinin listesi.** Komut, panelin klasörlerinde olanların listesi olan <!-- go -->`admin/discovered.go`<!-- /go --><!-- rust -->`src/admin/discovered.rs`<!-- /rust -->
+  dosyasını yazar; `install`'un oluşturduğu bir panelde listeyi kullanır ve listede olan satırları çıkarır. Başka bir
+  panel dosyası için eklenecek satırları yazdırır. Bkz. [Komut satırı](../cli/discover.md).
+
+### Bunları kendiniz yapın
+
+- **Yayımladığınız bir tema dosyası.** 0.6'dan önce `npx larakit theme publish` ile yazılmış bir dosya, Inertia SSR
+  ile çizilen bir sayfayı script'ler çalışana kadar açık renklerle çizer. Dosyayı yeniden yazın ve değişikliklerinizi
+  aktarın:
+
+```bash
+npx larakit theme publish
+```
+
+- **Hiç kayıt oluşturmayan bir kaynak.** Oluşturmayı <!-- go -->`false` döndüren bir `AllowCreate`<!-- /go --><!-- rust -->`false` döndüren bir `allow_create`<!-- /rust --> ile kapatan bir
+  kaynak çalışmaya devam eder. Bunun yerine <!-- go -->`Creatable(false)`<!-- /go --><!-- rust -->`.creatable(false)`<!-- /rust --> yazın: Roles ekranı artık
+  `<ad>.create` göstermez, oluşturma sayfası ve yeni kaydın kaydedilmesi de daha önceki 403 yerine, bilinmeyen bir
+  adres gibi 404 döner. Orada 403 bekleyen bir testi 404 bekleyecek şekilde değiştirin. Bkz.
+  [Kayıt oluşturma](../resources/creating-records.md#yalnzca-dzenleme).
+<!-- go -->
+- **`Column.Label` alanı.** Bir sütunun etiketi artık `Column.Text` alanındadır; böylece `.Label(...)` onu
+  ayarlayabilir. Bu alanı okuyan ya da ayarlayan kod `Text` kullanır. `Text`, `Badge` ve diğer fonksiyonlarla yapılan
+  sütunlarda değişiklik gerekmez.
+<!-- /go -->
+<!-- rust -->
+- **Anahtarında nokta olan hesaplanmış bir sütun.** `TextColumn::computed("user.name", ...)` ile anahtardan yapılan
+  etiket artık "User.name" değil "User name". Başka bir etiket için `.label(...)` verin.
+<!-- /rust -->
+- **Daha önce yapılan sayfalar ve widget'lar.** `npx larakit make page` ve `make widget` artık panelin klasörlerine
+  yazar ve panel onları orada bulur. Daha önce yapılanlar elle kayıtlı kalır ve çalışmaya devam eder; dilediğinizde
+  klasörlere taşıyıp `npx larakit discover` çalıştırın.
+
+### Kullanımdan kalkanlar
+
+<!-- go -->
+- `Resource.PageComponent(page, component)` çalışmaya devam eder. Bunun yerine `Pages(larakit.EditPage[T](component))`
+  ve diğer sayfaları yazın; bunlar bir yükleyici de alır. Bkz. [Sayfalar](../resources/pages.md).
+<!-- /go -->
+<!-- rust -->
+- `Resource::page_component(page, component)` çalışmaya devam eder. Bunun yerine
+  `.pages([ResourcePage::edit(component)])` ve diğer sayfaları yazın; bunlar bir yükleyici de alır. Bkz.
+  [Sayfalar](../resources/pages.md).
+<!-- /rust -->
+
+0.5'in sütunları da çalışmaya devam eder. Yeni kod bir sütunu bir kez adlandırır: <!-- go -->`larakit.TextColumn("title")`<!-- /go --><!-- rust -->`TextColumn::make(Post::title)`<!-- /rust -->.
+Bkz. [Sütunlar](../tables/columns/overview.md).
 
 ## 0.4'ten 0.5'e
 
