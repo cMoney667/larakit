@@ -132,6 +132,18 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   Black or white text on a new `primary` is worked out on the server for hex colors; other colors still wait for the
   browser. The inline style needs `style-src 'unsafe-inline'`, which the documented Content Security Policy has.
 
+## 0.5.5 (2026-12-16)
+
+A dependency update for a security advisory. An application on 0.5.4 moves with `npx larakit@latest upgrade`, which
+changes no code.
+
+Thanks to @cMoney667 for the update in #59.
+
+### Security
+
+- Go: `golang.org/x/net` moves to 0.64.0 for GO-2026-7051, in the module and in the example plugin `plugins/stars`.
+  An application that requires larakit-go 0.5.5 gets at least that version.
+
 ## 0.5.4 (2026-12-10)
 
 A security fix for the panel's forms, and a hook after sign-in. An application on 0.5.3 moves with

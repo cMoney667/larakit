@@ -1,6 +1,6 @@
 ---
 title: Upgrade guide
-description: Move a project to a new Larakit version with npx larakit@latest upgrade, from a patch such as 0.5.3 to 0.5.4 to the moves from 0.4 to 0.5 and from 0.5 to 0.6.
+description: Move a project to a new Larakit version with npx larakit@latest upgrade, from a patch such as 0.5.4 to 0.5.5 to the moves from 0.4 to 0.5 and from 0.5 to 0.6.
 ---
 
 # Upgrade guide
@@ -18,7 +18,7 @@ In the project's directory, with your work committed, run:
 npx larakit@latest upgrade
 ```
 
-That is the whole upgrade from one version to the next, such as from 0.5.3 to 0.5.4. Then start the application
+That is the whole upgrade from one version to the next, such as from 0.5.4 to 0.5.5. Then start the application
 again, with `laravel dev`, and commit what changed.
 
 - **Nothing to update first.** `@latest` fetches the newest Larakit command from npm each time; the project keeps no
@@ -68,33 +68,33 @@ only when there is something to do:
 5. **Built**: the application and the frontend are built.
 6. **Doctor**: `npx larakit doctor` checks the project.
 
-From 0.5.3 to 0.5.4 only the packages move:
+From 0.5.4 to 0.5.5 only the packages move:
 
 <!-- go -->
 ```text
-┌   LARAKIT   Larakit 0.5.3 → 0.5.4 · Laravel Go
+┌   LARAKIT   Larakit 0.5.4 → 0.5.5 · Laravel Go
 │
-✓  Packages updated         larakit-go 0.5.4 · @larakit/* 0.5.4
+✓  Packages updated         larakit-go 0.5.5 · @larakit/* 0.5.5
 │  Already there: the frontend.
 ✓  Built                    3.33s
 ✓  Doctor                   no problems
 │
-✓  Upgraded to 0.5.4 ────────────────────────────────────────╮
-│  Everything is up to date on Larakit 0.5.4.                │
+✓  Upgraded to 0.5.5 ────────────────────────────────────────╮
+│  Everything is up to date on Larakit 0.5.5.                │
 ╰────────────────────────────────────────────────────────────╯
 ```
 <!-- /go -->
 <!-- rust -->
 ```text
-┌   LARAKIT   Larakit 0.5.3 → 0.5.4 · Laravel Rust
+┌   LARAKIT   Larakit 0.5.4 → 0.5.5 · Laravel Rust
 │
-✓  Packages updated         larakit 0.5.4 · @larakit/* 0.5.4
+✓  Packages updated         larakit 0.5.5 · @larakit/* 0.5.5
 │  Already there: the frontend.
 ✓  Built                    10.87s
 ✓  Doctor                   no problems
 │
-✓  Upgraded to 0.5.4 ────────────────────────────────────────╮
-│  Everything is up to date on Larakit 0.5.4.                │
+✓  Upgraded to 0.5.5 ────────────────────────────────────────╮
+│  Everything is up to date on Larakit 0.5.5.                │
 ╰────────────────────────────────────────────────────────────╯
 ```
 <!-- /rust -->
