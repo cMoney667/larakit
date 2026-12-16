@@ -134,7 +134,7 @@ func CodeEntry(key string, label ...string) Entry { return entry("code", key, la
 
 // RepeatableEntry shows a list of structured items using nested entries. An empty label is made from the key.
 func RepeatableEntry(key, label string, entries ...Entry) Entry {
-	e := entry("repeatable", key, written(label))
+	e := entry("repeatable", key, labelUnlessEmpty(label))
 	e.Look.Fields = slices.Clone(entries)
 	return e
 }

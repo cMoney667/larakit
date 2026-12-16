@@ -77,7 +77,7 @@ func Select(key string, labelAndOptions ...string) Field {
 // empty at first, and find the choices with these values. Both decide what this user may see. An empty label is
 // made from the key.
 func SelectSearch(key, label string, search func(ctx context.Context, text string) ([]Choice, error), find func(ctx context.Context, values []string) ([]Choice, error)) Field {
-	f := field("select", key, written(label))
+	f := field("select", key, labelUnlessEmpty(label))
 	f.Choosing = Choosing{Searchable: true, Remote: true}
 	f.from = &choices{search: search, find: find, check: func() error {
 		if search == nil || find == nil {
@@ -138,8 +138,8 @@ func SelectFrom[T any](key, label, column string, query func(ctx context.Context
 }
 
 // SelectMany chooses records of a belongs_to_many relationship, such as the tags of a post. key is
-// the relationship's name, and an empty label is made from it. fill sets the relationship's models, with [Related], and Larakit links
-// exactly these:
+// the relationship's name, and an empty label is made from it. fill sets the relationship's models, with
+// [Related], and Larakit links exactly these:
 //
 //	func fill(in PostInput, p *Post) { p.Tags = larakit.Related[Tag](in.Tags) }
 //

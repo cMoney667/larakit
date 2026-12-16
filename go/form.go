@@ -168,8 +168,8 @@ func labelFrom(noun, key string, label []string) (text string, made bool, proble
 	return label[0], false, noun + " has one label"
 }
 
-// written is the label of a constructor that always takes one: an empty label is none.
-func written(label string) []string {
+// labelUnlessEmpty is the label of a constructor that always takes one, or none when it is empty.
+func labelUnlessEmpty(label string) []string {
 	if label == "" {
 		return nil
 	}
@@ -199,18 +199,21 @@ func Checkbox(key string, label ...string) Field { return field("checkbox", key,
 func Toggle(key string, label ...string) Field { return field("toggle", key, label) }
 
 // Radio lets users choose one of a few options that are all in sight.
-// Its texts are a label and options, as for [Select].
+// [Field.Choices] gives it the options. The texts after the key, a label and options as for [Select], are
+// deprecated from 0.6.0 and go in 0.7.0.
 func Radio(key string, labelAndOptions ...string) Field { return offer("radio", key, labelAndOptions) }
 
 // ToggleButtons lets users choose one of a few options that look like buttons.
-// Its texts are a label and options, as for [Select].
+// [Field.Choices] gives it the options. The texts after the key, a label and options as for [Select], are
+// deprecated from 0.6.0 and go in 0.7.0.
 func ToggleButtons(key string, labelAndOptions ...string) Field {
 	return offer("buttons", key, labelAndOptions)
 }
 
 // CheckboxList lets users choose several options. The value is a list. For the records of a
 // relationship, use [SelectMany] with [Field.AsCheckboxes].
-// Its texts are a label and options, as for [Select].
+// [Field.Choices] gives it the options. The texts after the key, a label and options as for [Select], are
+// deprecated from 0.6.0 and go in 0.7.0.
 func CheckboxList(key string, labelAndOptions ...string) Field {
 	return offer("checkboxes", key, labelAndOptions).Multiple()
 }
@@ -240,7 +243,7 @@ func KeyValue(key string, label ...string) Field { return field("keyvalue", key,
 
 // Repeater edits a list of structured items, each with the given subfields. An empty label is made from the key.
 func Repeater(key, label string, fields ...Field) Field {
-	f := field("repeater", key, written(label))
+	f := field("repeater", key, labelUnlessEmpty(label))
 	f.Look.Fields = fields
 	return f
 }
