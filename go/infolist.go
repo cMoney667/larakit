@@ -46,51 +46,77 @@ type EntryLook struct {
 // Entry is one read-only infolist entry. Its key is a column or dotted relation path of the model.
 type Entry struct {
 	Key      string         `json:"key"`
-	Label    string         `json:"label"`
+	Text     string         `json:"label"`
 	Type     string         `json:"type"`
 	Visible  []Condition    `json:"visibleWhen,omitempty"`
 	Settings map[string]any `json:"props,omitempty"`
 	Look     EntryLook      `json:"look,omitzero"`
 	see      func(ctx context.Context) bool
 	path     path
+	problem  string // a mistake found while the entry was made, reported by the panel check
+	made     bool   // the label was made from the key, so the visitor's language may have its own (see [labelIn])
 }
 
 func (Entry) infolistItem() {}
 func (Entry) item()         {}
 
-// TextEntry shows a plain or formatted text value.
-func TextEntry(key, label string) Entry { return Entry{Key: key, Label: label, Type: "text"} }
+// Label replaces the label made from the entry's key. It is shown as it is written, in every language.
+func (e Entry) Label(text string) Entry { e.Text, e.made = text, false; return e }
+
+// entry makes an entry with the label its constructor was given, if any.
+func entry(kind, key string, label []string) Entry {
+	e := Entry{Key: key, Type: kind}
+	e.Text, e.made, e.problem = labelFrom("an entry", key, label)
+	return e
+}
+
+// TextEntry shows a plain or formatted text value. Its label is made from the key, as for every entry:
+// user.name is "User name", or the panel's text labels.user.name in the visitor's language when there is one.
+// [Entry.Label] replaces it.
+// The label argument is deprecated from 0.6.0 and goes in 0.7.0: use [Entry.Label].
+func TextEntry(key string, label ...string) Entry { return entry("text", key, label) }
 
 // BadgeEntry shows a value as a status badge.
-func BadgeEntry(key, label string) Entry { return Entry{Key: key, Label: label, Type: "badge"} }
+// The label argument is deprecated from 0.6.0 and goes in 0.7.0: use [Entry.Label].
+func BadgeEntry(key string, label ...string) Entry { return entry("badge", key, label) }
 
 // BoolEntry shows a boolean value as a check or cross icon.
-func BoolEntry(key, label string) Entry { return Entry{Key: key, Label: label, Type: "boolean"} }
+// The label argument is deprecated from 0.6.0 and goes in 0.7.0: use [Entry.Label].
+func BoolEntry(key string, label ...string) Entry { return entry("boolean", key, label) }
 
 // IconEntry shows a named icon for the entry value.
-func IconEntry(key, label string) Entry { return Entry{Key: key, Label: label, Type: "icon"} }
+// The label argument is deprecated from 0.6.0 and goes in 0.7.0: use [Entry.Label].
+func IconEntry(key string, label ...string) Entry { return entry("icon", key, label) }
 
 // ImageEntry shows an image from a URL or stored path.
-func ImageEntry(key, label string) Entry { return Entry{Key: key, Label: label, Type: "image"} }
+// The label argument is deprecated from 0.6.0 and goes in 0.7.0: use [Entry.Label].
+func ImageEntry(key string, label ...string) Entry { return entry("image", key, label) }
 
 // ColorEntry shows a CSS color swatch.
-func ColorEntry(key, label string) Entry { return Entry{Key: key, Label: label, Type: "color"} }
+// The label argument is deprecated from 0.6.0 and goes in 0.7.0: use [Entry.Label].
+func ColorEntry(key string, label ...string) Entry { return entry("color", key, label) }
 
 // KeyValueEntry shows a map of key/value pairs.
-func KeyValueEntry(key, label string) Entry { return Entry{Key: key, Label: label, Type: "keyvalue"} }
+// The label argument is deprecated from 0.6.0 and goes in 0.7.0: use [Entry.Label].
+func KeyValueEntry(key string, label ...string) Entry { return entry("keyvalue", key, label) }
 
 // MarkdownEntry renders Markdown text.
-func MarkdownEntry(key, label string) Entry { return Entry{Key: key, Label: label, Type: "markdown"} }
+// The label argument is deprecated from 0.6.0 and goes in 0.7.0: use [Entry.Label].
+func MarkdownEntry(key string, label ...string) Entry { return entry("markdown", key, label) }
 
 // RichEntry renders sanitized rich HTML prose.
-func RichEntry(key, label string) Entry { return Entry{Key: key, Label: label, Type: "rich"} }
+// The label argument is deprecated from 0.6.0 and goes in 0.7.0: use [Entry.Label].
+func RichEntry(key string, label ...string) Entry { return entry("rich", key, label) }
 
 // CodeEntry renders syntax-highlighted source code.
-func CodeEntry(key, label string) Entry { return Entry{Key: key, Label: label, Type: "code"} }
+// The label argument is deprecated from 0.6.0 and goes in 0.7.0: use [Entry.Label].
+func CodeEntry(key string, label ...string) Entry { return entry("code", key, label) }
 
-// RepeatableEntry shows a list of structured items using nested entries.
+// RepeatableEntry shows a list of structured items using nested entries. An empty label is made from the key.
 func RepeatableEntry(key, label string, entries ...Entry) Entry {
-	return Entry{Key: key, Label: label, Type: "repeatable", Look: EntryLook{Fields: slices.Clone(entries)}}
+	e := entry("repeatable", key, written(label))
+	e.Look.Fields = slices.Clone(entries)
+	return e
 }
 
 // Props sets custom properties passed to the entry component.
@@ -226,6 +252,9 @@ func (e Entry) checkLook() error {
 	l := e.Look
 	fail := func(problem string) error { return fmt.Errorf("larakit: entry %s: %s", e.Key, problem) }
 	var errs []error
+	if e.problem != "" {
+		errs = append(errs, fail(e.problem))
+	}
 	if l.Format == "money" && !currency.MatchString(l.Currency) {
 		errs = append(errs, fail("a currency has three capital letters, such as EUR"))
 	}

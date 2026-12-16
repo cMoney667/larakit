@@ -119,3 +119,64 @@ func TestSelectFilterFromNeedsALabel(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+// An infolist entry made from a key alone has a label made from it.
+func TestEntriesMadeFromAKey(t *testing.T) {
+	const key = "user.name"
+	for _, tc := range []struct {
+		entry Entry
+		kind  string
+	}{
+		{TextEntry(key), "text"},
+		{BadgeEntry(key), "badge"},
+		{BoolEntry(key), "boolean"},
+		{IconEntry(key), "icon"},
+		{ImageEntry(key), "image"},
+		{ColorEntry(key), "color"},
+		{KeyValueEntry(key), "keyvalue"},
+		{MarkdownEntry(key), "markdown"},
+		{RichEntry(key), "rich"},
+		{CodeEntry(key), "code"},
+		{RepeatableEntry(key, "", TextEntry("sku")), "repeatable"},
+	} {
+		e := tc.entry
+		if e.Key != key || e.Text != "User name" || e.Type != tc.kind || !e.made {
+			t.Errorf("%s: got %q %q %q, made %v", tc.kind, e.Key, e.Text, e.Type, e.made)
+		}
+	}
+}
+
+// The label argument of 0.5 still works on entries, and a written label is not made from the key.
+func TestWrittenEntryLabelsAreKept(t *testing.T) {
+	old, errOld := json.Marshal(TextEntry("title", "Headline"))
+	now, errNow := json.Marshal(TextEntry("title").Label("Headline"))
+	if errOld != nil || errNow != nil || string(old) != string(now) || !strings.Contains(string(now), `"label":"Headline"`) {
+		t.Errorf("%s (%v)\n%s (%v)", old, errOld, now, errNow)
+	}
+	for _, tc := range []struct {
+		entry Entry
+		want  string
+	}{
+		{TextEntry("title", "Title"), "Title"},
+		{TextEntry("title", ""), ""},
+		{TextEntry("title").Label(""), ""},
+		{RepeatableEntry("items", "Lines", TextEntry("sku")), "Lines"},
+	} {
+		if e := tc.entry; e.Text != tc.want || e.made {
+			t.Errorf("%s: got %q, made %v, want %q", e.Key, e.Text, e.made, tc.want)
+		}
+	}
+}
+
+// The panel check refuses more than one label on an entry, also inside a repeatable one.
+func TestEntriesHaveOneLabel(t *testing.T) {
+	two := TextEntry("title", "Title", "Headline")
+	for name, err := range map[string]error{
+		"entry":     two.checkLook(),
+		"sub-entry": RepeatableEntry("items", "", two).checkLook(),
+	} {
+		if err == nil || !strings.Contains(err.Error(), "an entry has one label") {
+			t.Errorf("%s: got %v", name, err)
+		}
+	}
+}
