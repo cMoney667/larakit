@@ -73,7 +73,7 @@ func nestedLabel(fields []Field, path string) string {
 		if i < 0 {
 			return ""
 		}
-		label, fields = fields[i].Label, fields[i].Look.Fields
+		label, fields = fields[i].Text, fields[i].Look.Fields
 	}
 	if !inList {
 		return ""
