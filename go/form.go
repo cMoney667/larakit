@@ -201,21 +201,21 @@ func Toggle(key string, label ...string) Field { return field("toggle", key, lab
 // Radio lets users choose one of a few options that are all in sight.
 // [Field.Choices] gives it the options. The texts after the key, a label and options as for [Select], are
 // deprecated from 0.6.0 and go in 0.7.0.
-func Radio(key string, labelAndOptions ...string) Field { return offer("radio", key, labelAndOptions) }
+func Radio(key string, label ...string) Field { return offer("radio", key, label) }
 
 // ToggleButtons lets users choose one of a few options that look like buttons.
 // [Field.Choices] gives it the options. The texts after the key, a label and options as for [Select], are
 // deprecated from 0.6.0 and go in 0.7.0.
-func ToggleButtons(key string, labelAndOptions ...string) Field {
-	return offer("buttons", key, labelAndOptions)
+func ToggleButtons(key string, label ...string) Field {
+	return offer("buttons", key, label)
 }
 
 // CheckboxList lets users choose several options. The value is a list. For the records of a
 // relationship, use [SelectMany] with [Field.AsCheckboxes].
 // [Field.Choices] gives it the options. The texts after the key, a label and options as for [Select], are
 // deprecated from 0.6.0 and go in 0.7.0.
-func CheckboxList(key string, labelAndOptions ...string) Field {
-	return offer("checkboxes", key, labelAndOptions).Multiple()
+func CheckboxList(key string, label ...string) Field {
+	return offer("checkboxes", key, label).Multiple()
 }
 
 // DatePicker edits a day, sent as 2026-01-31. The column is a time.Time, a date.Date or text.
@@ -268,8 +268,8 @@ func OneTimeCode(key string, label ...string) Field { return field("otp", key, l
 // The label argument is deprecated from 0.6.0 and goes in 0.7.0: use [Field.Label].
 func CustomField(kind, key string, label ...string) Field { return field(kind, key, label) }
 
-func offer(kind, key string, labelAndOptions []string) Field {
-	f := Select(key, labelAndOptions...)
+func offer(kind, key string, label []string) Field {
+	f := Select(key, label...)
 	f.Type = kind
 	return f
 }

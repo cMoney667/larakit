@@ -64,10 +64,10 @@ type choices struct {
 //
 // The texts after the key are deprecated from 0.6.0 and go in 0.7.0. The first is the label and the rest are
 // options, so Select("status", "draft", "published") takes "draft" as the label.
-func Select(key string, labelAndOptions ...string) Field {
-	split := min(1, len(labelAndOptions))
-	f := field("select", key, labelAndOptions[:split])
-	for _, o := range labelAndOptions[split:] {
+func Select(key string, label ...string) Field {
+	split := min(1, len(label))
+	f := field("select", key, label[:split])
+	for _, o := range label[split:] {
 		f.Options = append(f.Options, Choice{Value: o, Label: o})
 	}
 	return f
