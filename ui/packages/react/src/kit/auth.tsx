@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { setPanelPath, type Theme } from './api';
 import { I18nProvider, setI18n, useT } from './i18n';
 import { Input, Problem, useSend } from './profile';
-import { useTheme, wantedMode } from './theme';
+import { useFirstDraw, useTheme, wantedMode } from './theme';
 
 /** What the pages of a guest show. */
 export type AuthInfo = { protocol?: number; name: string; logo?: string; logoDark?: string; theme: Theme; locale?: string; dir?: 'ltr' | 'rtl'; messages?: Record<string, string>; login: string; home: string; reset: boolean; mode?: 'light' | 'dark' };
@@ -99,9 +99,10 @@ export function AuthApp({ info, kind, token = '', email = '' }: { info: AuthInfo
   setPanelPath(info.home);
   setI18n(info.locale ?? 'en', info.dir, info.messages ?? {});
   const [mode, , choice] = useTheme(info.theme, info.mode);
+  const firstDraw = useFirstDraw(info.theme, wantedMode(info.theme, choice));
   return (
     <I18nProvider locale={info.locale} dir={info.dir} messages={info.messages}>
-      <div className="larakit" data-lk-theme={wantedMode(info.theme, choice)} dir={info.dir} lang={info.locale}>
+      <div className="larakit" data-lk-theme={wantedMode(info.theme, choice)} {...firstDraw} dir={info.dir} lang={info.locale}>
         {kind === 'forgot' ? <Forgot info={info} mode={mode} /> : kind === 'reset' ? <Reset info={info} mode={mode} token={token} email={email} /> : <SignIn info={info} mode={mode} />}
       </div>
     </I18nProvider>

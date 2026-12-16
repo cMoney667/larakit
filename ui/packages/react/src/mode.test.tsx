@@ -26,12 +26,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
   delete document.documentElement.dataset.lkMode;
+  delete document.documentElement.dataset.lkPreset;
+  document.documentElement.removeAttribute('style');
 });
 
-function page(mode?: 'light' | 'dark'): IndexProps {
+function page(mode?: 'light' | 'dark', theme?: object): IndexProps {
+  const own = panel('Shop', [{ name: 'orders', label: 'Orders', icon: '', group: '', href: '/admin/orders' }]);
   return {
     path: '/admin', errors: {},
-    larakit: { ...panel('Shop', [{ name: 'orders', label: 'Orders', icon: '', group: '', href: '/admin/orders' }]), ...(mode ? { mode } : {}) },
+    larakit: { ...own, ...(mode ? { mode } : {}), ...(theme ? { theme: { ...own.theme, ...theme } } : {}) },
     screen: screen({ name: 'orders', label: 'Orders', columns: [{ key: 'number', label: 'Number', type: 'text', sortable: false, searchable: false }] }),
     table: { data: [], total: 0, page: 1, lastPage: 1 },
     query: { filters: {} },
@@ -39,7 +42,7 @@ function page(mode?: 'light' | 'dark'): IndexProps {
   } as never;
 }
 
-const at = (mode?: 'light' | 'dark') => ({ component: 'larakit/Resource/Index', props: page(mode), url: '/admin/orders', version: '1', flash: {} });
+const at = (mode?: 'light' | 'dark', theme?: object) => ({ component: 'larakit/Resource/Index', props: page(mode, theme), url: '/admin/orders', version: '1', flash: {} });
 
 async function open(mode?: 'light' | 'dark') {
   await act(async () => {
@@ -92,5 +95,44 @@ describe("the visitor's mode", () => {
     expect(posted).toEqual([]);
     expect(document.documentElement.dataset.lkMode).toBe('dark');
     expect(localStorage.getItem('larakit:mode')).toBeNull();
+  });
+});
+
+describe("the theme's preset and own tokens", () => {
+  it('are on the root element of the page the server drew, and on <html> once the browser takes it over', async () => {
+    const theme = { preset: 'petrol', tokens: { primary: '#7c3aed' } };
+    let html = '';
+    await createInertiaApp({ page: at('dark', theme) as never, resolve: () => ResourceIndex as never, setup: ({ App, props }) => { html = renderToString(<App {...props} />); } });
+    expect(html).toContain('data-lk-preset="petrol"');
+    expect(html).toContain('--lk-primary:#7c3aed');
+    const el = document.body.appendChild(document.createElement('div'));
+    el.innerHTML = html;
+    const mismatch = vi.fn();
+    let root: Root | undefined;
+    await act(async () => {
+      await createInertiaApp({ page: at('dark', theme) as never, resolve: () => ResourceIndex as never, setup: ({ App, props }) => { root = hydrateRoot(el, <App {...props} />, { onRecoverableError: mismatch }); } });
+    });
+    expect(mismatch).not.toHaveBeenCalled();
+    const doc = document.documentElement;
+    expect(doc.dataset.lkPreset).toBe('petrol');
+    expect(doc.style.getPropertyValue('--lk-primary')).toBe('#7c3aed');
+    // The root element's style is gone, so a switch of mode on <html> isn't hidden behind it.
+    const larakit = el.querySelector<HTMLElement>('.larakit')!;
+    expect(larakit.style.getPropertyValue('--lk-primary')).toBe('');
+    expect(larakit.dataset.lkPreset).toBe('petrol');
+    act(() => root?.unmount());
+    el.remove();
+  });
+
+  it('are not on the root element when the panel is drawn again in the browser', async () => {
+    document.documentElement.dataset.lkMode = 'light';
+    let first: string | undefined = 'unread';
+    await act(async () => {
+      await createInertiaApp({ page: at('light', { tokens: { primary: '#7c3aed' } }) as never, resolve: () => ResourceIndex as never, setup: ({ App, props }) => {
+        render(<App {...props} />);
+        first = document.querySelector<HTMLElement>('.larakit')?.getAttribute('style') ?? undefined;
+      } });
+    });
+    expect(first).toBeUndefined();
   });
 });

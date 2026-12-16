@@ -180,6 +180,13 @@ Renkler herhangi bir CSS rengi alır, örneğin `#7c3aed` ya da `oklch(55% 0.2 2
 verirseniz panel, üzerinde daha iyi okunan siyah ya da beyaz metni kendisi seçer. `chart` olmadan `primary` verirseniz
 grafikler de `primary`'yi izler.
 
+Sunucuda çizilen bir sayfa (bkz. [Sunucu tarafında render](../deployment/overview.md#sunucu-tarafnda-render)) en
+baştan preset'in ve bu token'ların renklerindedir. Ziyaretçi sistemi izlerken sunucu modu bilemez; bu yüzden aydınlık ve
+karanlıkta farklı olan bir renk ikisi için de yazılır ve tarayıcı sistemin moduna göre birini seçer. Birkaç şey,
+sayfa göründükten bir an sonra, panelin script'ini bekler: ziyaretçi sistemi izlerken renk olmayıp iki modda farklı
+olan bir token (örneğin karanlık modda farklı bir `radius`) ve yalnız bir modun verdiği bir token; bir de hex renk
+olmayan bir `primary` üzerindeki siyah ya da beyaz metin.
+
 Bir değer `;`, `{`, `}`, `<`, `>` ya da `url(` içeremez: böyle bir değer uygulamayı durdurur, böylece bir token tek
 bir değerden fazla CSS taşıyamaz.
 

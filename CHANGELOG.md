@@ -124,6 +124,13 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   Tailwind's `dark:` classes, which follow the system. Badges now take their tones from `theme.css`, and the
   backgrounds mix `--lk-border`, so both follow the panel's mode. `theme.css` still leaves the application's own
   `dark:` classes alone.
+- With Inertia SSR, a panel whose preset isn't `ink`, or whose theme sets tokens of its own, was drawn in `ink`'s
+  colors until the scripts ran (#58). The panel's root element now carries the preset as `data-lk-preset`, which
+  `theme.css` follows until the scripts set it on `<html>`, and the theme's own tokens as an inline style for the
+  first draw. When the visitor follows the system, a color that differs between light and dark is written with
+  `light-dark()`; a token that isn't a color and differs, or that only one mode sets, still waits for the scripts.
+  Black or white text on a new `primary` is worked out on the server for hex colors; other colors still wait for the
+  browser. The inline style needs `style-src 'unsafe-inline'`, which the documented Content Security Policy has.
 
 ## 0.5.4 (2026-12-10)
 

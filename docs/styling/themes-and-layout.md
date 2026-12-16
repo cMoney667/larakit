@@ -179,6 +179,13 @@ Colors take any CSS color, such as `#7c3aed` or `oklch(55% 0.2 290)`. When you s
 the panel picks black or white text, whichever reads better on it. When you set `primary` without `chart`, the
 charts follow `primary` too.
 
+A page drawn on the server (see [Server-side rendering](../deployment/overview.md#server-side-rendering)) is in the
+preset and these tokens from the start. When the visitor follows the system, the server can't know the mode, so a
+color that differs between light and dark is written for both, and the browser picks one by the system's mode. A few
+things wait for the panel's script, a moment after the page shows: while the visitor follows the system, a token that
+isn't a color and differs between the modes, such as a different `radius` in dark mode, and a token that only one mode
+sets; and the black or white text on a `primary` that isn't a hex color.
+
 A value may not contain `;`, `{`, `}`, `<`, `>` or `url(`: such a value stops the application, so a token can't
 carry more CSS than one value.
 
