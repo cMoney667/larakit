@@ -184,7 +184,7 @@ The screen keeps its own rules, on the server, so nobody gets more than they hav
 A users screen can give roles too, with one field. Add it to the form's fields:
 
 ```go fragment
-larakit.RolesField("Roles"),
+larakit.RolesField(),
 ```
 
 ```rust fragment

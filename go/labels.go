@@ -20,8 +20,9 @@ func validated[In any](r *web.Request, fields []Field) (In, error) {
 	return in, labelNested(r, err, fields)
 }
 
-// labelNested puts the label of a field inside a list, in the visitor's language, in its messages, where the validator wrote
-// the field's path: "The items.1.sku field is required." becomes "The SKU field is required.".
+// labelNested puts the label of a field inside a list, in the visitor's language, in its messages,
+// where the validator wrote the field's path: "The items.1.sku field is required." becomes "The SKU
+// field is required.".
 // The validator names such a field by its path unless the input's rules give it a label, and
 // then its messages hold no path, so they stay as they are. Fields at the top keep their
 // messages too: the validator already words their names ("last name").

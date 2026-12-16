@@ -31,12 +31,12 @@ func Products() *larakit.Resource[models.Product] {
 			larakit.Text("sku", "SKU"),
 		).
 		Form(fillProduct,
-			larakit.TextInput("name", "Name").Required().MaxLength(100).Autofocus(),
-			larakit.TextInput("sku", "SKU").Required().Mask("aaa-9999").Placeholder("ABC-1234").Copyable(),
-			larakit.TextInput("price", "Price").Integer().Min(0).Suffix("cents").Helper("1999 is 19.99."),
-			larakit.TextInput("stock", "Stock").Integer().Min(0),
-			larakit.Toggle("active", "For sale").OnColor("success").Default(true),
-			larakit.FileUpload("photo", "Photo").Image().SpanFull(),
+			larakit.TextInput("name").Required().MaxLength(100).Autofocus(),
+			larakit.TextInput("sku").Label("SKU").Required().Mask("aaa-9999").Placeholder("ABC-1234").Copyable(),
+			larakit.TextInput("price").Integer().Min(0).Suffix("cents").Helper("1999 is 19.99."),
+			larakit.TextInput("stock").Integer().Min(0),
+			larakit.Toggle("active").Label("For sale").OnColor("success").Default(true),
+			larakit.FileUpload("photo").Image().SpanFull(),
 		).
 		FormColumns(2)
 }
@@ -128,7 +128,11 @@ dash and four digits, and has a button that copies it. Price and stock take whol
 on a phone. A new product starts out for sale.
 
 <!-- go -->
-A field is made by a function of the `larakit` package, with its key and its label, and changed by chained methods.
+A field is made by a function of the `larakit` package, with its key, and changed by chained methods. Its label is made
+from the key, so `published_at` is "Published at", and `.Label(...)` replaces it, as for the SKU above. A label made
+from the key is shown in the visitor's language when your application gives it one, such as `labels.published_at`: see
+[Labels made from keys](../../configuration/localization.md#labels-made-from-keys). A label written with `.Label(...)`
+is shown as it is written.
 <!-- /go -->
 <!-- rust -->
 A field is made by a function of `larakit`, with its key, its label and a closure that reads the value from the
@@ -140,32 +144,36 @@ model, and changed by chained methods.
 <!-- go -->
 | Function | What it edits |
 | --- | --- |
-| `TextInput(key, label)` | A line of text, a number, an email address, a password, a color and more. See [text input](text-input.md). |
-| `Textarea(key, label)` | Several lines of text. |
-| `RichEditor(key, label)` | Formatted text, saved as HTML. See [rich editor](textarea-and-editors.md#rich-editor). |
-| `MarkdownEditor(key, label)` | Markdown text. |
-| `CodeEditor(key, label)` | Source code, with its syntax colored. |
-| `Checkbox(key, label)` | True or false, with a checkbox. |
-| `Toggle(key, label)` | True or false, with a switch. |
-| `Select(key, label, options...)` | One or several of a list. See [selects and relations](../selects/overview.md). |
-| `Radio(key, label, options...)` | One of a few options that are all in sight. |
-| `ToggleButtons(key, label, options...)` | One of a few options that look like buttons. |
-| `CheckboxList(key, label, options...)` | Several of a few options. The value is a list. |
-| `TagsInput(key, label)` | A list of short texts. |
-| `KeyValue(key, label)` | Pairs of a key and a value, both text. |
+| `TextInput(key)` | A line of text, a number, an email address, a password, a color and more. See [text input](text-input.md). |
+| `Textarea(key)` | Several lines of text. |
+| `RichEditor(key)` | Formatted text, saved as HTML. See [rich editor](textarea-and-editors.md#rich-editor). |
+| `MarkdownEditor(key)` | Markdown text. |
+| `CodeEditor(key)` | Source code, with its syntax colored. |
+| `Checkbox(key)` | True or false, with a checkbox. |
+| `Toggle(key)` | True or false, with a switch. |
+| `Select(key)` | One or several of a list. See [selects and relations](../selects/overview.md). |
+| `Radio(key)` | One of a few options that are all in sight. |
+| `ToggleButtons(key)` | One of a few options that look like buttons. |
+| `CheckboxList(key)` | Several of a few options. The value is a list. |
+| `TagsInput(key)` | A list of short texts. |
+| `KeyValue(key)` | Pairs of a key and a value, both text. |
 | `Repeater(key, label, fields...)` | A list of items, each with fields of its own. |
-| `Slider(key, label)` | A number, or a range of two numbers, on a track. |
-| `OneTimeCode(key, label)` | A code, one character per box. |
-| `DatePicker(key, label)` | A day, with a calendar. |
-| `DateTimePicker(key, label)` | A day and a time. |
-| `TimePicker(key, label)` | A time of day. |
-| `FileUpload(key, label)` | A file or a picture. See [file uploads](../file-uploads.md). |
+| `Slider(key)` | A number, or a range of two numbers, on a track. |
+| `OneTimeCode(key)` | A code, one character per box. |
+| `DatePicker(key)` | A day, with a calendar. |
+| `DateTimePicker(key)` | A day and a time. |
+| `TimePicker(key)` | A time of day. |
+| `FileUpload(key)` | A file or a picture. See [file uploads](../file-uploads.md). |
 | `HiddenField(key)` | A value that nobody sees. |
-| `RolesField(label)` | A person's roles, with roles in the database. See [permissions](../../users/roles.md#roles-in-a-persons-form). |
-| `CustomField(kind, key, label)` | A value, with a component of a plugin. |
+| `RolesField()` | A person's roles, with roles in the database. See [permissions](../../users/roles.md#roles-in-a-persons-form). |
+| `CustomField(kind, key)` | A value, with a component of a plugin. |
+
+`Select`, `Radio`, `ToggleButtons` and `CheckboxList` get their options with
+[`Choices`](../selects/overview.md#choices).
 
 The selects that get their options from the database, `SelectFrom`, `SelectMany` and `SelectSearch`, are on the
-[selects and relations](../selects/overview.md) page.
+[selects and relations](../selects/overview.md) page. They and `Repeater` take a label before their other arguments. With
+`""` it is made from the key.
 <!-- /go -->
 <!-- rust -->
 | Function | What it edits |

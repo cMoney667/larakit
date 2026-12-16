@@ -23,7 +23,7 @@ Textarea birkaç satırlık metindir.
 <!-- /rust -->
 
 ```go fragment
-larakit.Textarea("body", "Body").Rows(10).Autosize(),
+larakit.Textarea("body").Rows(10).Autosize(),
 ```
 
 ```rust fragment
@@ -36,7 +36,7 @@ Zengin metin editörü biçimli metin yazar: kalın, italik, başlıklar, listel
 HTML'dir.
 
 ```go fragment
-larakit.RichEditor("body", "Body").Toolbar("bold", "italic", "h2", "bulletList", "link").MinHeight(200),
+larakit.RichEditor("body").Toolbar("bold", "italic", "h2", "bulletList", "link").MinHeight(200),
 ```
 
 ```rust fragment
@@ -76,8 +76,8 @@ renklendirir. İkisi de metin gönderir.
 <!-- /rust -->
 
 ```go fragment
-larakit.MarkdownEditor("body", "Body").MinHeight(180).MaxHeight(600),
-larakit.CodeEditor("settings", "Settings").Language("json").Wrap().Rows(12),
+larakit.MarkdownEditor("body").MinHeight(180).MaxHeight(600),
+larakit.CodeEditor("settings").Language("json").Wrap().Rows(12),
 ```
 
 ```rust fragment

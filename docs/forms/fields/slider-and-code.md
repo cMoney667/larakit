@@ -32,8 +32,8 @@ A slider picks a number on a track, or two numbers, a range, with the range opti
 <!-- /rust -->
 
 ```go fragment
-larakit.Slider("rating", "Rating").Min(0).Max(5).Step(1).Marks().Tone("warning"),
-larakit.OneTimeCode("code", "Code").Length(6).Numeric().SubmitOnCompletion(),
+larakit.Slider("rating").Min(0).Max(5).Step(1).Marks().Tone("warning"),
+larakit.OneTimeCode("code").Length(6).Numeric().SubmitOnCompletion(),
 ```
 
 ```rust fragment

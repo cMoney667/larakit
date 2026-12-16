@@ -44,12 +44,15 @@ larakit.Callout("Check before publishing").
 	Icon("warning").Color("warning"),
 larakit.Tabs(
 	larakit.Tab("Post",
-		larakit.TextInput("title", "Title").Required(),
-		larakit.Textarea("body", "Body").Autosize(),
+		larakit.TextInput("title").Required(),
+		larakit.Textarea("body").Autosize(),
 	).Icon("file"),
 	larakit.Tab("Publishing",
-		larakit.Select("status", "Status", "draft", "published").Default("draft"),
-		larakit.DateTimePicker("published_at", "Published at"),
+		larakit.Select("status").Choices(
+			larakit.Choice{Value: "draft", Label: "Draft"},
+			larakit.Choice{Value: "published", Label: "Published"},
+		).Default("draft"),
+		larakit.DateTimePicker("published_at"),
 	).Icon("calendar").Badge("Optional").BadgeColor("gray"),
 ),
 ```
@@ -84,8 +87,8 @@ A form in steps, where each step is checked before the next one opens:
 
 ```go fragment
 larakit.Wizard(
-	larakit.Step("Details", larakit.TextInput("title", "Title").Required()).Icon("file"),
-	larakit.Step("Schedule", larakit.DateTimePicker("published_at", "Published at")),
+	larakit.Step("Details", larakit.TextInput("title").Required()).Icon("file"),
+	larakit.Step("Schedule", larakit.DateTimePicker("published_at")),
 ).Skippable(),
 ```
 

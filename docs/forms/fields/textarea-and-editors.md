@@ -23,7 +23,7 @@ A textarea is text with several lines.
 <!-- /rust -->
 
 ```go fragment
-larakit.Textarea("body", "Body").Rows(10).Autosize(),
+larakit.Textarea("body").Rows(10).Autosize(),
 ```
 
 ```rust fragment
@@ -35,7 +35,7 @@ textarea("body", "Body", |p: &Post| p.body.clone()).rows(10).autosize(),
 A rich editor writes formatted text: bold, italic, headings, lists, quotes, code and links. Its value is HTML.
 
 ```go fragment
-larakit.RichEditor("body", "Body").Toolbar("bold", "italic", "h2", "bulletList", "link").MinHeight(200),
+larakit.RichEditor("body").Toolbar("bold", "italic", "h2", "bulletList", "link").MinHeight(200),
 ```
 
 ```rust fragment
@@ -74,8 +74,8 @@ syntax. Both send text.
 <!-- /rust -->
 
 ```go fragment
-larakit.MarkdownEditor("body", "Body").MinHeight(180).MaxHeight(600),
-larakit.CodeEditor("settings", "Settings").Language("json").Wrap().Rows(12),
+larakit.MarkdownEditor("body").MinHeight(180).MaxHeight(600),
+larakit.CodeEditor("settings").Language("json").Wrap().Rows(12),
 ```
 
 ```rust fragment

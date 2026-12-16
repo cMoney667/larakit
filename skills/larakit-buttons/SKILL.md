@@ -33,7 +33,7 @@ Larakit gives you rich, consistent button styling across every surface **without
 
 ### Go
 ```go
-larakit.ToggleButtons("status", "Status").
+larakit.ToggleButtons("status").
 	Choices(
 		larakit.Choice{Value: "draft", Label: "Draft", Icon: "edit"},
 		larakit.Choice{Value: "review", Label: "In Review", Icon: "clock"},
@@ -132,7 +132,7 @@ p.TopbarAction(
 	}).Icon("refresh").Color("teal").Outline().Size("sm").Confirm("Clear all caches?"),
 	larakit.HeaderAsk("broadcast", "Broadcast", func(ctx context.Context, in NoteInput) (string, error) {
 		return "Sent: " + in.Text, nil
-	}, larakit.TextInput("text", "Message")).Icon("send").Color("primary").Solid().Size("sm"),
+	}, larakit.TextInput("text").Label("Message")).Icon("send").Color("primary").Solid().Size("sm"),
 )
 ```
 

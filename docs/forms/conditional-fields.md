@@ -9,11 +9,14 @@ A field can show, hide, become required or become disabled while another field o
 conditions run in the browser as people type.
 
 ```go fragment
-larakit.Select("status", "Status", "draft", "published"),
-larakit.DateTimePicker("published_at", "Published at").
+larakit.Select("status").Choices(
+	larakit.Choice{Value: "draft", Label: "Draft"},
+	larakit.Choice{Value: "published", Label: "Published"},
+),
+larakit.DateTimePicker("published_at").
 	VisibleWhen("status", "published").
 	RequiredWhen("status", "published"),
-larakit.Textarea("body", "Body").DisabledWhen("status", "published"),
+larakit.Textarea("body").DisabledWhen("status", "published"),
 ```
 
 ```rust fragment
@@ -99,7 +102,7 @@ can't read or change its value. A visitor that `AllowChange` refuses sees the fi
 value.
 
 ```go fragment
-larakit.Toggle("featured", "Featured").AllowChange(isEditor),
+larakit.Toggle("featured").AllowChange(isEditor),
 ```
 
 Here `isEditor` is a function of yours: `func(ctx context.Context) bool`.

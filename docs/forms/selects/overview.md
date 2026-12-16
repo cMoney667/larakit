@@ -36,16 +36,16 @@ func Posts() *larakit.Resource[models.Post] {
 			larakit.Text("category.name", "Category"),
 		).
 		Form(fillPost,
-			larakit.TextInput("title", "Title").Required(),
-			larakit.Select("status", "Status").Choices(
+			larakit.TextInput("title").Required(),
+			larakit.Select("status").Choices(
 				larakit.Choice{Value: "draft", Label: "Draft", Description: "Only editors can see it", Icon: "edit"},
 				larakit.Choice{Value: "published", Label: "Published", Description: "Everyone can read it", Icon: "check"},
 			).Default("draft").Required(),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
 			larakit.SelectFrom[models.Category]("category_id", "Category", "name", notArchived).
 				Clearable().Placeholder("No category"),
-			larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil).
-				Creating(addTag, larakit.TextInput("name", "Name").Required()),
+			larakit.SelectMany[models.Tag]("tags", "", "name", nil).
+				Creating(addTag, larakit.TextInput("name").Required()),
 		).
 		Deletable()
 }
@@ -182,14 +182,19 @@ If only some records may be chosen, such as no Archive category, check that in y
 ## A short list
 
 <!-- go -->
-`Select` takes its options as texts after the label. Each text is both the value and the label.
+`Choices` gives a select its options, each with the value it saves and the label people read. Texts after the key are
+the deprecated form, where the first text is the label: `Select("status", "draft", "published")` is labelled "draft" and
+offers only "published".
 <!-- /go -->
 <!-- rust -->
 `select` takes its options as a list of texts. Each text is both the value and the label.
 <!-- /rust -->
 
 ```go fragment
-larakit.Select("status", "Status", "draft", "published").Default("draft"),
+larakit.Select("status").Choices(
+	larakit.Choice{Value: "draft", Label: "Draft"},
+	larakit.Choice{Value: "published", Label: "Published"},
+).Default("draft"),
 ```
 
 ```rust fragment
@@ -262,7 +267,7 @@ list](../fields/checkboxes-and-radios.md#radio-toggle-buttons-and-checkbox-list)
 A select with several values, at most two, from a list in groups:
 
 ```go fragment
-larakit.Select("labels", "Labels").Choices(
+larakit.Select("labels").Choices(
 	larakit.Choice{Value: "guide", Label: "Guide", Group: "Articles"},
 	larakit.Choice{Value: "story", Label: "Story", Group: "Articles"},
 	larakit.Choice{Value: "fix", Label: "Bug fix", Group: "Releases"},

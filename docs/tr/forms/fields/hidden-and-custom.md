@@ -26,7 +26,7 @@ hidden_field("source", |l: &Lead| l.source.clone()).default_value("admin"),
 ve bileşenin adıdır: `plugin/name`. Bileşenin ayarları props'una gider.
 
 ```go fragment
-larakit.CustomField("stars/stars", "rating", "Rating").Props(map[string]any{"max": 5}),
+larakit.CustomField("stars/stars", "rating").Props(map[string]any{"max": 5}),
 ```
 
 ```rust fragment

@@ -69,7 +69,7 @@ oluşturmayı herkesten alır:
 
 ```go fragment
 larakit.For[models.Order]("orders", "Orders").
-	Form(fill, larakit.TextInput("status", "Status")).
+	Form(fill, larakit.TextInput("status")).
 	Creatable(false)
 ```
 

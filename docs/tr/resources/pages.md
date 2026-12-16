@@ -27,7 +27,7 @@ Komut `resources/js/larakit/components/orders/Edit.tsx` dosyasını yazar, sayfa
 ```go fragment
 larakit.For[models.Order]("orders", "Orders").
 	Pages(pages.Edit()).
-	Form(fill, larakit.TextInput("number", "Number"), larakit.TextInput("status", "Status"))
+	Form(fill, larakit.TextInput("number"), larakit.TextInput("status"))
 ```
 
 Sayfa hangi sayfa olduğunu ve onu hangi bileşenin çizdiğini söyler:
@@ -179,7 +179,7 @@ func Posts() *larakit.Resource[models.Post] {
 		Icon("file").
 		Viewable().
 		Columns(larakit.Text("title", "Title"), larakit.Text("status", "Status")).
-		Infolist(larakit.TextEntry("title", "Title"), larakit.MarkdownEntry("body", "Body")).
+		Infolist(larakit.TextEntry("title"), larakit.MarkdownEntry("body")).
 		Pages(
 			larakit.ListPage[models.Post]("posts/List").
 				Load(func(ctx context.Context, _ *models.Post) (map[string]any, error) {

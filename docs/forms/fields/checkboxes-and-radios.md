@@ -28,7 +28,7 @@ The colors are the 12 tones: `gray`, `primary`, `info`, `success`, `warning`, `d
 `orange`, `teal` and `cyan`.
 
 ```go fragment
-larakit.Toggle("featured", "Featured").OnColor("success").Helper("Shown first on the home page."),
+larakit.Toggle("featured").OnColor("success").Helper("Shown first on the home page."),
 ```
 
 ```rust fragment
@@ -77,10 +77,18 @@ When the choices of a checkbox list have groups, the list shows each group in a 
 the whole group and how many of it are ticked. Columns then spread the groups.
 
 ```go fragment
-larakit.ToggleButtons("status", "Status", "draft", "published").
-	Grouped().Colors(map[string]string{"draft": "warning", "published": "success"}),
-larakit.Radio("approved", "Approved").Boolean("Yes", "No").Inline(),
-larakit.CheckboxList("days", "Days", "mon", "tue", "wed", "thu", "fri").Columns(3).SelectAll(),
+larakit.ToggleButtons("status").Choices(
+	larakit.Choice{Value: "draft", Label: "Draft"},
+	larakit.Choice{Value: "published", Label: "Published"},
+).Grouped().Colors(map[string]string{"draft": "warning", "published": "success"}),
+larakit.Radio("approved").Boolean("Yes", "No").Inline(),
+larakit.CheckboxList("days").Choices(
+	larakit.Choice{Value: "mon", Label: "Mon"},
+	larakit.Choice{Value: "tue", Label: "Tue"},
+	larakit.Choice{Value: "wed", Label: "Wed"},
+	larakit.Choice{Value: "thu", Label: "Thu"},
+	larakit.Choice{Value: "fri", Label: "Fri"},
+).Columns(3).SelectAll(),
 ```
 
 ```rust fragment

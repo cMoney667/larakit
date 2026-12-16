@@ -90,7 +90,7 @@ func Reports() *larakit.Page {
 			}).Icon("refresh"),
 			larakit.HeaderAsk("send", "Send report", func(ctx context.Context, in Report) (string, error) {
 				return "Sent to " + in.Email + ".", nil
-			}, larakit.TextInput("email", "Email").Email().Required()).Icon("mail"),
+			}, larakit.TextInput("email").Email().Required()).Icon("mail"),
 		)
 }
 ```

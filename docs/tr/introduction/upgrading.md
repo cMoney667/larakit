@@ -145,6 +145,23 @@ npx larakit theme publish
 - **`Column.Label` alanı.** Bir sütunun etiketi artık `Column.Text` alanındadır; böylece `.Label(...)` onu
   ayarlayabilir. Bu alanı okuyan ya da ayarlayan kod `Text` kullanır. `Text`, `Badge` ve diğer fonksiyonlarla yapılan
   sütunlarda değişiklik gerekmez.
+- **`Field.Label` ve `Entry.Label` alanları.** Bir form alanının ve bir bilgi listesi girdisinin etiketi de aynı
+  nedenle artık `Text` alanındadır.
+- **Diğer argümanlardan önceki boş etiket.** `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` ve `SelectSearch`
+  için `""` artık anahtardan yapılan bir etiket demektir. Etiketsiz bırakmak için `.Label("")` ekleyin.
+- **Bir slice'tan açılan seçenekler.** `larakit.Select("tags", "Tags", tags...)` artık derlenmez; `Radio`,
+  `ToggleButtons` ve `CheckboxList` için aynı çağrı da derlenmez. Seçenekleri, `larakit.Choice` değerleri alan `Choices`
+  ile verin. Seçeneklerin tek tek yazıldığı çağrılar çalışmaya devam eder.
+
+```go fragment
+tags := []string{"go", "rust"}
+var choices []larakit.Choice
+for _, tag := range tags {
+	choices = append(choices, larakit.Choice{Value: tag, Label: tag})
+}
+larakit.Select("tags").Label("Tags").Choices(choices...)
+```
+
 <!-- /go -->
 <!-- rust -->
 - **Anahtarında nokta olan hesaplanmış bir sütun.** `TextColumn::computed("user.name", ...)` ile anahtardan yapılan
@@ -159,6 +176,10 @@ npx larakit theme publish
 <!-- go -->
 - `Resource.PageComponent(page, component)` çalışmaya devam eder. Bunun yerine `Pages(larakit.EditPage[T](component))`
   ve diğer sayfaları yazın; bunlar bir yükleyici de alır. Bkz. [Sayfalar](../resources/pages.md).
+- Form alanlarının ve bilgi listesi girdilerinin etiket argümanı, örneğin `larakit.TextInput("title", "Headline")`,
+  0.7.0'a kadar çalışır. `larakit.TextInput("title")` yazın; anahtardan yapılan etiket istediğiniz değilse
+  `.Label("Headline")` ekleyin. `Select`, `Radio`, `ToggleButtons` ve `CheckboxList` etiketinden sonraki seçenekler de
+  onunla birlikte kalkar: `.Choices(...)` yazın. Bkz. [Alanlar](../forms/fields/overview.md).
 <!-- /go -->
 <!-- rust -->
 - `Resource::page_component(page, component)` çalışmaya devam eder. Bunun yerine
