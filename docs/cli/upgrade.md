@@ -18,17 +18,17 @@ It changes code only where it is sure of the change. Everything else goes to a "
 and the line. Before it writes, it shows each change as file:line with the old and the new text, and asks
 "Continue?". With uncommitted changes in git it warns first, so that the upgrade's own changes stay easy to see.
 
-`--dry-run` shows what a run would do. From 0.5.3 to 0.5.4:
+`--dry-run` shows what a run would do. From 0.5.4 to 0.5.5:
 
 <!-- go -->
 ```text
-┌   LARAKIT   Larakit 0.5.3 → 0.5.4 · Laravel Go · dry run
+┌   LARAKIT   Larakit 0.5.4 → 0.5.5 · Laravel Go · dry run
 │
 ✓  These files would change
 │  change  package.json  (package.json)
 │
 ✓  These commands would run
-│  go get github.com/larakitdev/larakit-go@v0.5.4
+│  go get github.com/larakitdev/larakit-go@v0.5.5
 │  npm install
 │  go build .
 │  npm run build
@@ -40,13 +40,13 @@ and the line. Before it writes, it shows each change as file:line with the old a
 <!-- /go -->
 <!-- rust -->
 ```text
-┌   LARAKIT   Larakit 0.5.3 → 0.5.4 · Laravel Rust · dry run
+┌   LARAKIT   Larakit 0.5.4 → 0.5.5 · Laravel Rust · dry run
 │
 ✓  These files would change
 │  change  package.json  (package.json)
 │
 ✓  These commands would run
-│  cargo add larakit@=0.5.4
+│  cargo add larakit@=0.5.5
 │  npm install
 │  cargo build
 │  npm run build
@@ -97,7 +97,7 @@ back: "All changes were rolled back." Running it again on an upgraded project ch
 The project moves only to the version of the command that runs. When the project is already on a newer Larakit,
 on the server side or in `@larakit/react`, the command stops and says to run `npx larakit@latest upgrade`.
 
-Larakit moves with Laravel's minor version: Larakit 0.5.4 needs Laravel 0.3. When the application is on another
+Larakit moves with Laravel's minor version: Larakit 0.5.5 needs Laravel 0.3. When the application is on another
 Laravel version, the command stops before it changes anything and says to upgrade Laravel first: ask your agent to
 use Laravel's upgrade skill, then run `npx larakit@latest upgrade` again.
 
