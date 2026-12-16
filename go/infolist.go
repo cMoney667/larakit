@@ -63,6 +63,26 @@ func (Entry) item()         {}
 // Label replaces the label made from the entry's key. It is shown as it is written, in every language.
 func (e Entry) Label(text string) Entry { e.Text, e.made = text, false; return e }
 
+// inLanguage is the entry with its made label in the visitor's language, and those of the entries inside it.
+func (e Entry) inLanguage(ctx context.Context) Entry {
+	if e.made {
+		e.Text = labelIn(ctx, e.Key, e.Text)
+	}
+	if len(e.Look.Fields) > 0 {
+		e.Look.Fields = entriesIn(ctx, e.Look.Fields)
+	}
+	return e
+}
+
+// entriesIn are the entries with their made labels in the visitor's language.
+func entriesIn(ctx context.Context, entries []Entry) []Entry {
+	out := make([]Entry, len(entries))
+	for i, e := range entries {
+		out[i] = e.inLanguage(ctx)
+	}
+	return out
+}
+
 // entry makes an entry with the label its constructor was given, if any.
 func entry(kind, key string, label []string) Entry {
 	e := Entry{Key: key, Type: kind}
@@ -565,7 +585,7 @@ func (in *InfolistSpec) define(ctx context.Context) map[string]any {
 	entries, places := infolistLayout(ctx, in.items)
 	out := map[string]any{
 		"items":   places,
-		"entries": entries,
+		"entries": entriesIn(ctx, entries),
 	}
 	if in.Grid > 0 {
 		out["columns"] = in.Grid

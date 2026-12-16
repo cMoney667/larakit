@@ -125,6 +125,30 @@ func (Field) item() {}
 // Label replaces the label made from the field's key. It is shown as it is written, in every language.
 func (f Field) Label(text string) Field { f.Text, f.made = text, false; return f }
 
+// inLanguage is the field with its made label in the visitor's language, and those of the fields inside it.
+func (f Field) inLanguage(ctx context.Context) Field {
+	if f.made {
+		f.Text = labelIn(ctx, f.Key, f.Text)
+	}
+	if len(f.Look.Fields) > 0 {
+		f.Look.Fields = fieldsIn(ctx, f.Look.Fields)
+	}
+	if f.Choosing.New != nil {
+		f.Choosing.New = f.Choosing.New.copy()
+		f.Choosing.New.Fields = fieldsIn(ctx, f.Choosing.New.Fields)
+	}
+	return f
+}
+
+// fieldsIn are the fields with their made labels in the visitor's language.
+func fieldsIn(ctx context.Context, fields []Field) []Field {
+	out := make([]Field, len(fields))
+	for i, f := range fields {
+		out[i] = f.inLanguage(ctx)
+	}
+	return out
+}
+
 // field makes a field with the label its constructor was given, if any.
 func field(kind, key string, label []string) Field {
 	f := Field{Key: key, Type: kind}

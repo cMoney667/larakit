@@ -124,7 +124,7 @@ func (f *PageForm) shown(ctx context.Context) []Field {
 		if !field.open(ctx, Edit) {
 			field.DisabledIn = []string{Create, Edit}
 		}
-		list = append(list, field)
+		list = append(list, field.inLanguage(ctx))
 	}
 	return list
 }
