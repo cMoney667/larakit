@@ -3,23 +3,33 @@ package larakit_test
 import (
 	"context"
 	"encoding/json"
+	"net/http"
+	"strings"
 	"testing"
 
 	larakit "github.com/larakitdev/larakit-go"
 	"github.com/larakitdev/larakit-go/action"
 	"github.com/larakitdev/larakit-go/internal/testapp/app"
 	laravel "go.laravel.com"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 )
 
 type reasonInput struct {
 	Reason string `json:"reason"`
 }
 
+type lineInput struct {
+	Sku string `json:"sku"`
+}
+
 type linesInput struct {
-	Title string `json:"title"`
-	Lines []struct {
-		Sku string `json:"sku"`
-	} `json:"lines"`
+	Title string      `json:"title"`
+	Lines []lineInput `json:"lines"`
+}
+
+func (f *lineInput) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Sku, rule.Required))
 }
 
 // madeLabels is a panel with a field or entry named by its key in every place that sends one.
@@ -104,5 +114,18 @@ func TestMadeFieldLabelsAreTranslated(t *testing.T) {
 	b, _ := json.Marshal(again)
 	if string(a) != string(b) {
 		t.Error("the panel in Turkish changed after a visitor in English")
+	}
+}
+
+// A validation error of a repeater's row names the field by its made label in the visitor's language.
+func TestNestedErrorsUseTheTranslatedLabel(t *testing.T) {
+	c := client(t, madeLabels)
+	for lang, want := range map[string]string{"tr": "Stok kodu", "en": "Sku"} {
+		res := c.WithHeader("X-Lang", lang).PostJSON("/admin/api/made/form", map[string]any{"title": "x", "lines": []any{map[string]any{"sku": ""}}}).
+			AssertStatus(http.StatusUnprocessableEntity)
+		message, _ := dig(res.JSON[any](), "errors.lines.0.sku.0").(string)
+		if !strings.Contains(message, want) || strings.Contains(message, "lines.0.sku") {
+			t.Errorf("%s: got %q, want it to name %q", lang, message, want)
+		}
 	}
 }
