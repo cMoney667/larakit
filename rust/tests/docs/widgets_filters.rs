@@ -45,12 +45,10 @@ pub mod b02 {
 
     /// The admin panel at /admin. Its dashboard starts with the last 30 days.
     pub fn panel() -> Panel {
-        Panel::new("Admin", "/admin", |request| {
-            larakit::user_id(request).is_some()
-        })
-        .auth(larakit::auth::<User>())
-        .dates(30)
-        .dashboard([new_posts()])
+        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
+            .auth(larakit::auth::<User>())
+            .dates(30)
+            .dashboard([new_posts()])
     }
 
     /// Counts the posts of the chosen days, and compares them with as many days before.

@@ -13,11 +13,7 @@ pub mod b01 {
             "latest-posts",
             "Latest posts",
             5,
-            || {
-                Post::query()
-                    .with(Post::user)
-                    .order_by(Post::created_at.desc())
-            },
+            || Post::query().with(Post::user).order_by(Post::created_at.desc()),
             [
                 text("title", "Title", |p: &Post| p.title.clone()),
                 text("user.name", "Author", |p: &Post| p.user.name.clone()),

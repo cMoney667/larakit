@@ -75,6 +75,8 @@ pub(crate) async fn let_go(
 /// Uploads a file to a storage disk. The model keeps its path, or a list of paths with
 /// [`Field::multiple`]. Files are stored under random names in the screen's name, or in
 /// [`Field::directory`], on the default disk or [`Field::disk`].
+///
+/// Deprecated from 0.6.0 and gone in 0.7.0: use [`FileUpload`](crate::FileUpload).
 pub fn file_upload<M, V: Into<Value>>(
     key: &'static str,
     label: &'static str,

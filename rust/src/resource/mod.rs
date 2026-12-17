@@ -382,6 +382,9 @@ pub(crate) fn field<M, V: Into<Value>>(
     }
 }
 
+/// Edits a line of text.
+///
+/// Deprecated from 0.6.0 and gone in 0.7.0: use [`TextInput`](crate::TextInput).
 pub fn text_input<M, V: Into<Value>>(
     key: &'static str,
     label: &'static str,
@@ -390,6 +393,9 @@ pub fn text_input<M, V: Into<Value>>(
     field("text", key, label, read)
 }
 
+/// Edits several lines of text.
+///
+/// Deprecated from 0.6.0 and gone in 0.7.0: use [`Textarea`](crate::Textarea).
 pub fn textarea<M, V: Into<Value>>(
     key: &'static str,
     label: &'static str,
@@ -399,6 +405,8 @@ pub fn textarea<M, V: Into<Value>>(
 }
 
 /// A rich prose editor that sends sanitized HTML.
+///
+/// Deprecated from 0.6.0 and gone in 0.7.0: use [`RichEditor`](crate::RichEditor).
 pub fn rich_editor<M, V: Into<Value>>(
     key: &'static str,
     label: &'static str,
@@ -408,6 +416,8 @@ pub fn rich_editor<M, V: Into<Value>>(
 }
 
 /// Edits a value with a plugin's component. `kind` is `plugin/name`.
+///
+/// Deprecated from 0.6.0 and gone in 0.7.0: use [`CustomField`](crate::CustomField).
 pub fn custom_field<M, V: Into<Value>>(
     kind: &'static str,
     key: &'static str,

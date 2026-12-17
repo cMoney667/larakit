@@ -4,16 +4,14 @@
 pub mod b01 {
     // src/admin.rs
     use larakit::action::Action;
-    use larakit::{Page, Panel, Resource, Stat, nothing, stats, text, text_input};
+    use larakit::{Page, Panel, Resource, Stat, TextInput, stats, text};
 
     use crate::models::Post;
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| {
-            larakit::user_id(request).is_some()
-        })
-        .screen(posts())
-        .page(reports())
+        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
+            .screen(posts())
+            .page(reports())
     }
 
     pub fn posts() -> Resource<Post> {
@@ -40,10 +38,7 @@ pub mod b01 {
             .group("Blog")
             .description("How the blog is doing.")
             .widgets([stats("totals", "Totals", || async {
-                let drafts = Post::query()
-                    .filter(Post::status.eq("draft"))
-                    .count()
-                    .await?;
+                let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
                 let published = Post::query()
                     .filter(Post::status.eq("published"))
                     .count()
@@ -62,7 +57,7 @@ pub mod b01 {
                 Action::ask(
                     "send",
                     "Send report",
-                    [text_input("email", "Email", nothing).email().required()],
+                    [TextInput::keyed("email").email().required()],
                     |_: (), input: Report| async move { Ok(format!("Sent to {}.", input.email)) },
                 )
                 .icon("mail"),

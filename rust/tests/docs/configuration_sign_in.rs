@@ -10,11 +10,9 @@ pub mod b01 {
     /// The admin panel at /admin.
     pub fn panel() -> Panel {
         // Only people who are logged in may enter.
-        Panel::new("Admin", "/admin", |request| {
-            larakit::user_id(request).is_some()
-        })
-        // Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
-        .auth(larakit::auth::<User>())
+        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
+            // Guests sign in at /admin/login. The user menu has "Profile" and "Log out".
+            .auth(larakit::auth::<User>())
     }
 
     #[test]
@@ -34,10 +32,7 @@ pub mod b02 {
 
     /// The admin panel at /admin.
     pub fn panel() -> Panel {
-        Panel::new("Admin", "/admin", |request| {
-            larakit::user_id(request).is_some()
-        })
-        .auth(
+        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some()).auth(
             // Keeps the time of each user's last sign-in.
             larakit::auth::<User>().on_sign_in(|_, user: User| async move {
                 User::query()
@@ -65,20 +60,18 @@ pub mod b03 {
     /// The admin panel at /admin.
     pub fn panel() -> Panel {
         // Only people who are logged in may enter.
-        Panel::new("Admin", "/admin", |request| {
-            larakit::user_id(request).is_some()
-        })
-        // Guests sign in at the application's /login. "Log out" posts to its /logout.
-        .auth(larakit::app_auth("/login").logout("/logout"))
-        // Who is signed in, for the user menu.
-        .user(|request| async move {
-            let user: Option<User> = request.user().await?;
-            Ok(user.map(|u| Visitor {
-                name: u.name,
-                detail: u.email,
-                ..Default::default()
-            }))
-        })
+        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
+            // Guests sign in at the application's /login. "Log out" posts to its /logout.
+            .auth(larakit::app_auth("/login").logout("/logout"))
+            // Who is signed in, for the user menu.
+            .user(|request| async move {
+                let user: Option<User> = request.user().await?;
+                Ok(user.map(|u| Visitor {
+                    name: u.name,
+                    detail: u.email,
+                    ..Default::default()
+                }))
+            })
     }
 
     #[test]

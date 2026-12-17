@@ -12,10 +12,7 @@ pub mod b01 {
         doughnut_chart("orders-by-status", "Orders by status", || async {
             let mut points = Vec::new();
             for status in ["pending", "paid", "shipped", "cancelled"] {
-                let n = Order::query()
-                    .filter(Order::status.eq(status))
-                    .count()
-                    .await?;
+                let n = Order::query().filter(Order::status.eq(status)).count().await?;
                 points.push(Point::new(status, n).href(format!("orders?filter.status={status}")));
             }
             Ok(points)
@@ -51,10 +48,7 @@ pub mod b02 {
             }
             Ok((
                 labels,
-                vec![
-                    Series::new("Drafts", drafts),
-                    Series::new("Published", published),
-                ],
+                vec![Series::new("Drafts", drafts), Series::new("Published", published)],
             ))
         })
         .wide()

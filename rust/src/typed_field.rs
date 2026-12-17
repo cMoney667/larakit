@@ -304,7 +304,8 @@ impl Repeater {
 
 /// Chooses a record of another model, such as the author of a post, and searches its `name` as
 /// the user types: `SelectFrom::make(Post::user_id, User::query, User::name)`. `query` limits the
-/// records. The form's input must still check the value.
+/// records. The form's input must still check the value. Only a resource's form asks the server for
+/// options, so there is no `keyed`.
 pub struct SelectFrom;
 
 impl SelectFrom {
@@ -315,15 +316,6 @@ impl SelectFrom {
         name: ModelColumn<R, String>,
     ) -> Field<M> {
         Self::computed(column.name(), query, name, json_of(column))
-    }
-
-    /// Edits the value `key` of a form without a model.
-    pub fn keyed<R: Model>(
-        key: &'static str,
-        query: impl Fn() -> Builder<R> + Send + Sync + 'static,
-        name: ModelColumn<R, String>,
-    ) -> Field<()> {
-        Self::computed(key, query, name, nothing)
     }
 
     /// Edits a value that no single column holds.
@@ -338,8 +330,7 @@ impl SelectFrom {
 }
 
 /// Chooses records of a `#[belongs_to_many]` relationship, such as the tags of a post. A
-/// relationship is not a column, so it has only [`computed`](Self::computed). In a form without a
-/// model, write [`SelectFrom::keyed`] with [`Field::multiple`].
+/// relationship is not a column, so it has only [`computed`](Self::computed).
 pub struct SelectMany;
 
 impl SelectMany {
@@ -360,7 +351,8 @@ impl SelectMany {
 }
 
 /// Asks the server while the user types. `search` finds choices for a text, which is empty at
-/// first, and `find` the choices with these values. Both decide what this user may see.
+/// first, and `find` the choices with these values. Both decide what this user may see. Only a
+/// resource's form asks the server for options, so there is no `keyed`.
 pub struct SelectSearch;
 
 impl SelectSearch {
@@ -375,17 +367,6 @@ impl SelectSearch {
         FF: Future<Output = laravel::Result<Vec<Choice>>> + Send + 'static,
     {
         Self::computed(column.name(), search, find, json_of(column))
-    }
-
-    /// Edits the value `key` of a form without a model.
-    pub fn keyed<S, SF, F, FF>(key: &'static str, search: S, find: F) -> Field<()>
-    where
-        S: Fn(String) -> SF + Send + Sync + 'static,
-        SF: Future<Output = laravel::Result<Vec<Choice>>> + Send + 'static,
-        F: Fn(Vec<String>) -> FF + Send + Sync + 'static,
-        FF: Future<Output = laravel::Result<Vec<Choice>>> + Send + 'static,
-    {
-        Self::computed(key, search, find, nothing)
     }
 
     /// Edits a value that no single column holds.
@@ -656,12 +637,6 @@ mod tests {
             "User id",
         );
         named(
-            &SelectFrom::keyed("user_id", User::query, User::name),
-            "select",
-            "user_id",
-            "User id",
-        );
-        named(
             &SelectFrom::computed("user_id", User::query, User::name, |p: &Post| p.user_id),
             "select",
             "user_id",
@@ -673,12 +648,6 @@ mod tests {
             "select",
             "title",
             "Title",
-        );
-        named(
-            &SelectSearch::keyed("city", searched, found),
-            "select",
-            "city",
-            "City",
         );
         named(
             &SelectSearch::computed("city", searched, found, |p: &Post| p.title.clone()),
@@ -822,13 +791,6 @@ mod tests {
             ..post()
         };
         assert_eq!(Toggle::make(Post::featured).value(&featured), true);
-    }
-
-    #[test]
-    fn a_keyed_select_asks_the_server() {
-        let field = SelectFrom::keyed("user_id", User::query, User::name);
-        assert!(field.choosing.remote.is_some());
-        assert_eq!(field.check(), Ok(()));
     }
 
     #[test]

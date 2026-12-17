@@ -41,25 +41,21 @@ pub mod b01 {
                 }
                 Ok(json!({ "authors": authors }))
             })
-            .calls([Action::call(
-                "publish",
-                "Publish drafts",
-                |input: PublishDrafts| async move {
-                    let drafts = Post::query()
-                        .filter(Post::user_id.eq(input.user_id))
-                        .filter(Post::status.eq("draft"))
-                        .get()
-                        .await?;
-                    let count = drafts.len();
-                    for mut post in drafts {
-                        update!(post {
-                            status: "published".to_string(),
-                            published_at: Some(Timestamp::now()),
-                        })
-                        .await?;
-                    }
-                    Ok(format!("Drafts published: {count}."))
-                },
-            )])
+            .calls([Action::call("publish", "Publish drafts", |input: PublishDrafts| async move {
+                let drafts = Post::query()
+                    .filter(Post::user_id.eq(input.user_id))
+                    .filter(Post::status.eq("draft"))
+                    .get()
+                    .await?;
+                let count = drafts.len();
+                for mut post in drafts {
+                    update!(post {
+                        status: "published".to_string(),
+                        published_at: Some(Timestamp::now()),
+                    })
+                    .await?;
+                }
+                Ok(format!("Drafts published: {count}."))
+            })])
     }
 }

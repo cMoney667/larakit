@@ -11,28 +11,26 @@ pub mod b01 {
     use crate::models::{Comment, Post, User};
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| {
-            larakit::user_id(request).is_some()
-        })
-        .auth(larakit::auth::<User>())
-        .user(|request| async move {
-            let user: Option<User> = request.user().await?;
-            Ok(user.map(|u| Visitor {
-                name: u.name,
-                detail: u.email,
-                ..Default::default()
-            }))
-        })
-        .user_menu([Link::new("Help", "https://example.com/help").icon("help")])
-        .links([Link::new("Website", "/").icon("globe").icon_only()])
-        .notifications(
-            Notifications::new(waiting_comments, |_request, _ids, _all| async { Ok(()) })
-                .poll(Duration::from_secs(60)),
-        )
-        .logo("/img/logo.svg")
-        .logo_dark("/img/logo-dark.svg")
-        .screen(posts())
-        .screen(comments())
+        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
+            .auth(larakit::auth::<User>())
+            .user(|request| async move {
+                let user: Option<User> = request.user().await?;
+                Ok(user.map(|u| Visitor {
+                    name: u.name,
+                    detail: u.email,
+                    ..Default::default()
+                }))
+            })
+            .user_menu([Link::new("Help", "https://example.com/help").icon("help")])
+            .links([Link::new("Website", "/").icon("globe").icon_only()])
+            .notifications(
+                Notifications::new(waiting_comments, |_request, _ids, _all| async { Ok(()) })
+                    .poll(Duration::from_secs(60)),
+            )
+            .logo("/img/logo.svg")
+            .logo_dark("/img/logo-dark.svg")
+            .screen(posts())
+            .screen(comments())
     }
 
     /// The bell's notifications: the newest comments that wait for approval.

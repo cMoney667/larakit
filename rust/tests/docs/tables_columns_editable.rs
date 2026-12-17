@@ -28,10 +28,7 @@ pub mod b01 {
                 text("stock", "Stock", |p: &Product| p.stock)
                     .end()
                     .editable_number(|mut product: Product, stock: f64| async move {
-                        update!(product {
-                            stock: stock as i64
-                        })
-                        .await?;
+                        update!(product { stock: stock as i64 }).await?;
                         Ok(product)
                     }),
                 boolean("active", "Active", |p: &Product| p.active)

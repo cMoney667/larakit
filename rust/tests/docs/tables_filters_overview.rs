@@ -4,8 +4,8 @@
 pub mod b01 {
     // src/admin/posts.rs
     use larakit::{
-        Choice, Resource, badge, date_filter, empty_filter, select_filter, select_filter_from,
-        text, toggle_filter, yes_no_filter,
+        Choice, Resource, badge, date_filter, empty_filter, select_filter, select_filter_from, text,
+        toggle_filter, yes_no_filter,
     };
 
     use crate::models::{Post, User};

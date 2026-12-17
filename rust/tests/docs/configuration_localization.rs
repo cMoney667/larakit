@@ -6,10 +6,7 @@ pub mod b01 {
     use larakit::Panel;
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| {
-            larakit::user_id(request).is_some()
-        })
-        .locale("tr")
+        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some()).locale("tr")
     }
 
     #[test]
@@ -24,14 +21,12 @@ pub mod b02 {
     use larakit::Panel;
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| {
-            larakit::user_id(request).is_some()
-        })
-        .locale("en")
-        .locale_by(|request| {
-            let header = request.header("accept-language").unwrap_or_default();
-            header.split(',').next().unwrap_or_default().to_owned()
-        })
+        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
+            .locale("en")
+            .locale_by(|request| {
+                let header = request.header("accept-language").unwrap_or_default();
+                header.split(',').next().unwrap_or_default().to_owned()
+            })
     }
 
     #[test]
@@ -46,10 +41,8 @@ pub mod b03 {
     use larakit::Panel;
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| {
-            larakit::user_id(request).is_some()
-        })
-        .translations("en", [("nav.dashboard", "Overview"), ("table.new", "Add")])
+        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
+            .translations("en", [("nav.dashboard", "Overview"), ("table.new", "Add")])
     }
 
     #[test]
@@ -58,16 +51,13 @@ pub mod b03 {
     }
 }
 
-// docs/configuration/localization.md:237
+// docs/configuration/localization.md:235
 pub mod b04 {
     // src/admin.rs
     use larakit::Panel;
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| {
-            larakit::user_id(request).is_some()
-        })
-        .translations(
+        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some()).translations(
             "tr",
             [
                 ("labels.published_at", "Yayın tarihi"),

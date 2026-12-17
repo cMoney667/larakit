@@ -12,8 +12,7 @@ pub mod b01 {
     pub fn posts() -> Resource<Post> {
         Resource::new("posts", "Posts", Post::query).columns([
             text("title", "Title", |p: &Post| p.title.clone()),
-            custom("stars/stars", "rating", "Rating", |p: &Post| p.rating)
-                .props(json!({ "max": 5 })),
+            custom("stars/stars", "rating", "Rating", |p: &Post| p.rating).props(json!({ "max": 5 })),
         ])
     }
 }

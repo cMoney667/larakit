@@ -10,10 +10,7 @@ pub mod b01 {
     use crate::models::Order;
 
     pub fn panel() -> Panel {
-        Panel::new("Shop", "/admin", |request| {
-            larakit::user_id(request).is_some()
-        })
-        .page(packing())
+        Panel::new("Shop", "/admin", |request| larakit::user_id(request).is_some()).page(packing())
     }
 
     /// What the component sends with run("ship", { number }).

@@ -10,10 +10,8 @@ pub mod b01 {
     /// The admin panel at /admin.
     pub fn panel() -> Panel {
         // Only people who are logged in may enter.
-        Panel::new("Admin", "/admin", |request| {
-            larakit::user_id(request).is_some()
-        })
-        .auth(larakit::auth::<User>())
+        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
+            .auth(larakit::auth::<User>())
     }
 
     #[test]

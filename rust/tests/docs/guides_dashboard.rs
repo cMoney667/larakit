@@ -10,21 +10,11 @@ pub mod b01 {
     /// Counts the posts, the drafts and the published posts.
     pub fn widget() -> Widget {
         stats("post-stats", "Posts", || async {
-            let drafts = Post::query()
-                .filter(Post::status.eq("draft"))
-                .count()
-                .await?;
-            let published = Post::query()
-                .filter(Post::status.eq("published"))
-                .count()
-                .await?;
+            let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
+            let published = Post::query().filter(Post::status.eq("published")).count().await?;
             Ok(vec![
-                Stat::new("All posts", drafts + published)
-                    .icon("file")
-                    .screen("posts"),
-                Stat::new("Drafts", drafts)
-                    .icon("edit")
-                    .href("posts?filter.status=draft"),
+                Stat::new("All posts", drafts + published).icon("file").screen("posts"),
+                Stat::new("Drafts", drafts).icon("edit").href("posts?filter.status=draft"),
                 Stat::new("Published", published)
                     .icon("check")
                     .href("posts?filter.status=published")
