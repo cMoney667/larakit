@@ -110,10 +110,7 @@ impl<M: Send + 'static> Action<M> {
                 Box::pin(async move {
                     checked?;
                     let (request, copy) = crate::permission::twice(request);
-                    let input = request
-                        .validate::<In>()
-                        .await
-                        .map_err(|e| crate::labels::label_nested(e, &named))?;
+                    let input = crate::labels::validated::<In>(&request, &named).await?;
                     run(&copy, m, input).await
                 })
             }),

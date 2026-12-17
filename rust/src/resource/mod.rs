@@ -430,11 +430,7 @@ impl<M> Field<M> {
     /// The field's label in the visitor's language: one made from the key is looked up, one
     /// written with [`label`](Field::label) or a function's label is shown as written.
     pub(crate) fn label_in(&self, words: &Words) -> String {
-        if self.made {
-            words.label(self.key, self.label)
-        } else {
-            self.label.to_owned()
-        }
+        words.label(self.key, self.label, self.made)
     }
 
     pub(crate) fn icons(&self) -> Vec<&'static str> {
@@ -1001,10 +997,7 @@ impl<M: Model> Resource<M> {
             crate::rich::clean_rich_input(&mut request, &keys);
             Box::pin(async move {
                 let (request, copy) = crate::permission::twice(request);
-                let input = request
-                    .validate::<In>()
-                    .await
-                    .map_err(|e| crate::labels::label_nested(e, &names))?;
+                let input = crate::labels::validated::<In>(&request, &names).await?;
                 let make: Make<M> = Box::new(move || Box::pin(create(&copy, input)));
                 Ok(make)
             })
@@ -1014,10 +1007,7 @@ impl<M: Model> Resource<M> {
             crate::rich::clean_rich_input(&mut request, &rich);
             Box::pin(async move {
                 let (request, copy) = crate::permission::twice(request);
-                let input = request
-                    .validate::<In>()
-                    .await
-                    .map_err(|e| crate::labels::label_nested(e, &named))?;
+                let input = crate::labels::validated::<In>(&request, &named).await?;
                 let write: Write<M> = Box::new(move |model| Box::pin(update(&copy, model, input)));
                 Ok(write)
             })

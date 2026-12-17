@@ -386,10 +386,7 @@ impl<M> Field<M> {
             let (save, named) = (save.clone(), named.clone());
             clean_rich_input(&mut request, &rich);
             Box::pin(async move {
-                let input = request
-                    .validate::<In>()
-                    .await
-                    .map_err(|e| crate::labels::label_nested(e, &named))?;
+                let input = crate::labels::validated::<In>(&request, &named).await?;
                 save(input).await
             })
         }));

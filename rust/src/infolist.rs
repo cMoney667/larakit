@@ -193,11 +193,7 @@ impl<M> Entry<M> {
     /// The entry's label in the visitor's language: one made from the key is looked up, one
     /// written with [`label`](Entry::label) or a function's label is shown as written.
     pub(crate) fn label_in(&self, words: &Words) -> String {
-        if self.made {
-            words.label(self.key, self.label)
-        } else {
-            self.label.to_owned()
-        }
+        words.label(self.key, self.label, self.made)
     }
 
     fn set(mut self, name: &str, value: impl Into<Value>) -> Self {
