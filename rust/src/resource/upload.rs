@@ -80,21 +80,23 @@ pub fn file_upload<M, V: Into<Value>>(
     label: &'static str,
     read: impl Fn(&M) -> V + Send + Sync + 'static,
 ) -> Field<M> {
-    Field {
-        roles: false,
-        file: Some(FileSettings {
+    field("file", key, label, read).with_files()
+}
+
+impl<M> Field<M> {
+    /// Gives a field of the kind `file` the settings of an upload.
+    pub(crate) fn with_files(mut self) -> Self {
+        self.file = Some(FileSettings {
             accept: Vec::new(),
             max_size: 10240,
             image: false,
             disk: None,
             dir: None,
             keep: false,
-        }),
-        ..field("file", key, label, read)
+        });
+        self
     }
-}
 
-impl<M> Field<M> {
     fn files(mut self, change: impl FnOnce(&mut FileSettings)) -> Self {
         match self.file.as_mut() {
             Some(s) => change(s),

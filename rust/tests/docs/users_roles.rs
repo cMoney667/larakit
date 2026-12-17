@@ -8,11 +8,13 @@ pub mod b01 {
     use crate::models::{Post, User};
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
-            .auth(larakit::auth::<User>())
-            .roles(Roles::logged_in().super_admins(["1"]))
-            .screen(posts())
-            .roles_screen_with(RolesScreen::new().group("Team"))
+        Panel::new("Blog", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .auth(larakit::auth::<User>())
+        .roles(Roles::logged_in().super_admins(["1"]))
+        .screen(posts())
+        .roles_screen_with(RolesScreen::new().group("Team"))
     }
 
     pub fn posts() -> Resource<Post> {

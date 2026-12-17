@@ -11,7 +11,10 @@ pub mod b01 {
     pub fn widget() -> Widget {
         stats("overview", "Overview", || async {
             let posts = Post::query().count().await?;
-            let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
+            let drafts = Post::query()
+                .filter(Post::status.eq("draft"))
+                .count()
+                .await?;
             Ok(vec![
                 Stat::new("Posts", posts).icon("file").href("posts"),
                 Stat::new("Drafts", drafts)

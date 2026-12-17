@@ -10,9 +10,11 @@ pub mod b01 {
     use crate::models::{Customer, CustomerInput, Team, User};
 
     pub fn panel() -> Panel {
-        Panel::new("Shop", "/admin", |request| larakit::user_id(request).is_some())
-            .tenancy(teams)
-            .screen(customers())
+        Panel::new("Shop", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .tenancy(teams)
+        .screen(customers())
     }
 
     /// The tenants the visitor may switch between.

@@ -6,7 +6,10 @@ pub mod b01 {
     use larakit::{Link, Panel};
 
     pub fn panel() -> Panel {
-        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some()).links([
+        Panel::new("Admin", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .links([
             Link::new("Docs", "https://larakit.com/docs")
                 .icon("book")
                 .outline()
@@ -56,8 +59,10 @@ pub mod b02 {
         )
         .icon("message")
         .slide_over();
-        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
-            .topbar_actions([sync, announce])
+        Panel::new("Admin", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .topbar_actions([sync, announce])
     }
 
     #[test]
@@ -80,30 +85,32 @@ pub mod b03 {
         .color("success")
         .confirm("Deploy the current build?");
 
-        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
-            .render_hook(
-                "topbar.start",
-                HookItem::badge("Staging").icon("flag").color("warning"),
-            )
-            .render_hook("page.header.actions.after", HookItem::action(deploy))
-            .render_hook(
-                "form.before",
-                HookItem::banner("Maintenance tonight")
-                    .description("Saving pauses for a few minutes at 02:00 UTC.")
-                    .icon("warning")
-                    .color("warning"),
-            )
-            .render_hook(
-                "sidebar.footer",
-                HookItem::button("Help", "/help").icon("book").ghost(),
-            )
-            .render_hook(
-                "body.end",
-                HookItem::text("Build 42")
-                    .icon("code")
-                    .color("gray")
-                    .allow(|request| larakit::user_id(request) == Some("1")),
-            )
+        Panel::new("Admin", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .render_hook(
+            "topbar.start",
+            HookItem::badge("Staging").icon("flag").color("warning"),
+        )
+        .render_hook("page.header.actions.after", HookItem::action(deploy))
+        .render_hook(
+            "form.before",
+            HookItem::banner("Maintenance tonight")
+                .description("Saving pauses for a few minutes at 02:00 UTC.")
+                .icon("warning")
+                .color("warning"),
+        )
+        .render_hook(
+            "sidebar.footer",
+            HookItem::button("Help", "/help").icon("book").ghost(),
+        )
+        .render_hook(
+            "body.end",
+            HookItem::text("Build 42")
+                .icon("code")
+                .color("gray")
+                .allow(|request| larakit::user_id(request) == Some("1")),
+        )
     }
 
     #[test]

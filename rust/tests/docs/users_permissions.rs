@@ -11,7 +11,10 @@ pub mod b01 {
     use crate::models::{Post, PostInput, User};
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some()).screen(posts())
+        Panel::new("Blog", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .screen(posts())
     }
 
     /// The person who runs the blog.
@@ -53,7 +56,9 @@ pub mod b01 {
                 create_post,
                 update_post,
             )
-            .allow_view_record(|request, post: &Post| post.status == "published" || wrote(request, post))
+            .allow_view_record(|request, post: &Post| {
+                post.status == "published" || wrote(request, post)
+            })
             .allow_update(wrote)
             .deletable(Post::delete)
             .allow_delete(is_draft)

@@ -9,34 +9,44 @@ pub mod b01 {
 
     /// The admin panel at /admin, which opens on a dashboard of the blog's posts.
     pub fn panel() -> Panel {
-        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
-            .auth(larakit::auth::<User>())
-            .dashboard([
-                stats("posts", "Posts", || async {
-                    let n = Post::query().count().await?;
-                    Ok(vec![Stat::new("Posts", n).icon("file").href("posts")])
-                })
-                .wide(),
-                bar_chart("by-status", "Posts by status", || async {
-                    let mut points = Vec::new();
-                    for status in ["draft", "published"] {
-                        let n = Post::query().filter(Post::status.eq(status)).count().await?;
-                        points.push(Point::new(status, n).href(format!("posts?filter.status={status}")));
-                    }
-                    Ok(points)
-                }),
-                list(
-                    "latest",
-                    "Latest posts",
-                    5,
-                    || Post::query().with(Post::user).order_by(Post::created_at.desc()),
-                    [
-                        text("title", "Title", |p: &Post| p.title.clone()),
-                        text("user.name", "Author", |p: &Post| p.user.name.clone()),
-                    ],
-                )
-                .link("View all", "posts"),
-            ])
+        Panel::new("Admin", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .auth(larakit::auth::<User>())
+        .dashboard([
+            stats("posts", "Posts", || async {
+                let n = Post::query().count().await?;
+                Ok(vec![Stat::new("Posts", n).icon("file").href("posts")])
+            })
+            .wide(),
+            bar_chart("by-status", "Posts by status", || async {
+                let mut points = Vec::new();
+                for status in ["draft", "published"] {
+                    let n = Post::query()
+                        .filter(Post::status.eq(status))
+                        .count()
+                        .await?;
+                    points
+                        .push(Point::new(status, n).href(format!("posts?filter.status={status}")));
+                }
+                Ok(points)
+            }),
+            list(
+                "latest",
+                "Latest posts",
+                5,
+                || {
+                    Post::query()
+                        .with(Post::user)
+                        .order_by(Post::created_at.desc())
+                },
+                [
+                    text("title", "Title", |p: &Post| p.title.clone()),
+                    text("user.name", "Author", |p: &Post| p.user.name.clone()),
+                ],
+            )
+            .link("View all", "posts"),
+        ])
     }
 
     #[test]
@@ -55,7 +65,10 @@ pub mod b02 {
     /// Counts the drafts every 30 seconds, for the editor in chief.
     pub fn widget() -> Widget {
         stats("draft-queue", "Drafts", || async {
-            let n = Post::query().filter(Post::status.eq("draft")).count().await?;
+            let n = Post::query()
+                .filter(Post::status.eq("draft"))
+                .count()
+                .await?;
             Ok(vec![Stat::new("Waiting", n).icon("clock")])
         })
         .poll(30)

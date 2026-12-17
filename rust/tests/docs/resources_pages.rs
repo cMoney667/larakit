@@ -22,7 +22,10 @@ pub mod b02 {
     use crate::models::Post;
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some()).screen(posts())
+        Panel::new("Blog", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .screen(posts())
     }
 
     pub fn posts() -> Resource<Post> {
@@ -39,7 +42,10 @@ pub mod b02 {
             ])
             .pages([
                 ResourcePage::list("posts/List").load(|| async {
-                    let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
+                    let drafts = Post::query()
+                        .filter(Post::status.eq("draft"))
+                        .count()
+                        .await?;
                     Ok(json!({ "drafts": drafts }))
                 }),
                 ResourcePage::view("posts/View").load(|post: Post| async move {
@@ -63,7 +69,10 @@ pub mod b03 {
     use crate::models::Post;
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some()).screen(posts())
+        Panel::new("Blog", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .screen(posts())
     }
 
     pub fn posts() -> Resource<Post> {

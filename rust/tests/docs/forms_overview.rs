@@ -45,9 +45,13 @@ pub mod b01 {
                                 p.published_at.as_ref().map(|t| t.to_string())
                             })
                             .visible_when("status", "published"),
-                            select_from("user_id", "Author", User::query, User::name, |p: &Post| {
-                                p.user_id
-                            })
+                            select_from(
+                                "user_id",
+                                "Author",
+                                User::query,
+                                User::name,
+                                |p: &Post| { p.user_id }
+                            )
                             .required(),
                             select_from(
                                 "category_id",

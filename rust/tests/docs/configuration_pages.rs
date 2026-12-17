@@ -9,9 +9,11 @@ pub mod b01 {
     use crate::models::Post;
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
-            .screen(posts())
-            .page(reports())
+        Panel::new("Blog", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .screen(posts())
+        .page(reports())
     }
 
     pub fn posts() -> Resource<Post> {
@@ -38,7 +40,10 @@ pub mod b01 {
             .group("Blog")
             .description("How the blog is doing.")
             .widgets([stats("totals", "Totals", || async {
-                let drafts = Post::query().filter(Post::status.eq("draft")).count().await?;
+                let drafts = Post::query()
+                    .filter(Post::status.eq("draft"))
+                    .count()
+                    .await?;
                 let published = Post::query()
                     .filter(Post::status.eq("published"))
                     .count()

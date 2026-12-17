@@ -5,8 +5,8 @@ pub mod b01 {
     // src/admin.rs
     use larakit::action::Action;
     use larakit::{
-        Choice, Panel, Resource, Stat, badge, items, select, select_filter, select_from, stats, text,
-        text_input,
+        Choice, Panel, Resource, Stat, badge, items, select, select_filter, select_from, stats,
+        text, text_input,
     };
     use laravel::model::{create, update};
 
@@ -15,13 +15,15 @@ pub mod b01 {
     /// The admin panel at /admin.
     pub fn panel() -> Panel {
         // Only people who are logged in may enter.
-        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
-            .auth(larakit::auth::<User>())
-            .screen(posts())
-            .dashboard([stats("overview", "Overview", || async {
-                let posts = Post::query().count().await?;
-                Ok(vec![Stat::new("Posts", posts).icon("file").screen("posts")])
-            })])
+        Panel::new("Admin", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .auth(larakit::auth::<User>())
+        .screen(posts())
+        .dashboard([stats("overview", "Overview", || async {
+            let posts = Post::query().count().await?;
+            Ok(vec![Stat::new("Posts", posts).icon("file").screen("posts")])
+        })])
     }
 
     /// The screen of blog posts: a table, a filter, a form and a button.
@@ -57,8 +59,9 @@ pub mod b01 {
                         .status
                         .clone())
                     .default_value("draft"),
-                    select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
-                        .required(),
+                    select_from("user_id", "Author", User::query, User::name, |p: &Post| p
+                        .user_id)
+                    .required(),
                 ],
                 |input: PostInput| async move {
                     create!(Post {
@@ -78,15 +81,17 @@ pub mod b01 {
                     Ok(post)
                 },
             )
-            .actions([Action::new("publish", "Publish", |mut post: Post| async move {
-                update!(post {
-                    status: "published".to_string()
+            .actions([
+                Action::new("publish", "Publish", |mut post: Post| async move {
+                    update!(post {
+                        status: "published".to_string()
+                    })
+                    .await?;
+                    Ok("Published.".to_string())
                 })
-                .await?;
-                Ok("Published.".to_string())
-            })
-            .icon("send")
-            .authorize(|_, post: &Post| post.status == "draft")])
+                .icon("send")
+                .authorize(|_, post: &Post| post.status == "draft"),
+            ])
     }
 
     #[test]

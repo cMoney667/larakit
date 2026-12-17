@@ -6,17 +6,19 @@ pub mod b01 {
     use larakit::{Layout, Panel, Theme, Tokens};
 
     pub fn panel() -> Panel {
-        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
-            .theme(Theme {
-                preset: "ocean".into(),
-                tokens: Tokens::from([("primary".into(), "#7c3aed".into())]),
-                ..Default::default()
-            })
-            .layout(Layout {
-                nav: "top".into(),
-                form: "drawer".into(),
-                ..Default::default()
-            })
+        Panel::new("Admin", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .theme(Theme {
+            preset: "ocean".into(),
+            tokens: Tokens::from([("primary".into(), "#7c3aed".into())]),
+            ..Default::default()
+        })
+        .layout(Layout {
+            nav: "top".into(),
+            form: "drawer".into(),
+            ..Default::default()
+        })
     }
 
     #[test]
@@ -31,7 +33,10 @@ pub mod b02 {
     use larakit::{Panel, Theme, Tokens};
 
     pub fn panel() -> Panel {
-        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some()).theme(Theme {
+        Panel::new("Admin", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .theme(Theme {
             preset: "ocean".into(),
             tokens: Tokens::from([
                 ("primary".into(), "#7c3aed".into()),
@@ -54,7 +59,10 @@ pub mod b03 {
     use larakit::{Layout, Panel};
 
     pub fn panel() -> Panel {
-        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some()).layout(Layout {
+        Panel::new("Admin", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .layout(Layout {
             nav: "side".into(),
             topbar: "off".into(),
             width: "narrow".into(),

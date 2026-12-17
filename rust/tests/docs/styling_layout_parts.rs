@@ -8,12 +8,14 @@ pub mod b01 {
     use crate::models::User;
 
     pub fn panel() -> Panel {
-        Panel::new("Admin", "/admin", |request| larakit::user_id(request).is_some())
-            .auth(larakit::auth::<User>())
-            // The app's own components draw these parts: resources/js/larakit/components/<name>.tsx.
-            .part("brand", "parts/Brand")
-            .part("empty", "parts/Empty")
-            .part("error", "parts/Error")
+        Panel::new("Admin", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .auth(larakit::auth::<User>())
+        // The app's own components draw these parts: resources/js/larakit/components/<name>.tsx.
+        .part("brand", "parts/Brand")
+        .part("empty", "parts/Empty")
+        .part("error", "parts/Error")
     }
 
     #[test]

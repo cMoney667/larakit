@@ -9,7 +9,10 @@ pub mod b01 {
         tx.schema()
             .create("posts", |table| {
                 table.id();
-                table.foreign_id("user_id").constrained().cascade_on_delete();
+                table
+                    .foreign_id("user_id")
+                    .constrained()
+                    .cascade_on_delete();
                 table.string("title");
                 table.text("body");
                 table.string("status").default("draft");
@@ -102,12 +105,17 @@ pub mod b05 {
             .form(
                 items![
                     text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                    textarea("body", "Body", |p: &Post| p.body.clone()).rows(8).required(),
-                    select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                    textarea("body", "Body", |p: &Post| p.body.clone())
+                        .rows(8)
                         .required(),
-                    select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
-                        .default_value("draft")
-                        .required(),
+                    select_from("user_id", "Author", User::query, User::name, |p: &Post| p
+                        .user_id)
+                    .required(),
+                    select("status", "Status", &["draft", "published"], |p: &Post| p
+                        .status
+                        .clone())
+                    .default_value("draft")
+                    .required(),
                 ],
                 |input: PostInput| async move {
                     create!(Post {
@@ -137,7 +145,8 @@ pub mod b06 {
     // src/admin/posts.rs
     use larakit::action::Action;
     use larakit::{
-        Choice, Resource, badge, items, select, select_filter, select_from, text, text_input, textarea,
+        Choice, Resource, badge, items, select, select_filter, select_from, text, text_input,
+        textarea,
     };
     use laravel::model::{create, update};
     use laravel::time::Timestamp;
@@ -173,12 +182,17 @@ pub mod b06 {
             .form(
                 items![
                     text_input("title", "Title", |p: &Post| p.title.clone()).required(),
-                    textarea("body", "Body", |p: &Post| p.body.clone()).rows(8).required(),
-                    select_from("user_id", "Author", User::query, User::name, |p: &Post| p.user_id)
+                    textarea("body", "Body", |p: &Post| p.body.clone())
+                        .rows(8)
                         .required(),
-                    select("status", "Status", &["draft", "published"], |p: &Post| p.status.clone())
-                        .default_value("draft")
-                        .required(),
+                    select_from("user_id", "Author", User::query, User::name, |p: &Post| p
+                        .user_id)
+                    .required(),
+                    select("status", "Status", &["draft", "published"], |p: &Post| p
+                        .status
+                        .clone())
+                    .default_value("draft")
+                    .required(),
                 ],
                 |input: PostInput| async move {
                     create!(Post {
@@ -200,16 +214,18 @@ pub mod b06 {
                     Ok(post)
                 },
             )
-            .actions([Action::new("publish", "Publish", |mut post: Post| async move {
-                update!(post {
-                    status: "published".to_string(),
-                    published_at: Some(Timestamp::now()),
+            .actions([
+                Action::new("publish", "Publish", |mut post: Post| async move {
+                    update!(post {
+                        status: "published".to_string(),
+                        published_at: Some(Timestamp::now()),
+                    })
+                    .await?;
+                    Ok("Published.".to_string())
                 })
-                .await?;
-                Ok("Published.".to_string())
-            })
-            .icon("send")
-            .confirm("Publish this post?")
-            .authorize(|_, post: &Post| post.status == "draft")])
+                .icon("send")
+                .confirm("Publish this post?")
+                .authorize(|_, post: &Post| post.status == "draft"),
+            ])
     }
 }

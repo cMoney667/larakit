@@ -19,6 +19,7 @@ use crate::infolist::{Entry, InfolistItem, check_infolist, layout_infolist};
 use crate::permission::{Gate, Permission, allows};
 use crate::plugin::segment;
 use crate::relation_manager::RelationManager;
+use crate::words::Words;
 
 mod bulk;
 mod delete;
@@ -178,7 +179,7 @@ pub struct Column<M, K = Plain> {
     /// A mistake found while the column was made, reported by the panel's check.
     pub(crate) problem: Option<&'static str>,
     /// The label was made from the key, so the visitor's language may have its own: see
-    /// [`Words::label`](crate::words::Words::label).
+    /// [`Words::label`].
     pub(crate) made: bool,
 }
 
@@ -354,6 +355,9 @@ pub struct Field<M> {
     pub(crate) repeater: Option<Arc<Vec<Field<()>>>>,
     /// A roles field, whose value is kept with the roles, not in the model.
     pub(crate) roles: bool,
+    /// The label was made from the key, so the visitor's language may have its own: see
+    /// [`Words::label`].
+    pub(crate) made: bool,
 }
 
 pub(crate) fn field<M, V: Into<Value>>(
@@ -374,6 +378,7 @@ pub(crate) fn field<M, V: Into<Value>>(
         file: None,
         repeater: None,
         roles: false,
+        made: false,
     }
 }
 
@@ -414,6 +419,23 @@ pub fn custom_field<M, V: Into<Value>>(
 
 impl<M> Field<M> {
     crate::custom::custom_methods!(custom);
+
+    /// Replaces the label made from the field's key.
+    pub fn label(mut self, label: &'static str) -> Self {
+        self.label = label;
+        self.made = false;
+        self
+    }
+
+    /// The field's label in the visitor's language: one made from the key is looked up, one
+    /// written with [`label`](Field::label) or a function's label is shown as written.
+    pub(crate) fn label_in(&self, words: &Words) -> String {
+        if self.made {
+            words.label(self.key, self.label)
+        } else {
+            self.label.to_owned()
+        }
+    }
 
     pub(crate) fn icons(&self) -> Vec<&'static str> {
         let mut out: Vec<&'static str> = self
@@ -483,7 +505,8 @@ impl<M> Field<M> {
     }
 
     pub(crate) fn define(&self, request: &Request) -> Value {
-        let mut v = json!({ "key": self.key, "label": self.label, "type": self.kind });
+        let label = self.label_in(&crate::words::of(request));
+        let mut v = json!({ "key": self.key, "label": label, "type": self.kind });
         if !self.choosing.options.is_empty() {
             v["options"] = self.choosing.options.iter().map(Choice::define).collect();
         }

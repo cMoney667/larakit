@@ -8,11 +8,13 @@ pub mod b01 {
     use crate::models::{Category, Comment, Post, User};
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
-            .screen(posts())
-            .screen(categories())
-            .screen(comments())
-            .screen(users())
+        Panel::new("Blog", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .screen(posts())
+        .screen(categories())
+        .screen(comments())
+        .screen(users())
     }
 
     pub fn posts() -> Resource<Post> {
@@ -66,13 +68,15 @@ pub mod b02 {
     use crate::models::Post;
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
-            .icon("pen", "M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z")
-            .screen(
-                Resource::new("posts", "Posts", Post::query)
-                    .icon("pen")
-                    .columns([text("title", "Title", |p: &Post| p.title.clone())]),
-            )
+        Panel::new("Blog", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .icon("pen", "M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z")
+        .screen(
+            Resource::new("posts", "Posts", Post::query)
+                .icon("pen")
+                .columns([text("title", "Title", |p: &Post| p.title.clone())]),
+        )
     }
 
     #[test]
@@ -111,15 +115,17 @@ pub mod b04 {
     use larakit::{Link, Panel};
 
     pub fn panel() -> Panel {
-        Panel::new("Blog", "/admin", |request| larakit::user_id(request).is_some())
-            .links([
-                Link::new("Website", "/").icon("globe"),
-                Link::new("Drafts", "/admin/posts?filter.status=draft").icon("edit"),
-                Link::new("Help", "https://example.com/help")
-                    .icon("help")
-                    .allow(|request| larakit::user_id(request) == Some("1")),
-            ])
-            .user_menu([Link::new("Write a post", "/admin/posts/create").icon("plus")])
+        Panel::new("Blog", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .links([
+            Link::new("Website", "/").icon("globe"),
+            Link::new("Drafts", "/admin/posts?filter.status=draft").icon("edit"),
+            Link::new("Help", "https://example.com/help")
+                .icon("help")
+                .allow(|request| larakit::user_id(request) == Some("1")),
+        ])
+        .user_menu([Link::new("Write a post", "/admin/posts/create").icon("plus")])
     }
 
     #[test]

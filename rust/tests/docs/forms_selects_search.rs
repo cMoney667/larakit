@@ -74,7 +74,10 @@ pub mod b01 {
     }
 
     /// Changes the customer being edited.
-    async fn update_customer(mut customer: Customer, input: CustomerInput) -> laravel::Result<Customer> {
+    async fn update_customer(
+        mut customer: Customer,
+        input: CustomerInput,
+    ) -> laravel::Result<Customer> {
         update!(customer {
             name: input.name,
             email: input.email,

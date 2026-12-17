@@ -7,7 +7,10 @@ pub mod b01 {
     use serde_json::{Value, json};
 
     pub fn panel() -> Panel {
-        Panel::new("Shop", "/admin", |request| larakit::user_id(request).is_some()).page(settings())
+        Panel::new("Shop", "/admin", |request| {
+            larakit::user_id(request).is_some()
+        })
+        .page(settings())
     }
 
     /// What the settings form sends.
