@@ -8,6 +8,7 @@ use serde_json::{Map, Value, json};
 use crate::column::TONES;
 use crate::form::{Allow, Group, GroupParts, OneOf, Place, When};
 use crate::resource::Read;
+use crate::words::Words;
 
 /// One item in a [`Resource::infolist`](crate::Resource::infolist): an [`Entry`] or a layout [`Group`].
 pub enum InfolistItem<M> {
@@ -50,9 +51,12 @@ pub struct Entry<M> {
     pub(crate) visible: Vec<When>,
     pub(crate) see: Option<Allow>,
     pub(crate) entries: Option<Arc<Vec<Entry<()>>>>,
+    /// The label was made from the key, so the visitor's language may have its own: see
+    /// [`Words::label`].
+    pub(crate) made: bool,
 }
 
-fn entry<M, V: Into<Value>>(
+pub(crate) fn entry<M, V: Into<Value>>(
     kind: &'static str,
     key: &'static str,
     label: &'static str,
@@ -72,6 +76,7 @@ fn entry<M, V: Into<Value>>(
         visible: Vec::new(),
         see: None,
         entries: None,
+        made: false,
     }
 }
 
@@ -178,6 +183,23 @@ pub fn repeatable_entry<M, V: Into<Value>>(
 }
 
 impl<M> Entry<M> {
+    /// Replaces the label made from the entry's key.
+    pub fn label(mut self, label: &'static str) -> Self {
+        self.label = label;
+        self.made = false;
+        self
+    }
+
+    /// The entry's label in the visitor's language: one made from the key is looked up, one
+    /// written with [`label`](Entry::label) or a function's label is shown as written.
+    pub(crate) fn label_in(&self, words: &Words) -> String {
+        if self.made {
+            words.label(self.key, self.label)
+        } else {
+            self.label.to_owned()
+        }
+    }
+
     fn set(mut self, name: &str, value: impl Into<Value>) -> Self {
         self.look.insert(name.into(), value.into());
         self
@@ -475,7 +497,7 @@ impl<M> Entry<M> {
     pub(crate) fn define(&self, request: &Request) -> Value {
         let mut v = json!({
             "key": self.key,
-            "label": self.label,
+            "label": self.label_in(&crate::words::of(request)),
             "type": self.kind,
         });
         let mut look = self.look.clone();
