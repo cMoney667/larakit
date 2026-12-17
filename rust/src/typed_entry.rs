@@ -113,7 +113,8 @@ constructors! {
 }
 
 /// Shows a list of structured items, each with its own `entries`, which are named with `keyed`:
-/// `RepeatableEntry::make(Order::items, [TextEntry::keyed("sku")])`.
+/// `RepeatableEntry::make(Order::items, [TextEntry::keyed("sku")])`. A list can't be inside a list, so
+/// there is no `keyed`.
 pub struct RepeatableEntry;
 
 impl RepeatableEntry {
@@ -123,11 +124,6 @@ impl RepeatableEntry {
         entries: impl IntoIterator<Item = Entry<()>>,
     ) -> Entry<M> {
         Self::computed(column.name(), entries, json_of(column))
-    }
-
-    /// Shows the list `key` of a value without a model.
-    pub fn keyed(key: &'static str, entries: impl IntoIterator<Item = Entry<()>>) -> Entry<()> {
-        Self::computed(key, entries, nothing)
     }
 
     /// Shows a list that no single column holds.
@@ -224,12 +220,6 @@ mod tests {
         let sku = || [TextEntry::keyed("sku")];
         named(
             &RepeatableEntry::make(Post::items, sku()),
-            "repeatable",
-            "items",
-            "Items",
-        );
-        named(
-            &RepeatableEntry::keyed("items", sku()),
             "repeatable",
             "items",
             "Items",

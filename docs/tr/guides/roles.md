@@ -248,7 +248,7 @@ pub fn resource() -> Resource<User> {
         // People are added with npx larakit make user, not here.
         .allow_create(|_| false)
         .form(
-            items![TextInput::make(User::name).required(), RolesField::make(),],
+            items![TextInput::make(User::name).required(), RolesField::make()],
             |_: UserInput| async { Err(laravel::abort(403)) },
             |mut user: User, input: UserInput| async move {
                 update!(user { name: input.name }).await?;

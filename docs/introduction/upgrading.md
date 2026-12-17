@@ -190,8 +190,8 @@ larakit.Select("tags").Label("Tags").Choices(choices...)
 ```rust fragment
 // Instead of text_input("title", "Headline", |p: &Post| p.title.clone()):
 TextInput::make(Post::title).label("Headline"),
-// Instead of select("status", "Status", &["draft"], |p: &Post| p.status.clone()):
-Select::make(Post::status).choices([Choice::new("draft", "Draft")]),
+// Instead of select("status", "Status", &["draft"], |p: &Post| p.status.clone()), whose label was the value:
+Select::make(Post::status).choices([Choice::new("draft", "draft")]),
 // Instead of text_input("reason", "Reason", nothing), in a form without a model:
 TextInput::keyed("reason"),
 // Instead of text_entry("user.name", "User name", |p: &Post| p.user.name.clone()):

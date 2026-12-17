@@ -30,9 +30,7 @@ pub(crate) async fn choose(request: Request) -> laravel::Result<Response> {
     };
     let done = ().into_response().with_status(204);
     match body.mode.as_str() {
-        "light" | "dark" => {
-            Ok(done.with_cookie(Cookie::new(COOKIE, body.mode).max_age(365.days())))
-        }
+        "light" | "dark" => Ok(done.with_cookie(Cookie::new(COOKIE, body.mode).max_age(365.days()))),
         "system" => Ok(done.without_cookie(COOKIE)),
         _ => Err(laravel::abort(422)),
     }

@@ -141,19 +141,14 @@ async fn errors_conformance() {
                 (None, None) if case["request"] == "json" => {
                     let got: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
                     if got["message"].is_null() {
-                        problems.push(format!(
-                            "{at}: the answer is not JSON with a message: {short}"
-                        ));
+                        problems.push(format!("{at}: the answer is not JSON with a message: {short}"));
                     }
                 }
                 (None, None) => {}
-                (Some(_), None) => {
-                    problems.push(format!("{at}: the answer is not an Inertia page: {short}"))
+                (Some(_), None) => problems.push(format!("{at}: the answer is not an Inertia page: {short}")),
+                (Some(want), Some(page)) if page["component"] != want => {
+                    problems.push(format!("{at}: the page is {}, want {want}", page["component"]))
                 }
-                (Some(want), Some(page)) if page["component"] != want => problems.push(format!(
-                    "{at}: the page is {}, want {want}",
-                    page["component"]
-                )),
                 (Some(_), Some(page)) => {
                     for (path, want) in case["props"].as_object().into_iter().flatten() {
                         let got = dig(&page["props"], path);

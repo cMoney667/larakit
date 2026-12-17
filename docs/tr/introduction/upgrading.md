@@ -192,8 +192,8 @@ larakit.Select("tags").Label("Tags").Choices(choices...)
 ```rust fragment
 // text_input("title", "Headline", |p: &Post| p.title.clone()) yerine:
 TextInput::make(Post::title).label("Headline"),
-// select("status", "Status", &["draft"], |p: &Post| p.status.clone()) yerine:
-Select::make(Post::status).choices([Choice::new("draft", "Draft")]),
+// Etiketi değerin kendisi olan select("status", "Status", &["draft"], |p: &Post| p.status.clone()) yerine:
+Select::make(Post::status).choices([Choice::new("draft", "draft")]),
 // Modeli olmayan bir formda text_input("reason", "Reason", nothing) yerine:
 TextInput::keyed("reason"),
 // text_entry("user.name", "User name", |p: &Post| p.user.name.clone()) yerine:
