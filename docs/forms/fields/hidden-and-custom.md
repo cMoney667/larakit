@@ -26,7 +26,7 @@ A custom field edits a value with a component that a plugin brings, such as a ro
 name and the component's name, as `plugin/name`. Settings for the component go in its props.
 
 ```go fragment
-larakit.CustomField("stars/stars", "rating", "Rating").Props(map[string]any{"max": 5}),
+larakit.CustomField("stars/stars", "rating").Props(map[string]any{"max": 5}),
 ```
 
 ```rust fragment

@@ -50,7 +50,7 @@ seçilen etiketlere bağlar. İkisi de bir transaction içinde çalışır; böy
 Kısa bir liste için kayıtları select yerine checkbox olarak gösterin:
 
 ```go fragment
-larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil).AsCheckboxes(),
+larakit.SelectMany[models.Tag]("tags", "", "name", nil).AsCheckboxes(),
 ```
 
 ```rust fragment

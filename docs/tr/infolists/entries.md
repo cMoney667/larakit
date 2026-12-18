@@ -10,17 +10,22 @@ description: Her girdi türü, bir kaydın içindeki listeler ve değerlerin nas
 <!-- go -->
 | Girdi | Ne gösterir |
 | --- | --- |
-| `TextEntry(key, label)` | Değeri metin olarak; bir [biçimi](#biimler-ve-grnm) varsa o biçimde. |
-| `BadgeEntry(key, label)` | Değeri her değer için bir renk ve bir etiketle badge olarak. |
-| `BoolEntry(key, label)` | Doğru için bir tik, yanlış için bir çarpı. |
-| `IconEntry(key, label)` | Değerin adını verdiği ikonu, örneğin `truck`. |
-| `ImageEntry(key, label)` | Bir resim. Değer resmin adresidir. |
-| `ColorEntry(key, label)` | Küçük bir renk örneği ve bir CSS rengi olan değer. |
-| `KeyValueEntry(key, label)` | Bir map'in anahtar ve değerlerinden oluşan bir tablo. |
-| `MarkdownEntry(key, label)` | Biçimlendirilmiş metin olarak çizilen Markdown. |
-| `RichEntry(key, label)` | Bir [zengin metin editöründen](../forms/fields/overview.md) gelen, güvensiz her şeyden temizlenmiş HTML. |
-| `CodeEntry(key, label)` | Eş aralıklı (monospace) bir blokta kod. |
+| `TextEntry(key)` | Değeri metin olarak; bir [biçimi](#biimler-ve-grnm) varsa o biçimde. |
+| `BadgeEntry(key)` | Değeri her değer için bir renk ve bir etiketle badge olarak. |
+| `BoolEntry(key)` | Doğru için bir tik, yanlış için bir çarpı. |
+| `IconEntry(key)` | Değerin adını verdiği ikonu, örneğin `truck`. |
+| `ImageEntry(key)` | Bir resim. Değer resmin adresidir. |
+| `ColorEntry(key)` | Küçük bir renk örneği ve bir CSS rengi olan değer. |
+| `KeyValueEntry(key)` | Bir map'in anahtar ve değerlerinden oluşan bir tablo. |
+| `MarkdownEntry(key)` | Biçimlendirilmiş metin olarak çizilen Markdown. |
+| `RichEntry(key)` | Bir [zengin metin editöründen](../forms/fields/overview.md) gelen, güvensiz her şeyden temizlenmiş HTML. |
+| `CodeEntry(key)` | Eş aralıklı (monospace) bir blokta kod. |
 | `RepeatableEntry(key, label, entries...)` | Bir yazının yorumları gibi bir liste; her öğe için girdileriyle. |
+
+Bir girdinin etiketi anahtarından yapılır: `user.name` "User name" olur. `.Label(...)` onun yerine geçer. Anahtardan
+yapılan bir etiket, uygulamanız ona bir metin verdiğinde ziyaretçinin dilinde gösterilir: bkz. [Anahtardan yapılan
+etiketler](../configuration/localization.md#anahtardan-yaplan-etiketler). `RepeatableEntry`, girdilerinden önce bir
+etiket alır. Etiket `""` ise anahtardan yapılır.
 <!-- /go -->
 <!-- rust -->
 | Girdi | Ne gösterir |
@@ -105,7 +110,7 @@ Bir ton şunlardan biridir: `gray`, `primary`, `info`, `success`, `warning`, `da
 numaralı kullanıcıya gösterilir:
 
 ```go fragment
-larakit.TextEntry("user.email", "Author's email").Copyable().
+larakit.TextEntry("user.email").Label("Author's email").Copyable().
 	AllowSee(func(ctx context.Context) bool {
 		u := auth.User[models.User](ctx)
 		return u != nil && u.ID == 1

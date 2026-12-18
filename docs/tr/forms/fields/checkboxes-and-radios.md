@@ -28,7 +28,7 @@ Renkler 12 tondur: `gray`, `primary`, `info`, `success`, `warning`, `danger`, `i
 `teal` ve `cyan`.
 
 ```go fragment
-larakit.Toggle("featured", "Featured").OnColor("success").Helper("Shown first on the home page."),
+larakit.Toggle("featured").OnColor("success").Helper("Shown first on the home page."),
 ```
 
 ```rust fragment
@@ -78,10 +78,18 @@ Bir checkbox listesinin seçimleri gruplara ayrılmışsa liste her grubu kendi 
 işaretleyen bir checkbox ve gruptan kaçının işaretli olduğu bulunur. Bu durumda sütunlar grupları dağıtır.
 
 ```go fragment
-larakit.ToggleButtons("status", "Status", "draft", "published").
-	Grouped().Colors(map[string]string{"draft": "warning", "published": "success"}),
-larakit.Radio("approved", "Approved").Boolean("Yes", "No").Inline(),
-larakit.CheckboxList("days", "Days", "mon", "tue", "wed", "thu", "fri").Columns(3).SelectAll(),
+larakit.ToggleButtons("status").Choices(
+	larakit.Choice{Value: "draft", Label: "Draft"},
+	larakit.Choice{Value: "published", Label: "Published"},
+).Grouped().Colors(map[string]string{"draft": "warning", "published": "success"}),
+larakit.Radio("approved").Boolean("Yes", "No").Inline(),
+larakit.CheckboxList("days").Choices(
+	larakit.Choice{Value: "mon", Label: "Mon"},
+	larakit.Choice{Value: "tue", Label: "Tue"},
+	larakit.Choice{Value: "wed", Label: "Wed"},
+	larakit.Choice{Value: "thu", Label: "Thu"},
+	larakit.Choice{Value: "fri", Label: "Fri"},
+).Columns(3).SelectAll(),
 ```
 
 ```rust fragment

@@ -38,20 +38,23 @@ func Posts() *larakit.Resource[models.Post] {
 		).
 		Form(fillPost,
 			larakit.Section("Post",
-				larakit.TextInput("title", "Title").Required().MaxLength(120),
-				larakit.TextInput("slug", "Slug").Helper("The end of the post's address."),
-				larakit.Textarea("body", "Body").Rows(10),
+				larakit.TextInput("title").Required().MaxLength(120),
+				larakit.TextInput("slug").Helper("The end of the post's address."),
+				larakit.Textarea("body").Rows(10),
 			),
 			larakit.Section("Publishing",
-				larakit.Select("status", "Status", "draft", "published").Default("draft").Required(),
-				larakit.DateTimePicker("published_at", "Published at").VisibleWhen("status", "published"),
+				larakit.Select("status").Choices(
+					larakit.Choice{Value: "draft", Label: "Draft"},
+					larakit.Choice{Value: "published", Label: "Published"},
+				).Default("draft").Required(),
+				larakit.DateTimePicker("published_at").VisibleWhen("status", "published"),
 				larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
 				larakit.SelectFrom[models.Category]("category_id", "Category", "name", nil).Clearable(),
-				larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil),
-				larakit.Toggle("featured", "Featured"),
+				larakit.SelectMany[models.Tag]("tags", "", "name", nil),
+				larakit.Toggle("featured"),
 			).Columns(2),
 			larakit.Section("Cover",
-				larakit.FileUpload("cover", "Cover").Image().MaxSize(2048),
+				larakit.FileUpload("cover").Image().MaxSize(2048),
 			).Collapsed(),
 		)
 }
@@ -237,8 +240,8 @@ import (
 func Categories() *larakit.Resource[models.Category] {
 	categories := larakit.For[models.Category]("categories", "Categories").Columns(larakit.Text("name", "Name"))
 	return categories.Form[models.CategoryInput](nil,
-		larakit.TextInput("name", "Name").Required(),
-		larakit.TextInput("slug", "Slug").Required(),
+		larakit.TextInput("name").Required(),
+		larakit.TextInput("slug").Required(),
 	)
 }
 ```

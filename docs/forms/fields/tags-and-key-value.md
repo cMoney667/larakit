@@ -27,7 +27,7 @@ A tags input edits a list of short texts. People type a text and press Enter, or
 <!-- /rust -->
 
 ```go fragment
-larakit.TagsInput("keywords", "Keywords").Separator(",").Suggestions("news", "guide").MaxItems(8),
+larakit.TagsInput("keywords").Separator(",").Suggestions("news", "guide").MaxItems(8),
 ```
 
 ```rust fragment
@@ -64,7 +64,7 @@ so the column is a JSON column.
 <!-- /rust -->
 
 ```go fragment
-larakit.KeyValue("options", "Options").KeyLabel("Option").ValueLabel("Value").AddLabel("Add option"),
+larakit.KeyValue("options").KeyLabel("Option").ValueLabel("Value").AddLabel("Add option"),
 ```
 
 ```rust fragment

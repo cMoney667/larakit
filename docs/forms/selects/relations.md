@@ -50,7 +50,7 @@ run in a transaction, so the post and its links are saved together.
 For a short list, show the records as checkboxes in place of a select:
 
 ```go fragment
-larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil).AsCheckboxes(),
+larakit.SelectMany[models.Tag]("tags", "", "name", nil).AsCheckboxes(),
 ```
 
 ```rust fragment

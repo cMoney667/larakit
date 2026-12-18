@@ -44,8 +44,8 @@ bir sayı ya da e-posta alanı yoktur: bunlar bir seçenek verilmiş metin giri�
 Bir müşterinin e-posta adresi ve ülkesi, birkaç ülke önerisiyle:
 
 ```go fragment
-larakit.TextInput("email", "Email").Email().Required(),
-larakit.TextInput("country", "Country").MaxLength(2).Datalist("DE", "NL", "PT"),
+larakit.TextInput("email").Email().Required(),
+larakit.TextInput("country").MaxLength(2).Datalist("DE", "NL", "PT"),
 ```
 
 ```rust fragment
@@ -65,7 +65,7 @@ de `#0e7a4d` gibi değeri gösterir; değer elle de yazılabilir. Değer metin o
 bir renk olması gerekiyorsa kurallarınızla kontrol edin. Tabloda onu bir [renk sütunu](../../tables/columns/overview.md) gösterir.
 
 ```go fragment
-larakit.TextInput("color", "Color").Color().Default("#0e7a4d"),
+larakit.TextInput("color").Color().Default("#0e7a4d"),
 ```
 
 ```rust fragment
@@ -80,7 +80,7 @@ Sunucu bir parola alanının değerini tarayıcıya asla göndermez. Alan her fo
 parolayı "değişmedi" olarak ele alır, yeni bir parolayı da saklamadan önce hash'ler.
 
 ```go fragment
-larakit.TextInput("password", "Password").Password().Revealable(),
+larakit.TextInput("password").Password().Revealable(),
 ```
 
 ```rust fragment

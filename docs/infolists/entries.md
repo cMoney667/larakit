@@ -10,17 +10,22 @@ description: Every kind of entry, lists inside a record, and how values are form
 <!-- go -->
 | Entry | Shows |
 | --- | --- |
-| `TextEntry(key, label)` | The value as text, in a [format](#formats-and-looks) if it has one. |
-| `BadgeEntry(key, label)` | The value as a badge, with a color and a label for each value. |
-| `BoolEntry(key, label)` | A check for true, a cross for false. |
-| `IconEntry(key, label)` | The icon that the value names, such as `truck`. |
-| `ImageEntry(key, label)` | A picture. The value is its address. |
-| `ColorEntry(key, label)` | A small swatch and the value, a CSS color. |
-| `KeyValueEntry(key, label)` | A table of the keys and values of a map. |
-| `MarkdownEntry(key, label)` | Markdown, drawn as formatted text. |
-| `RichEntry(key, label)` | HTML from a [rich editor](../forms/fields/overview.md), cleaned of anything unsafe. |
-| `CodeEntry(key, label)` | Code in a monospace block. |
+| `TextEntry(key)` | The value as text, in a [format](#formats-and-looks) if it has one. |
+| `BadgeEntry(key)` | The value as a badge, with a color and a label for each value. |
+| `BoolEntry(key)` | A check for true, a cross for false. |
+| `IconEntry(key)` | The icon that the value names, such as `truck`. |
+| `ImageEntry(key)` | A picture. The value is its address. |
+| `ColorEntry(key)` | A small swatch and the value, a CSS color. |
+| `KeyValueEntry(key)` | A table of the keys and values of a map. |
+| `MarkdownEntry(key)` | Markdown, drawn as formatted text. |
+| `RichEntry(key)` | HTML from a [rich editor](../forms/fields/overview.md), cleaned of anything unsafe. |
+| `CodeEntry(key)` | Code in a monospace block. |
 | `RepeatableEntry(key, label, entries...)` | A list, such as a post's comments, with the entries for each item. |
+
+The label of an entry is made from its key, so `user.name` is "User name", and `.Label(...)` replaces it. A label made from
+the key is shown in the visitor's language when your application gives it one: see [Labels made from
+keys](../configuration/localization.md#labels-made-from-keys). `RepeatableEntry` takes a label before its entries. With
+`""` it is made from the key.
 <!-- /go -->
 <!-- rust -->
 | Entry | Shows |
@@ -103,7 +108,7 @@ A tone is one of `gray`, `primary`, `info`, `success`, `warning`, `danger`, `ind
 `teal` or `cyan`. An entry can be kept from some people. This one is shown only to user 1, the site's owner:
 
 ```go fragment
-larakit.TextEntry("user.email", "Author's email").Copyable().
+larakit.TextEntry("user.email").Label("Author's email").Copyable().
 	AllowSee(func(ctx context.Context) bool {
 		u := auth.User[models.User](ctx)
 		return u != nil && u.ID == 1

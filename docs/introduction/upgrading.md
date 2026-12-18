@@ -144,6 +144,23 @@ npx larakit theme publish
 - **The `Column.Label` field.** A column's label is in the field `Column.Text` now, so that `.Label(...)` can set
   it. Code that reads or sets the field uses `Text`. Columns made with `Text`, `Badge` and the other functions need
   no change.
+- **The `Field.Label` and `Entry.Label` fields.** The label of a form field and of an infolist entry is in `Text` too,
+  for the same reason.
+- **An empty label before other arguments.** `""` as the label of `Repeater`, `RepeatableEntry`, `SelectFrom`,
+  `SelectMany` and `SelectSearch` means a label made from the key now. Add `.Label("")` to keep none.
+- **Options spread from a slice.** `larakit.Select("tags", "Tags", tags...)` no longer compiles, and neither does the
+  same call of `Radio`, `ToggleButtons` and `CheckboxList`. Give the options with `Choices`, which takes
+  `larakit.Choice` values. Calls with the options written out keep working.
+
+```go fragment
+tags := []string{"go", "rust"}
+var choices []larakit.Choice
+for _, tag := range tags {
+	choices = append(choices, larakit.Choice{Value: tag, Label: tag})
+}
+larakit.Select("tags").Label("Tags").Choices(choices...)
+```
+
 <!-- /go -->
 <!-- rust -->
 - **A computed column with a dot in its key.** The label made from `TextColumn::computed("user.name", ...)` is
@@ -158,6 +175,10 @@ npx larakit theme publish
 <!-- go -->
 - `Resource.PageComponent(page, component)` keeps working. Write `Pages(larakit.EditPage[T](component))` and the
   other pages instead, which also take a loader. See [Pages](../resources/pages.md).
+- The label argument of the form fields and infolist entries, such as `larakit.TextInput("title", "Headline")`, keeps
+  working until 0.7.0. Write `larakit.TextInput("title")`, with `.Label("Headline")` when the label made from the key
+  isn't the one you want. The options after the label of `Select`, `Radio`, `ToggleButtons` and `CheckboxList` go with
+  it: write `.Choices(...)`. See [Fields](../forms/fields/overview.md).
 <!-- /go -->
 <!-- rust -->
 - `Resource::page_component(page, component)` keeps working. Write `.pages([ResourcePage::edit(component)])` and

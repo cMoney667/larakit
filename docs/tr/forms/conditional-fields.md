@@ -9,11 +9,14 @@ Bir alan, formun başka bir alanı belli bir değerdeyken görünebilir, gizlene
 gelebilir. Bu koşullar kullanıcı yazarken tarayıcıda çalışır.
 
 ```go fragment
-larakit.Select("status", "Status", "draft", "published"),
-larakit.DateTimePicker("published_at", "Published at").
+larakit.Select("status").Choices(
+	larakit.Choice{Value: "draft", Label: "Draft"},
+	larakit.Choice{Value: "published", Label: "Published"},
+),
+larakit.DateTimePicker("published_at").
 	VisibleWhen("status", "published").
 	RequiredWhen("status", "published"),
-larakit.Textarea("body", "Body").DisabledWhen("status", "published"),
+larakit.Textarea("body").DisabledWhen("status", "published"),
 ```
 
 ```rust fragment
@@ -99,7 +102,7 @@ değerini okuyamaz ve değiştiremez. `AllowChange`'in reddettiği bir ziyaretç
 değerini korur.
 
 ```go fragment
-larakit.Toggle("featured", "Featured").AllowChange(isEditor),
+larakit.Toggle("featured").AllowChange(isEditor),
 ```
 
 Burada `isEditor` sizin bir fonksiyonunuzdur: `func(ctx context.Context) bool`.

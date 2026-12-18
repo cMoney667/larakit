@@ -32,9 +32,9 @@ below each other, or the rows of a small table.
 <!-- /rust -->
 
 ```go fragment
-larakit.Repeater("items", "Items",
-	larakit.TextInput("sku", "SKU").Required(),
-	larakit.TextInput("quantity", "Quantity").Integer().Min(1).Required(),
+larakit.Repeater("items", "",
+	larakit.TextInput("sku").Label("SKU").Required(),
+	larakit.TextInput("quantity").Integer().Min(1).Required(),
 ).Table().Reorderable().AddLabel("Add item").MinItems(1).MaxItems(50),
 ```
 

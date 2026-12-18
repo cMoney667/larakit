@@ -4,6 +4,12 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ## Unreleased
 
+### Breaking changes
+
+- Go: options spread from a slice, `larakit.Select("tags", "Tags", tags...)`, no longer compile on `Select`, `Radio`,
+  `ToggleButtons` and `CheckboxList` (#32). Write `larakit.Select("tags").Label("Tags").Choices(choices...)`, where
+  `choices` is a `[]larakit.Choice`. Calls with the options written out keep working.
+
 ### Added
 
 - The visitor's choice of light or dark is kept by the server (#55), so a page drawn with Inertia SSR is in it from
@@ -48,6 +54,12 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
   CSV export and the heads of a dashboard list. A label written with Go `.Label(...)` / Rust `.label(...)`, or given to
   `Text`, `Badge`, `text`, `badge`..., is shown as written. Larakit's own locales have no `labels.` texts. Rust: a
   computed column's key such as `user.name` is labelled "User name", as in Go.
+- Go: form fields and infolist entries named by their key, with a label made from it (#32): `larakit.TextInput("title")`,
+  `larakit.Select("status").Choices(...)`, `larakit.TextEntry("user.name")` and all the others. `.Label(...)` replaces the
+  label. One made from the key is translated as a column's is, through `labels.<key>`: in the forms of resources, pages
+  and actions, in repeaters and the form of a new option, in infolists, and in the validation errors of a repeater's
+  rows. `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` and `SelectSearch` still take a label before their other
+  arguments, where `""` means one made from the key.
 - Rust: `searchable(column)` and `larakit::contains` take a column of `Option<String>` too, not only `String`.
 - A resource's own pages, list, create, edit and view, drawn by your component with data from the server (#24):
   Go `Resource.Pages(larakit.ListPage[T](component), CreatePage, EditPage, ViewPage)`, Rust
@@ -86,6 +98,12 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - Go: a column's label is in the field `Column.Text` (still `"label"` in JSON), so that `Column.Label(...)` can set
   it (#32). Code that read or set the `Column.Label` field uses `Text` now; columns made with `Text`, `Badge` and the
   other functions need no change.
+- Go: the label of a form field and of an infolist entry is in `Field.Text` and `Entry.Text` (still `"label"` in JSON), so
+  that `.Label(...)` can set it (#32). Code that read or set `Field.Label` or `Entry.Label` uses `Text` now.
+- Go: `""` as the label of `Repeater`, `RepeatableEntry`, `SelectFrom`, `SelectMany` and `SelectSearch` is a label made
+  from the key, where it was no label (#32). `.Label("")` gives none.
+- Go: the panel's own texts on an action of the topbar or a render hook, such as "Delete", are in the visitor's
+  language, as they are on other actions.
 - `npx larakit make resource` writes a resource in a folder of its own (#24): Go `admin/resources/<name>/resource.go`
   and `table.go`, a package named as the folder (`BlogPost` is `blogpost`); Rust `src/admin/resources/<name>/mod.rs`
   and `table.rs`. The panel finds it there (#22). A
@@ -116,6 +134,9 @@ Larakit follows [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 - Go `Resource.PageComponent(page, component)` and Rust `Resource::page_component(page, component)` (#24). They keep
   working; write Go `Pages(larakit.EditPage[T](component))` or Rust `.pages([ResourcePage::edit(component)])`
   instead, which also takes a loader.
+- Go: the label argument of the form fields and infolist entries, `larakit.TextInput("title", "Headline")`, and the options
+  after it on `Select`, `Radio`, `ToggleButtons` and `CheckboxList` (#32). They keep working in 0.6 and go in 0.7.0; write
+  `larakit.TextInput("title").Label("Headline")` and `.Choices(...)`.
 
 ### Fixed
 

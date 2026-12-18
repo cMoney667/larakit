@@ -121,7 +121,7 @@ A field works the same way, in a form:
 
 <!-- go -->
 ```go fragment
-larakit.CustomField("stars/stars", "rating", "Rating").Props(map[string]any{"max": 5}),
+larakit.CustomField("stars/stars", "rating").Props(map[string]any{"max": 5}),
 ```
 <!-- /go -->
 <!-- rust -->

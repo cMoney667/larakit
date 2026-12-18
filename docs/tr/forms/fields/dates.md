@@ -30,8 +30,8 @@ değerle aynı biçimde sınırlar. Okuma closure'ı değeri aynı biçimde meti
 <!-- /rust -->
 
 ```go fragment
-larakit.DateTimePicker("published_at", "Published at").Hint("Your time"),
-larakit.DatePicker("starts_on", "Starts on").Min("2026-01-01"),
+larakit.DateTimePicker("published_at").Hint("Your time"),
+larakit.DatePicker("starts_on").Min("2026-01-01"),
 ```
 
 ```rust fragment

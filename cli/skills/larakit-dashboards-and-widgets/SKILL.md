@@ -113,8 +113,8 @@ settings := larakit.NewPage("settings", "Settings").
 	Description("Configure store defaults.").
 	Form(larakit.NewPageForm(loadSettings, saveSettings,
 		larakit.Section("General",
-			larakit.TextInput("shop_name", "Shop Name").Required(),
-			larakit.Toggle("open", "Accepting Orders"),
+			larakit.TextInput("shop_name").Label("Shop Name").Required(),
+			larakit.Toggle("open").Label("Accepting Orders"),
 		),
 	).Columns(2))
 ```

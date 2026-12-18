@@ -37,16 +37,16 @@ func Posts() *larakit.Resource[models.Post] {
 			larakit.Text("category.name", "Category"),
 		).
 		Form(fillPost,
-			larakit.TextInput("title", "Title").Required(),
-			larakit.Select("status", "Status").Choices(
+			larakit.TextInput("title").Required(),
+			larakit.Select("status").Choices(
 				larakit.Choice{Value: "draft", Label: "Draft", Description: "Only editors can see it", Icon: "edit"},
 				larakit.Choice{Value: "published", Label: "Published", Description: "Everyone can read it", Icon: "check"},
 			).Default("draft").Required(),
 			larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).Required(),
 			larakit.SelectFrom[models.Category]("category_id", "Category", "name", notArchived).
 				Clearable().Placeholder("No category"),
-			larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil).
-				Creating(addTag, larakit.TextInput("name", "Name").Required()),
+			larakit.SelectMany[models.Tag]("tags", "", "name", nil).
+				Creating(addTag, larakit.TextInput("name").Required()),
 		).
 		Deletable()
 }
@@ -184,14 +184,19 @@ edin.
 ## Kısa bir liste
 
 <!-- go -->
-`Select` seçeneklerini etiketten sonra metin olarak alır. Her metin hem değer hem etikettir.
+`Choices` bir select'e seçeneklerini verir; her birinin kaydettiği bir değeri ve insanların okuduğu bir etiketi vardır.
+Anahtardan sonraki metinler kullanımdan kalkan biçimdir ve ilk metin etikettir: `Select("status", "draft", "published")`
+"draft" etiketini alır ve yalnızca "published" seçeneğini sunar.
 <!-- /go -->
 <!-- rust -->
 `select` seçeneklerini bir metin listesi olarak alır. Her metin hem değer hem etikettir.
 <!-- /rust -->
 
 ```go fragment
-larakit.Select("status", "Status", "draft", "published").Default("draft"),
+larakit.Select("status").Choices(
+	larakit.Choice{Value: "draft", Label: "Draft"},
+	larakit.Choice{Value: "published", Label: "Published"},
+).Default("draft"),
 ```
 
 ```rust fragment
@@ -264,7 +269,7 @@ listesi](../fields/checkboxes-and-radios.md#radio-toggle-butonlar-ve-checkbox-li
 Gruplara ayrılmış bir listeden en fazla iki değer seçilebilen bir select:
 
 ```go fragment
-larakit.Select("labels", "Labels").Choices(
+larakit.Select("labels").Choices(
 	larakit.Choice{Value: "guide", Label: "Guide", Group: "Articles"},
 	larakit.Choice{Value: "story", Label: "Story", Group: "Articles"},
 	larakit.Choice{Value: "fix", Label: "Bug fix", Group: "Releases"},

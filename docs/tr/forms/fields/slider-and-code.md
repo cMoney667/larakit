@@ -32,8 +32,8 @@ Slider bir ray üzerinde bir sayı seçer; aralık seçeneğiyle de iki sayı, y
 <!-- /rust -->
 
 ```go fragment
-larakit.Slider("rating", "Rating").Min(0).Max(5).Step(1).Marks().Tone("warning"),
-larakit.OneTimeCode("code", "Code").Length(6).Numeric().SubmitOnCompletion(),
+larakit.Slider("rating").Min(0).Max(5).Step(1).Marks().Tone("warning"),
+larakit.OneTimeCode("code").Length(6).Numeric().SubmitOnCompletion(),
 ```
 
 ```rust fragment

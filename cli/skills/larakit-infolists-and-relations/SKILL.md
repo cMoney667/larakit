@@ -15,17 +15,20 @@ Attach a dedicated read-only view layout to any `Resource` with `.Infolist(...)`
 
 | Entry Type | Go Constructor | Rust Constructor |
 |---|---|---|
-| `text` | `TextEntry(key, label)` | `text_entry(key, label, \|m\| ...)` |
-| `badge` | `BadgeEntry(key, label)` | `badge_entry(key, label, \|m\| ...)` |
-| `boolean` | `BoolEntry(key, label)` | `bool_entry(key, label, \|m\| ...)` |
-| `icon` | `IconEntry(key, label)` | `icon_entry(key, label, \|m\| ...)` |
-| `image` | `ImageEntry(key, label)` | `image_entry(key, label, \|m\| ...)` |
-| `color` | `ColorEntry(key, label)` | `color_entry(key, label, \|m\| ...)` |
-| `keyvalue` | `KeyValueEntry(key, label)` | `key_value_entry(key, label, \|m\| ...)` |
-| `markdown` | `MarkdownEntry(key, label)` | `markdown_entry(key, label, \|m\| ...)` |
-| `rich` | `RichEntry(key, label)` | `rich_entry(key, label, \|m\| ...)` |
-| `code` | `CodeEntry(key, label)` | `code_entry(key, label, \|m\| ...)` |
-| `repeatable` | `RepeatableEntry(key, label, entries...)` | `repeatable_entry(key, label, entries, \|m\| ...)` |
+| `text` | `TextEntry(key)` | `text_entry(key, label, \|m\| ...)` |
+| `badge` | `BadgeEntry(key)` | `badge_entry(key, label, \|m\| ...)` |
+| `boolean` | `BoolEntry(key)` | `bool_entry(key, label, \|m\| ...)` |
+| `icon` | `IconEntry(key)` | `icon_entry(key, label, \|m\| ...)` |
+| `image` | `ImageEntry(key)` | `image_entry(key, label, \|m\| ...)` |
+| `color` | `ColorEntry(key)` | `color_entry(key, label, \|m\| ...)` |
+| `keyvalue` | `KeyValueEntry(key)` | `key_value_entry(key, label, \|m\| ...)` |
+| `markdown` | `MarkdownEntry(key)` | `markdown_entry(key, label, \|m\| ...)` |
+| `rich` | `RichEntry(key)` | `rich_entry(key, label, \|m\| ...)` |
+| `code` | `CodeEntry(key)` | `code_entry(key, label, \|m\| ...)` |
+| `repeatable` | `RepeatableEntry(key, "", entries...)` | `repeatable_entry(key, label, entries, \|m\| ...)` |
+
+In Go an entry's label is made from its key (`user.name` is "User name") and translated through `labels.<key>`;
+`.Label("...")` replaces it, and `""` in `RepeatableEntry` means "made from the key".
 
 ### Entry Modifiers & Layout Groups
 - **Formatting:** `.Date()`, `.DateTime()` (`.date_time()`), `.Time()`, `.Since()`, `.Number(d)`, `.Money(curr)`, `.Cents()`, `.Prefix(...)`, `.Suffix(...)`, `.Limit(n)`, `.Copyable()`, `.Placeholder(...)`, `.Tooltip(...)`.
@@ -40,18 +43,18 @@ Attach a dedicated read-only view layout to any `Resource` with `.Infolist(...)`
 ```go
 orders.InfolistColumns(2).Infolist(
 	larakit.Section("Order Summary",
-		larakit.TextEntry("number", "Order #").Copyable().Icon("tag"),
-		larakit.BadgeEntry("status", "Status").Colors(map[string]string{
+		larakit.TextEntry("number").Label("Order #").Copyable().Icon("tag"),
+		larakit.BadgeEntry("status").Colors(map[string]string{
 			"pending": "warning",
 			"paid":    "success",
 		}),
-		larakit.TextEntry("total_cents", "Total").Money("USD").Cents(),
-		larakit.TextEntry("user.name", "Customer"),
-		larakit.TextEntry("internal_cost", "Margin").AllowSee(isAdmin),
+		larakit.TextEntry("total_cents").Label("Total").Money("USD").Cents(),
+		larakit.TextEntry("user.name").Label("Customer"),
+		larakit.TextEntry("internal_cost").Label("Margin").AllowSee(isAdmin),
 	).Columns(2),
-	larakit.RepeatableEntry("items", "Items",
-		larakit.TextEntry("sku", "SKU"),
-		larakit.TextEntry("quantity", "Qty").Number(0),
+	larakit.RepeatableEntry("items", "",
+		larakit.TextEntry("sku").Label("SKU"),
+		larakit.TextEntry("quantity").Label("Qty").Number(0),
 	).Columns(2).SpanFull(),
 )
 ```

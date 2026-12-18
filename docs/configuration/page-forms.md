@@ -46,8 +46,8 @@ func Settings() *larakit.Page {
 	return larakit.NewPage("settings", "Settings").
 		Icon("gear").
 		Form(larakit.NewPageForm(loadSettings, saveSettings,
-			larakit.TextInput("name", "Shop name").Required(),
-			larakit.Toggle("open", "Open for orders"),
+			larakit.TextInput("name").Label("Shop name").Required(),
+			larakit.Toggle("open").Label("Open for orders"),
 		))
 }
 
@@ -126,11 +126,11 @@ top of the form; the default is 1. In the example above, put the two fields in a
 ```go fragment
 Form(larakit.NewPageForm(loadSettings, saveSettings,
 	larakit.Section("Shop",
-		larakit.TextInput("name", "Shop name").Required(),
-		larakit.Toggle("open", "Open for orders"),
+		larakit.TextInput("name").Label("Shop name").Required(),
+		larakit.Toggle("open").Label("Open for orders"),
 	),
 	larakit.Section("Look",
-		larakit.TextInput("color", "Brand color").Color(),
+		larakit.TextInput("color").Label("Brand color").Color(),
 	),
 ).Columns(2))
 ```

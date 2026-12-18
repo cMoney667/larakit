@@ -32,12 +32,12 @@ func Products() *larakit.Resource[models.Product] {
 			larakit.Text("sku", "SKU"),
 		).
 		Form(fillProduct,
-			larakit.TextInput("name", "Name").Required(),
-			larakit.TextInput("sku", "SKU").Required(),
-			larakit.TextInput("price", "Price").Integer().Min(0).Suffix("cents"),
-			larakit.TextInput("stock", "Stock").Integer().Min(0),
-			larakit.Toggle("active", "For sale").Default(true),
-			larakit.FileUpload("photo", "Photo").Image().MaxSize(2048).Directory("products/photos"),
+			larakit.TextInput("name").Required(),
+			larakit.TextInput("sku").Label("SKU").Required(),
+			larakit.TextInput("price").Integer().Min(0).Suffix("cents"),
+			larakit.TextInput("stock").Integer().Min(0),
+			larakit.Toggle("active").Label("For sale").Default(true),
+			larakit.FileUpload("photo").Image().MaxSize(2048).Directory("products/photos"),
 		).
 		Deletable()
 }
@@ -168,7 +168,7 @@ Birkaç dosya alan bir alanın değeri bir yol listesidir. Sütun, örneğin bir
 bir metin listesidir. Bu alan, fotoğraf alanının yerine, en fazla üç PDF dosyası ya da resim alır:
 
 ```go fragment
-larakit.FileUpload("documents", "Documents").Accept("pdf", "image/*").Multiple().MaxItems(3),
+larakit.FileUpload("documents").Accept("pdf", "image/*").Multiple().MaxItems(3),
 ```
 
 ```rust fragment

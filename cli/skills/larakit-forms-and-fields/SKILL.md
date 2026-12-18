@@ -17,14 +17,17 @@ posts.
 		m.Status = in.Status
 		m.Tags = larakit.Related[models.Tag](in.Tags)
 	},
-		larakit.TextInput("title", "Title").Required().SpanFull(),
-		larakit.Select("status", "Status", "draft", "published").Default("draft"),
+		larakit.TextInput("title").Required().SpanFull(),
+		larakit.Select("status").Choices(
+			larakit.Choice{Value: "draft", Label: "Draft"},
+			larakit.Choice{Value: "published", Label: "Published"},
+		).Default("draft"),
 	)
 
 // fill may be nil: Larakit copies each field of In to the model's field of the same name.
 categories.Form[models.CategoryInput](nil,
-	larakit.TextInput("name", "Name").Required(),
-	larakit.TextInput("slug", "Slug").Required(),
+	larakit.TextInput("name").Required(),
+	larakit.TextInput("slug").Required(),
 )
 ```
 
@@ -85,29 +88,36 @@ name when there is none (`Title string` takes `"Title"`, not `"title"`); Rust ma
 
 | Field Type | Go Constructor | Rust Constructor | Key Modifiers |
 |---|---|---|---|
-| `text` | `TextInput(k, l)` | `text_input(k, l, r)` | `Email`, `Tel`, `URL`, `Search`, `Numeric`, `Integer`, `Color`, `Password`, `Revealable`, `Copyable`, `Mask`, `Datalist`, `Prefix`, `Suffix`, `Min`, `Max`, `Step`, `MinLength`, `MaxLength`, `Autocomplete`, `Autocapitalize`, `InputMode` |
-| `textarea` | `Textarea(k, l)` | `textarea(k, l, r)` | `Rows(n)`, `Autosize()`, `MinLength`, `MaxLength` |
-| `select` | `Select(k, l, opts...)` | `select(k, l, opts, r)` | `Choices`, `Searchable`, `Multiple`, `MaxItems`, `Clearable`, `Native`, `AsCheckboxes` |
+| `text` | `TextInput(k)` | `text_input(k, l, r)` | `Email`, `Tel`, `URL`, `Search`, `Numeric`, `Integer`, `Color`, `Password`, `Revealable`, `Copyable`, `Mask`, `Datalist`, `Prefix`, `Suffix`, `Min`, `Max`, `Step`, `MinLength`, `MaxLength`, `Autocomplete`, `Autocapitalize`, `InputMode` |
+| `textarea` | `Textarea(k)` | `textarea(k, l, r)` | `Rows(n)`, `Autosize()`, `MinLength`, `MaxLength` |
+| `select` | `Select(k)` | `select(k, l, opts, r)` | `Choices`, `Searchable`, `Multiple`, `MaxItems`, `Clearable`, `Native`, `AsCheckboxes` |
 | `select` (remote) | `SelectSearch`, `SelectFrom`, `SelectMany` | `select_search`, `select_from`, `select_many` | `Creating` + `AllowCreating`, `Multiple`, `MaxItems`, `Clearable` |
-| `radio` | `Radio(k, l, opts...)` | `radio(k, l, opts, r)` | `Choices`, `Inline`, `Columns`, `Boolean`/`yes_no` |
-| `checkbox` | `Checkbox(k, l)` | `checkbox(k, l, r)` | `LabelAbove`, `Default`/`default_value` |
-| `checkboxes` | `CheckboxList(k, l, opts...)` | `checkbox_list(k, l, opts, r)` | `SelectAll`, `Columns`, `Searchable`, `Choices`, `ConfirmChanges` (Rust `confirm_changes`); choices with `Group` show grouped boxes |
-| `toggle` | `Toggle(k, l)` | `toggle(k, l, r)` | `OnColor`, `OffColor`, `LabelAbove` |
-| `buttons` | `ToggleButtons(k, l, opts...)` | `toggle_buttons(k, l, opts, r)` | `FullWidth`, `Grouped`, `Solid`/`Soft`/`Outline`, `Size`, `Colors`, `Boolean`/`yes_no`, `Choice.Icon` |
-| `date` | `DatePicker(k, l)` | `date_picker(k, l, r)` | `Min`, `Max` (format `YYYY-MM-DD`) |
-| `datetime` | `DateTimePicker(k, l)` | `date_time_picker(k, l, r)` | `Min`, `Max` (UTC RFC3339, localized in browser) |
-| `time` | `TimePicker(k, l)` | `time_picker(k, l, r)` | `Seconds`, `Min`, `Max` |
-| `file` | `FileUpload(k, l)` | `file_upload(k, l, r)` | `Image`, `Directory`, `Disk`, `Accept`, `MaxSize` (KB), `Multiple`, `MaxItems`, `KeepFiles` |
-| `rich` | `RichEditor(k, l)` | `rich_editor(k, l, r)` | `Toolbar(...)`, `MinHeight(px)`, `MaxHeight(px)` |
-| `markdown` | `MarkdownEditor(k, l)` | `markdown_editor(k, l, r)` | `MinHeight(px)`, `MaxHeight(px)` |
-| `code` | `CodeEditor(k, l)` | `code_editor(k, l, r)` | `Language("go")`, `Wrap()`, `Rows(n)` |
-| `tags` | `TagsInput(k, l)` | `tags_input(k, l, r)` | `Separator(",")`, `Suggestions(...)`, `MinItems(n)`, `MaxItems(n)`, `Tone(color)` |
-| `keyvalue` | `KeyValue(k, l)` | `key_value(k, l, r)` | `KeyLabel`, `ValueLabel`, `KeyPlaceholder`, `ValuePlaceholder`, `AddLabel`, `DisableEditingKeys`, `DisableEditingValues`, `Reorderable` |
-| `repeater` | `Repeater(k, l, fields...)` | `repeater(k, l, fields, r)` | `Table()`, `Collapsible()`, `Collapsed()`, `Cloneable()`, `Reorderable()`, `ItemLabel(key)`, `MinItems(n)`, `MaxItems(n)`, `AddLabel(s)`, `Columns(n)` (no nested repeaters or files) |
-| `slider` | `Slider(k, l)` | `slider(k, l, r)` | `Min`, `Max`, `Step`, `Range()`, `Marks()`, `Tone(color)` |
-| `otp` | `OneTimeCode(k, l)` | `one_time_code(k, l, r)` | `Length(2..12)`, `Numeric()`, `SubmitOnCompletion()` |
+| `radio` | `Radio(k)` | `radio(k, l, opts, r)` | `Choices`, `Inline`, `Columns`, `Boolean`/`yes_no` |
+| `checkbox` | `Checkbox(k)` | `checkbox(k, l, r)` | `LabelAbove`, `Default`/`default_value` |
+| `checkboxes` | `CheckboxList(k)` | `checkbox_list(k, l, opts, r)` | `SelectAll`, `Columns`, `Searchable`, `Choices`, `ConfirmChanges` (Rust `confirm_changes`); choices with `Group` show grouped boxes |
+| `toggle` | `Toggle(k)` | `toggle(k, l, r)` | `OnColor`, `OffColor`, `LabelAbove` |
+| `buttons` | `ToggleButtons(k)` | `toggle_buttons(k, l, opts, r)` | `FullWidth`, `Grouped`, `Solid`/`Soft`/`Outline`, `Size`, `Colors`, `Boolean`/`yes_no`, `Choice.Icon` |
+| `date` | `DatePicker(k)` | `date_picker(k, l, r)` | `Min`, `Max` (format `YYYY-MM-DD`) |
+| `datetime` | `DateTimePicker(k)` | `date_time_picker(k, l, r)` | `Min`, `Max` (UTC RFC3339, localized in browser) |
+| `time` | `TimePicker(k)` | `time_picker(k, l, r)` | `Seconds`, `Min`, `Max` |
+| `file` | `FileUpload(k)` | `file_upload(k, l, r)` | `Image`, `Directory`, `Disk`, `Accept`, `MaxSize` (KB), `Multiple`, `MaxItems`, `KeepFiles` |
+| `rich` | `RichEditor(k)` | `rich_editor(k, l, r)` | `Toolbar(...)`, `MinHeight(px)`, `MaxHeight(px)` |
+| `markdown` | `MarkdownEditor(k)` | `markdown_editor(k, l, r)` | `MinHeight(px)`, `MaxHeight(px)` |
+| `code` | `CodeEditor(k)` | `code_editor(k, l, r)` | `Language("go")`, `Wrap()`, `Rows(n)` |
+| `tags` | `TagsInput(k)` | `tags_input(k, l, r)` | `Separator(",")`, `Suggestions(...)`, `MinItems(n)`, `MaxItems(n)`, `Tone(color)` |
+| `keyvalue` | `KeyValue(k)` | `key_value(k, l, r)` | `KeyLabel`, `ValueLabel`, `KeyPlaceholder`, `ValuePlaceholder`, `AddLabel`, `DisableEditingKeys`, `DisableEditingValues`, `Reorderable` |
+| `repeater` | `Repeater(k, "", fields...)` | `repeater(k, l, fields, r)` | `Table()`, `Collapsible()`, `Collapsed()`, `Cloneable()`, `Reorderable()`, `ItemLabel(key)`, `MinItems(n)`, `MaxItems(n)`, `AddLabel(s)`, `Columns(n)` (no nested repeaters or files) |
+| `slider` | `Slider(k)` | `slider(k, l, r)` | `Min`, `Max`, `Step`, `Range()`, `Marks()`, `Tone(color)` |
+| `otp` | `OneTimeCode(k)` | `one_time_code(k, l, r)` | `Length(2..12)`, `Numeric()`, `SubmitOnCompletion()` |
 | `hidden` | `HiddenField(k)` | `hidden_field(k, r)` | Server-validated via input struct |
-| plugin | `CustomField("stars/stars", k, l)` | `custom_field("stars/stars", k, l, r)` | `Props(map)` / `.props(json!(...))`; kind is `plugin/name`, a field the plugin's `larakit.json` lists (`fields`); the panel refuses to start otherwise |
+| plugin | `CustomField("stars/stars", k)` | `custom_field("stars/stars", k, l, r)` | `Props(map)` / `.props(json!(...))`; kind is `plugin/name`, a field the plugin's `larakit.json` lists (`fields`); the panel refuses to start otherwise |
+
+**Go labels.** A field is made from its key alone, and its label from the key (`published_at` is "Published at"), translated
+through the panel's text `labels.<key>`. `.Label("...")` replaces it and is shown as written; the label is in `Field.Text`.
+`Repeater`, `SelectFrom`, `SelectMany` and `SelectSearch` take a label before their other arguments, where `""` means
+"made from the key". Give `Select`, `Radio`, `ToggleButtons` and `CheckboxList` their options with
+`.Choices(larakit.Choice{Value: "draft", Label: "Draft"})`. Texts after the key are the deprecated form, gone in 0.7.0:
+the first is the label, so never write `Select("status", "draft", "published")`.
 
 ### Common Field Modifiers
 - Labels & Help: `.Required()`, `.Helper(...)`, `.Hint(...)`, `.Placeholder(...)`, `.HiddenLabel()`, `.InlineLabel()`, `.LabelAbove()`, `.Autofocus()`, `.ReadOnly()`, `.Default(...)` (`.default_value(...)`), `.Span(n)`, `.SpanFull()`.
@@ -123,9 +133,9 @@ larakit.SelectFrom[models.User]("user_id", "Author", "name", nil).
 			return larakit.Choice{}, err
 		}
 		return larakit.Choice{Value: u.ID, Label: u.Name}, nil
-	}, larakit.TextInput("name", "Name").Required())
+	}, larakit.TextInput("name").Required())
 
-larakit.SelectMany[models.Tag]("tags", "Tags", "name", nil).AsCheckboxes()
+larakit.SelectMany[models.Tag]("tags", "", "name", nil).AsCheckboxes()
 ```
 
 ```rust
@@ -146,8 +156,8 @@ select_many("tags", "Tags", Tag::query, Tag::name, |p: &Post| {
 ```go
 // Go
 larakit.Repeater("items", "Line Items",
-	larakit.TextInput("sku", "SKU").Required(),
-	larakit.TextInput("qty", "Qty").Integer().Default(1),
+	larakit.TextInput("sku").Label("SKU").Required(),
+	larakit.TextInput("qty").Integer().Default(1),
 ).Table().Reorderable().Cloneable().MinItems(1).MaxItems(10).AddLabel("Add line")
 ```
 
