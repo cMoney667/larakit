@@ -19,17 +19,17 @@ listesine gider. Yazmadan önce her değişikliği dosya:satır biçiminde eski 
 diye sorar. Git'te commit'lenmemiş değişiklikler varsa, yükseltmenin kendi değişiklikleri kolay görünsün diye önce
 uyarır.
 
-`--dry-run`, bir çalıştırmanın ne yapacağını gösterir. 0.5.3'ten 0.5.4'e:
+`--dry-run`, bir çalıştırmanın ne yapacağını gösterir. 0.5.4'ten 0.5.5'e:
 
 <!-- go -->
 ```text
-┌   LARAKIT   Larakit 0.5.3 → 0.5.4 · Laravel Go · dry run
+┌   LARAKIT   Larakit 0.5.4 → 0.5.5 · Laravel Go · dry run
 │
 ✓  These files would change
 │  change  package.json  (package.json)
 │
 ✓  These commands would run
-│  go get github.com/larakitdev/larakit-go@v0.5.4
+│  go get github.com/larakitdev/larakit-go@v0.5.5
 │  npm install
 │  go build .
 │  npm run build
@@ -41,13 +41,13 @@ uyarır.
 <!-- /go -->
 <!-- rust -->
 ```text
-┌   LARAKIT   Larakit 0.5.3 → 0.5.4 · Laravel Rust · dry run
+┌   LARAKIT   Larakit 0.5.4 → 0.5.5 · Laravel Rust · dry run
 │
 ✓  These files would change
 │  change  package.json  (package.json)
 │
 ✓  These commands would run
-│  cargo add larakit@=0.5.4
+│  cargo add larakit@=0.5.5
 │  npm install
 │  cargo build
 │  npm run build
@@ -105,7 +105,7 @@ kurulmuş bir `larakit` "Update it with `bun add -g larakit@latest`, then run la
 kendi komutlarıyla aynısını), `bunx` ile çalıştırılmış biri "Run `bunx larakit@latest upgrade`." der, başka bir yolla
 çalıştırılmış biri de "Run `npx larakit@latest upgrade`, or update the larakit you installed." der.
 
-Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.5.4, Laravel 0.3 ister. Uygulama daha eski bir Laravel
+Larakit, Laravel'in minor sürümüyle birlikte ilerler: Larakit 0.5.5, Laravel 0.3 ister. Uygulama daha eski bir Laravel
 sürümündeyse komut hiçbir şeyi değiştirmeden durur ve önce Laravel'i yükseltmenizi söyler: agent'ınızdan Laravel'in
 upgrade skill'ini kullanmasını isteyin, sonra `npx larakit@latest upgrade`'i yeniden çalıştırın. Daha yeni bir
 sürümdeyse eski olan büyük olasılıkla komuttur: daha yeni bir `larakit`'in onu destekleyebileceğini, onu alacak aynı
